@@ -70,12 +70,13 @@ function nearbyItems(){
 function nearbyPage(){
   let h='<h2>Atrodi lauku labumus tuvumā</h2>';
   if(publishNotice)h+='<p class="publish-notice" role="status">'+esc(publishNotice)+'</p>';
+  const options=[...new Set(db.products.filter((p,i)=>available(i)>0).map(p=>p.name))].sort((a,b)=>a.localeCompare(b,'lv'));
+  if(nearbyProduct&&!options.includes(nearbyProduct))nearbyProduct='';
+  const items=nearbyItems();h+=map(items);
   if(!nearbyShown){
-    h+='<article class="nearby-start"><p>Ātri atrodi produktu, ko vēlies iegādāties.</p><button class="wide" onclick="nearbyShown=true;render()">📍 Rādīt tuvākos piedāvājumus</button></article>';
+    h+='<div style="margin-top:16px"><button class="wide" onclick="nearbyShown=true;render()">📍 Rādīt tuvākos piedāvājumus</button></div>';
   }else{
-    const options=[...new Set(db.products.filter((p,i)=>available(i)>0).map(p=>p.name))].sort((a,b)=>a.localeCompare(b,'lv'));
-    if(nearbyProduct&&!options.includes(nearbyProduct))nearbyProduct='';const items=nearbyItems();
-    h+='<div class="nearby-results-top"><h3>Piedāvājumi tuvumā</h3><button class="nearby-hide" onclick="nearbyShown=false;nearbyProduct=\'\';render()">Paslēpt</button></div><div class="nearby-filter"><label for="nearbyProduct">Filtrēt produktus (pēc izvēles)</label><select id="nearbyProduct" onchange="nearbyProduct=this.value;render()"><option value="">Visi produkti</option>'+options.map(name=>'<option value="'+esc(name)+'" '+(name===nearbyProduct?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></div>'+map(items)+'<small class="nearby-note">Demo piedāvājumi. Reāls attālums no tavas atrašanās vietas vēl netiek aprēķināts.</small>';
+    h+='<div class="nearby-results-top"><h3>Piedāvājumi tuvumā</h3><button class="nearby-hide" onclick="nearbyShown=false;nearbyProduct=\'\';render()">Paslēpt</button></div><div class="nearby-filter"><label for="nearbyProduct">Filtrēt produktus (pēc izvēles)</label><select id="nearbyProduct" onchange="nearbyProduct=this.value;render()"><option value="">Visi produkti</option>'+options.map(name=>'<option value="'+esc(name)+'" '+(name===nearbyProduct?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></div><small class="nearby-note">Demo piedāvājumi. Reāls attālums no tavas atrašanās vietas vēl netiek aprēķināts.</small>';
     h+=items.map(p=>'<article><b>'+esc(p.icon)+' '+esc(p.name)+'</b><p>'+esc(p.place)+' · €'+p.price+' / '+esc(p.unit)+'</p><button onclick="openProduct('+p.i+')">Izvēlēties daudzumu</button></article>').join('')||'<p>Nav atbilstošu piedāvājumu.</p>';
   }
   return h+cartView()

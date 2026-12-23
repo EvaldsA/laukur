@@ -23,7 +23,7 @@
 
 .chat-form textarea{font:inherit;border:1px solid #ccd8c9;border-radius:12px;padding:10px;resize:vertical;min-height:84px;max-height:160px;min-width:0;flex:1;background:white;color:#23432e;line-height:1.4}.chat-form:has(textarea){align-items:flex-end}.chat-draft-note{margin:4px 0 7px;font-size:12px;color:#526b55}.stop-contact{white-space:normal;text-align:left}.route-availability-ask{background:white;color:#245c3b;border-color:#94af98;font-size:14px;padding:9px;margin-top:8px}
 .cloud-account{background:#fff;border:1px solid #d5e0d0}.cloud-account h3{margin:0 0 12px}.cloud-account textarea{font:inherit;width:100%;border:1px solid #ccd8c9;border-radius:12px;padding:12px;margin:5px 0 12px;min-height:84px;resize:vertical}.cloud-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.cloud-email{overflow-wrap:anywhere;display:block}.cloud-heading button,.cloud-actions button{background:white;color:#245c3b;border-color:#94af98;font-size:14px}.cloud-actions{display:flex;flex-wrap:wrap;gap:8px}.cloud-status{color:#526b55;font-size:14px;min-height:1em}.cloud-account details{margin:12px 0}.cloud-account details[open] summary{margin-bottom:12px}.cloud-remove{background:transparent!important;color:#245c3b!important;padding:0!important}.cloud-remove input{position:static;width:auto;height:auto;opacity:1;margin:0}.demo-profile-wrap{margin:14px 0}.demo-profile-wrap summary{cursor:pointer;font-size:14px;color:#526b55}.demo-header{font-size:12px;opacity:.85;margin-top:8px}
-</style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div><div>Atrodi lauku labumus pa ceļam!</div><div class="demo-header">Testa versija · piedāvājumi un rezervācijas vēl ir demonstrācijas dati</div></header><main id="main"></main><nav id="nav"></nav><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
+.social-buttons{display:grid;gap:8px}.social-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;color:#21412c;background:white;border-color:#cdd8ca;font-weight:600}.social-button:disabled{opacity:.55;cursor:not-allowed}.social-google,.social-facebook{width:24px;height:24px;display:grid;place-items:center;font:bold 20px Arial;color:#4285f4}.social-facebook{border-radius:50%;background:#1877f2;color:#fff;font-size:21px}.social-note{display:block;margin:8px 0;color:#526b55}.social-divider{display:flex;align-items:center;gap:10px;color:#526b55;margin:15px 0;font-size:13px}.social-divider:before,.social-divider:after{content:'';flex:1;height:1px;background:#d7e0d5}</style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div><div>Atrodi lauku labumus pa ceļam!</div><div class="demo-header">Testa versija · piedāvājumi un rezervācijas vēl ir demonstrācijas dati</div></header><main id="main"></main><nav id="nav"></nav><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initial=[{name:'Zemenes',icon:'🍓',place:'Koknese',price:5,qty:8,unit:'kg',seller:'Ilze',km:3},{name:'Olas',icon:'🥚',place:'Aizkraukle',price:3,qty:6,unit:'10 gab.',seller:'Jānis',km:2},{name:'Medus',icon:'🍯',place:'Lielvārde',price:8,qty:4,unit:'kg',seller:'Anna',km:4}];
 let db;try{db=JSON.parse(localStorage.getItem('laukur-v1'))}catch(e){}db=db||{products:initial,orders:[],profile:'',cart:[]};db.profileDetails=db.profileDetails||{area:'',photo:''};db.sellerDetails=db.sellerDetails||{farm:'',pickup:'',hours:'',description:''};db.sellerAvailability=db.sellerAvailability||{mode:'active',until:0,hours:2,days:[1,2,3,4,5],start:'14:00',end:'18:00'};let sellerOpen=Object.values(db.sellerDetails).some(Boolean),photoRequest=0,profileMessage='';let page=0,detail=-1,amount=1,query='',from='',to='',radius=5,found=false,locationPending=false,locationMessage='',locationRequest=0,sellPanel='',sellDraft=null,repeatDateRequired=false,publishNotice='',reservationHistoryOpen=false,nearbyShown=false,nearbyProduct='';const openReservationGroups=new Set();
@@ -740,8 +740,31 @@ function repeatPublish(i){
 }
 function publish(e){e.preventDefault();rememberSellDraft();savePublication({name:$('pn').value,qty:+$('pq').value,unit:$('pu').value,price:+$('pp').value,place:$('pl').value,date:$('pd').value,category:$('pc').value,...(precisePickup(sellDraft)?{lat:sellDraft.lat,lng:sellDraft.lng}:{})})}
 const LAUKUR_AUTH_URL='https://evaldsa.github.io/laukur/';
-const cloudClient=window.supabase?.createClient("https://gpfcdvpzhcdqcrnmveno.supabase.co","sb_publishable_Dm_q2_yjAm6GNc4-kG3Sfg_a3veDB1o",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const cloudBase="https://gpfcdvpzhcdqcrnmveno.supabase.co",cloudPublishable="sb_publishable_Dm_q2_yjAm6GNc4-kG3Sfg_a3veDB1o";
+const cloudClient=window.supabase?.createClient(cloudBase,cloudPublishable,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let cloudUser=null,cloudProfile=null,cloudReady=false,cloudLoading=false,cloudBusy=false,cloudMode='login',cloudMessage='',cloudRecovery=false,cloudEpoch=0;
+let cloudProviders=null,cloudProviderError=false;
+const cloudProviderNames={google:'Google',facebook:'Facebook'};
+function cloudSafeAvatar(value){
+  try{const u=new URL(value);const host=u.hostname.toLowerCase();if(u.protocol!=='https:'||u.username||u.password||u.port||[...u.searchParams.keys()].some(k=>/token|secret|key/i.test(k)))return '';
+    if(host==='googleusercontent.com'||host.endsWith('.googleusercontent.com')||host==='graph.facebook.com'||host==='fbcdn.net'||host.endsWith('.fbcdn.net'))return u.href;
+  }catch(e){}return '';
+}
+function cloudSocialView(){
+  const icon={google:'<span class="social-google" aria-hidden="true">G</span>',facebook:'<span class="social-facebook" aria-hidden="true">f</span>'};
+  return '<div class="social-buttons">'+Object.keys(cloudProviderNames).map(provider=>'<button type="button" class="social-button" '+(!cloudProviders?.[provider]||cloudBusy?'disabled':'')+' onclick="cloudSocialSignIn(\''+provider+'\')">'+icon[provider]+'<span>Turpināt ar '+cloudProviderNames[provider]+'</span></button>').join('')+'</div>'+(!cloudProviders?.google||!cloudProviders?.facebook?'<small class="social-note">'+(cloudProviderError?'Sociālo kontu pieejamību neizdevās pārbaudīt. Pārlādē lapu.':cloudProviders?'Neaktīvās pierakstīšanās iespējas vēl tiek sagatavotas.':'Pārbaudām sociālo kontu pieejamību…')+'</small>':'')+'<div class="social-divider"><span>vai ar e-pastu</span></div>';
+}
+async function cloudCheckProviders(){
+  try{const response=await fetch(cloudBase+'/auth/v1/settings',{headers:{apikey:cloudPublishable}});if(!response.ok)throw Error('settings');const settings=await response.json();cloudProviders={google:settings.external?.google===true,facebook:settings.external?.facebook===true};}
+  catch(e){cloudProviderError=true;cloudProviders={google:false,facebook:false}}
+  const el=$('cloudSocial');if(el)el.innerHTML=cloudSocialView();
+}
+async function cloudSocialSignIn(provider){
+  if(!cloudClient||cloudBusy||!cloudProviders?.[provider]||!Object.hasOwn(cloudProviderNames,provider))return;
+  cloudBusy=true;const el=$('cloudSocial');if(el)el.innerHTML=cloudSocialView();cloudStatus('Atveram '+cloudProviderNames[provider]+'…');
+  try{try{sessionStorage.setItem('laukur-oauth-pending','1')}catch(e){}const {error}=await cloudClient.auth.signInWithOAuth({provider,options:{redirectTo:LAUKUR_AUTH_URL}});if(error)throw error;}
+  catch(e){try{sessionStorage.removeItem('laukur-oauth-pending')}catch(e){}cloudBusy=false;if(el)el.innerHTML=cloudSocialView();cloudStatus('Neizdevās pierakstīties ar '+cloudProviderNames[provider]+'. Mēģini vēlreiz.');}
+}
 function cloudRefresh(){if(page===4&&detail<0&&publicSeller===null)render()}
 function cloudStatus(msg){cloudMessage=msg;const el=$('cloudStatus');if(el)el.textContent=msg;}
 function cloudError(err){const c=err?.code||'';if(c==='invalid_credentials')return 'Nepareizs e-pasts vai parole.';if(c==='email_not_confirmed')return 'Vispirms apstiprini e-pasta adresi.';if(c==='email_address_not_authorized')return 'Šī e-pasta adrese vēl nav atļauta testa projektā.';if(c==='over_email_send_rate_limit'||c==='over_request_rate_limit')return 'Pārāk daudz pieprasījumu. Mēģini vēlāk.';if(c==='weak_password')return 'Izvēlies drošāku paroli.';return 'Neizdevās. Pārbaudi interneta savienojumu vai mēģini vēlreiz.';}
@@ -752,7 +775,8 @@ async function cloudLoadProfile(){
     const {data,error}=await cloudClient.from('profiles').select('display_name,area,photo,farm,pickup,hours,description').eq('id',id).maybeSingle();
     if(epoch!==cloudEpoch)return;
     if(error)throw error;
-    cloudProfile=data||{display_name:'',area:'',photo:'',farm:'',pickup:'',hours:'',description:''};
+    const meta=cloudUser.user_metadata||{},name=String(meta.full_name||meta.name||'').trim().slice(0,200);
+    cloudProfile=data||{display_name:name,area:'',photo:'',farm:'',pickup:'',hours:'',description:'',providerPhoto:cloudSafeAvatar(meta.avatar_url||meta.picture)};
     cloudMessage='';
   }catch(e){if(epoch===cloudEpoch)cloudMessage='Neizdevās ielādēt profilu. Mēģini vēlreiz.';}
   finally{if(epoch===cloudEpoch){cloudLoading=false;cloudRefresh()}}
@@ -760,12 +784,12 @@ async function cloudLoadProfile(){
 function cloudSetSession(session,event){
   const next=session?.user||null,changed=next?.id!==cloudUser?.id;const wasReady=cloudReady;cloudReady=true;cloudUser=next;
   if(event==='PASSWORD_RECOVERY'){cloudRecovery=true;cloudMessage='Izveido jaunu paroli.';go(4);return;}
-  if(changed){cloudEpoch++;cloudProfile=null;cloudLoading=false;cloudRecovery=false;if(next){cloudLoadProfile();return;}cloudMessage='';cloudMode='login';}
+  if(changed){cloudEpoch++;cloudProfile=null;cloudLoading=false;cloudRecovery=false;if(next){let oauthPending=false;try{oauthPending=sessionStorage.getItem('laukur-oauth-pending')==='1';sessionStorage.removeItem('laukur-oauth-pending')}catch(e){}if(oauthPending)go(4);cloudLoadProfile();return;}cloudMessage='';cloudMode='login';}
   if(changed||!wasReady)cloudRefresh();
 }
 function cloudInit(){
   if(!cloudClient){cloudReady=true;cloudMessage='Neizdevās ielādēt konta sistēmu. Pārlādē lapu.';cloudRefresh();return;}
-  cloudClient.auth.onAuthStateChange((event,session)=>{setTimeout(()=>cloudSetSession(session,event),0)});
+  cloudClient.auth.onAuthStateChange((event,session)=>{setTimeout(()=>cloudSetSession(session,event),0)});cloudCheckProviders();
 }
 function cloudSetMode(mode){cloudMode=mode;cloudMessage='';cloudRefresh()}
 function cloudAuthView(){
@@ -775,13 +799,13 @@ function cloudAuthView(){
   if(cloudRecovery)return '<article class="cloud-account"><h3>Jauna parole</h3><form onsubmit="cloudResetPassword(event)"><label for="cloudPassword">Jaunā parole</label><input id="cloudPassword" type="password" minlength="8" autocomplete="new-password" required><button class="wide" '+(cloudBusy?'disabled':'')+'>Saglabāt paroli</button></form>'+status+'</article>';
   if(!cloudUser){
     const signup=cloudMode==='signup',reset=cloudMode==='reset';
-    return '<article class="cloud-account"><h3>'+(signup?'Izveidot kontu':reset?'Atjaunot paroli':'Pierakstīties Laukur')+'</h3><p class="profile-note">Tavs īstais konts un profils būs pieejams arī citā ierīcē.</p><form onsubmit="cloudAuthSubmit(event)"><label for="cloudEmail">E-pasta adrese</label><input id="cloudEmail" type="email" autocomplete="email" required placeholder="vards@epasts.lv">'+(!reset?'<label for="cloudPassword">Parole</label><input id="cloudPassword" type="password" '+(signup?'minlength="8"':'')+' autocomplete="'+(signup?'new-password':'current-password')+'" required placeholder="Parole">':'')+'<button id="cloudSubmit" class="wide" '+(cloudBusy?'disabled':'')+'>'+(signup?'Reģistrēties':reset?'Nosūtīt atjaunošanas saiti':'Pierakstīties')+'</button></form>'+status+'<div class="cloud-actions">'+(signup||reset?'<button type="button" onclick="cloudSetMode(\'login\')">Atpakaļ uz pierakstīšanos</button>':'<button type="button" onclick="cloudSetMode(\'signup\')">Izveidot kontu</button><button type="button" onclick="cloudSetMode(\'reset\')">Aizmirsu paroli</button>')+'</div></article>';
+    return '<article class="cloud-account"><h3>'+(signup?'Izveidot kontu':reset?'Atjaunot paroli':'Pierakstīties Laukur')+'</h3><p class="profile-note">Tavs īstais konts un profils būs pieejams arī citā ierīcē.</p>'+(!reset?'<div id="cloudSocial">'+cloudSocialView()+'</div>':'')+'<form onsubmit="cloudAuthSubmit(event)"><label for="cloudEmail">E-pasta adrese</label><input id="cloudEmail" type="email" autocomplete="email" required placeholder="vards@epasts.lv">'+(!reset?'<label for="cloudPassword">Parole</label><input id="cloudPassword" type="password" '+(signup?'minlength="8"':'')+' autocomplete="'+(signup?'new-password':'current-password')+'" required placeholder="Parole">':'')+'<button id="cloudSubmit" class="wide" '+(cloudBusy?'disabled':'')+'>'+(signup?'Reģistrēties':reset?'Nosūtīt atjaunošanas saiti':'Pierakstīties')+'</button></form>'+status+'<div class="cloud-actions">'+(signup||reset?'<button type="button" onclick="cloudSetMode(\'login\')">Atpakaļ uz pierakstīšanos</button>':'<button type="button" onclick="cloudSetMode(\'signup\')">Izveidot kontu</button><button type="button" onclick="cloudSetMode(\'reset\')">Aizmirsu paroli</button>')+'</div></article>';
   }
   const head='<article class="cloud-account"><div class="cloud-heading"><div><p class="profile-section-label">Mans Laukur konts</p><strong class="cloud-email">'+esc(cloudUser.email||'')+'</strong></div><button type="button" onclick="cloudLogout()" '+(cloudBusy?'disabled':'')+'>Izrakstīties</button></div>';
   if(cloudLoading)return head+'<p>Notiek profila ielāde…</p></article>';
   if(!cloudProfile)return head+status+'<button type="button" onclick="cloudLoadProfile()">Mēģināt vēlreiz</button></article>';
   const p=cloudProfile,field=(key,label)=>'<label for="cloud_'+key+'">'+label+'</label><input id="cloud_'+key+'" maxlength="200" value="'+esc(p[key]||'')+'">';
-  return head+'<form onsubmit="cloudSaveProfile(event)"><p class="profile-section-label">Pircēja profils</p><div class="profile-top">'+(p.photo?.startsWith('data:image/jpeg;base64,')?'<img class="profile-avatar" src="'+esc(p.photo)+'" alt="Profila attēls">':'<div class="profile-avatar" aria-label="Nav profila attēla">'+esc((p.display_name||'').trim().slice(0,1).toUpperCase()||'👤')+'</div>')+'<div class="profile-photo-actions"><input id="cloudPhoto" type="file" accept="image/*"><label for="cloudPhoto">Izvēlēties bildi</label>'+(p.photo?'<label class="cloud-remove"><input id="cloudRemovePhoto" type="checkbox"> Noņemt bildi</label>':'')+'</div></div>'+field('display_name','Vārds un uzvārds')+field('area','Pilsēta vai novads')+'<details class="seller-profile"><summary>Pārdevēja informācija <small>Pēc izvēles</small></summary>'+field('farm','Saimniecības nosaukums')+field('pickup','Saņemšanas vieta')+field('hours','Saņemšanas laiks')+'<label for="cloud_description">Par saimniecību</label><textarea id="cloud_description" maxlength="1000">'+esc(p.description||'')+'</textarea></details><button id="cloudSubmit" class="wide" '+(cloudBusy?'disabled':'')+'>Saglabāt profilu</button></form>'+status+'</article>';
+  return head+'<form onsubmit="cloudSaveProfile(event)"><p class="profile-section-label">Pircēja profils</p><div class="profile-top">'+((p.photo?.startsWith('data:image/jpeg;base64,')||p.providerPhoto)?'<img class="profile-avatar" src="'+esc(p.photo||p.providerPhoto)+'" referrerpolicy="no-referrer" alt="Profila attēls">':'<div class="profile-avatar" aria-label="Nav profila attēla">'+esc((p.display_name||'').trim().slice(0,1).toUpperCase()||'👤')+'</div>')+'<div class="profile-photo-actions"><input id="cloudPhoto" type="file" accept="image/*"><label for="cloudPhoto">Izvēlēties bildi</label>'+((p.photo||p.providerPhoto)?'<label class="cloud-remove"><input id="cloudRemovePhoto" type="checkbox"> Noņemt bildi</label>':'')+'</div></div>'+field('display_name','Vārds un uzvārds')+field('area','Pilsēta vai novads')+'<details class="seller-profile"><summary>Pārdevēja informācija <small>Pēc izvēles</small></summary>'+field('farm','Saimniecības nosaukums')+field('pickup','Saņemšanas vieta')+field('hours','Saņemšanas laiks')+'<label for="cloud_description">Par saimniecību</label><textarea id="cloud_description" maxlength="1000">'+esc(p.description||'')+'</textarea></details><button id="cloudSubmit" class="wide" '+(cloudBusy?'disabled':'')+'>Saglabāt profilu</button></form>'+status+'</article>';
 }
 async function cloudAuthSubmit(e){
   e.preventDefault();if(!cloudClient||cloudBusy)return;
@@ -819,16 +843,16 @@ async function cloudSaveProfile(e){
   e.preventDefault();if(cloudBusy||!cloudUser||!cloudProfile)return;
   const id=cloudUser.id,epoch=cloudEpoch,btn=$('cloudSubmit'),file=$('cloudPhoto')?.files?.[0],remove=$('cloudRemovePhoto')?.checked,values={};
   for(const key of ['display_name','area','farm','pickup','hours','description'])values[key]=$('cloud_'+key).value.trim();
-  values.photo=remove?'':cloudProfile.photo||'';cloudBusy=true;if(btn)btn.disabled=true;cloudStatus('Saglabājam profilu…');
+  values.photo=remove?'':cloudProfile.photo||'';let providerPhotoUnavailable=false;cloudBusy=true;if(btn)btn.disabled=true;cloudStatus('Saglabājam profilu…');
   try{
-    if(file)values.photo=await cloudImage(file);
+    if(file)values.photo=await cloudImage(file);else if(!remove&&cloudProfile.providerPhoto){try{const response=await fetch(cloudProfile.providerPhoto,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)});if(!response.ok)throw Error('photo');values.photo=await cloudImage(await response.blob());}catch(e){providerPhotoUnavailable=true;}}
     if(cloudUser?.id!==id||epoch!==cloudEpoch)return;
     const {error}=await cloudClient.from('profiles').upsert({id,...values,updated_at:new Date().toISOString()},{onConflict:'id'});
     if(error)throw error;
     if(cloudUser?.id!==id||epoch!==cloudEpoch)return;
-    cloudProfile=values;cloudMessage='Profils saglabāts datubāzē.';
+    cloudProfile=values;cloudMessage=providerPhotoUnavailable?'Profils saglabāts datubāzē. Attēlu nevarēja pārnest — vari to augšupielādēt.':'Profils saglabāts datubāzē.';
   }catch(err){if(epoch===cloudEpoch)cloudStatus(err?.message==='photo'?'Neizdevās apstrādāt bildi. Izvēlies citu failu.':cloudError(err));}
-  finally{cloudBusy=false;if(btn)btn.disabled=false;if(epoch===cloudEpoch&&cloudMessage==='Profils saglabāts datubāzē.')cloudRefresh()}
+  finally{cloudBusy=false;if(btn)btn.disabled=false;if(epoch===cloudEpoch&&cloudMessage.startsWith('Profils saglabāts datubāzē.'))cloudRefresh()}
 }
 
 render();cloudInit();setInterval(syncSellerAvailability,15000);

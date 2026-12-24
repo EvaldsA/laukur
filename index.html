@@ -63,7 +63,8 @@
 
 .cloud-order-progress{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;margin:10px 0 8px;position:relative}.cloud-order-progress span{flex:1;min-width:0;display:grid;justify-items:center;gap:4px;color:#667569;font-size:11px;text-align:center}.cloud-order-progress i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#e8ede7;color:#627164;font-style:normal;font-weight:650}.cloud-order-progress .reached{color:#245c3b}.cloud-order-progress .reached i{background:#dcebd9;color:#245c3b}.cloud-order-progress .current{font-weight:700}.cloud-order-progress .current i{background:#28613d;color:white}.chat-bubble .chat-product-context{text-align:left;margin:0 0 4px;color:#526b55;font-weight:650}
 .cloud-cancel-form{padding:20px;display:grid;gap:12px}.cloud-cancel-form h3,.cloud-cancel-form p{margin:0}.cloud-cancel-form label{font-size:14px;font-weight:650}.cloud-cancel-product{display:grid;gap:4px;padding:12px;background:white;border-radius:12px}.cloud-cancel-form textarea{font:inherit;width:100%;border:1px solid #ccd8c9;border-radius:12px;padding:10px;resize:vertical;background:#fff;color:#23432e;box-sizing:border-box}.cloud-cancel-actions{display:flex;gap:8px;flex-wrap:wrap}.cloud-cancel-actions button{flex:1;min-width:120px;font-size:14px}.cloud-cancel-confirm{background:#a33d32;border-color:#a33d32;color:white}.cloud-cancel-detail{display:block;overflow-wrap:anywhere;margin-top:5px}
-</style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div><div>Atrodi lauku labumus pa ceļam!</div><div class="demo-header">Testa versija · rezervācijas bez priekšapmaksas</div></header><main id="main"></main><nav id="nav"></nav><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
+.cloud-rating-badge{display:inline-block;font-size:12px;line-height:1.5;color:#6b5425;font-weight:650;vertical-align:middle;margin-left:4px}.cloud-rating-badge:empty{display:none}.public-profile-top .cloud-rating-badge,.seller-order-group .cloud-rating-badge,.reservation-stop .cloud-rating-badge{display:block;margin:4px 0}.cloud-my-ratings h3{margin:0 0 12px}.cloud-my-rating-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cloud-my-rating-grid>div{background:#f5f7f1;border-radius:12px;padding:10px;display:grid;gap:4px}.cloud-my-rating-grid .cloud-rating-badge{font-size:14px;margin:0}.cloud-review-button{background:#fffaf0;color:#6b5425;border-color:#dfca91}.cloud-review-done{flex:1;min-width:100px;align-self:center;color:#6b5425;font-size:13px;font-weight:650}.cloud-review-comment{white-space:pre-wrap;overflow-wrap:anywhere}
+</style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div><div>Atrodi lauku labumus pa ceļam!</div><div class="demo-header">Testa versija · rezervācijas bez priekšapmaksas</div></header><main id="main"></main><nav id="nav"></nav><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initial=[{name:'Zemenes',icon:'🍓',place:'Koknese',price:5,qty:8,unit:'kg',seller:'Ilze',km:3},{name:'Olas',icon:'🥚',place:'Aizkraukle',price:3,qty:6,unit:'10 gab.',seller:'Jānis',km:2},{name:'Medus',icon:'🍯',place:'Lielvārde',price:8,qty:4,unit:'kg',seller:'Anna',km:4}];
 let db;try{db=JSON.parse(localStorage.getItem('laukur-v1'))}catch(e){}db=db||{products:initial,orders:[],profile:'',cart:[]};db.profileDetails=db.profileDetails||{area:'',photo:''};db.sellerDetails=db.sellerDetails||{farm:'',pickup:'',hours:'',description:''};db.sellerAvailability=db.sellerAvailability||{mode:'active',until:0,hours:2,days:[1,2,3,4,5],start:'14:00',end:'18:00'};let sellerOpen=Object.values(db.sellerDetails).some(Boolean),photoRequest=0,profileMessage='';let page=0,detail=-1,amount=1,query='',from='',to='',radius=5,found=false,locationPending=false,locationMessage='',locationRequest=0,sellPanel='',sellDraft=null,repeatDateRequired=false,publishNotice='',reservationHistoryOpen=false,nearbyShown=false,nearbyProduct='';const openReservationGroups=new Set();
@@ -224,7 +225,7 @@ function demoProfilePage(){
 }
 let demoProfileExpanded=false;
 function profilePage(){return '<h2>Profils</h2>'+cloudAuthView()+(cloudUser?'':'<details class="demo-profile-wrap" '+(demoProfileExpanded?'open':'')+' ontoggle="demoProfileExpanded=this.open"><summary>Demonstrācijas profils un iepriekšējie testa dati</summary>'+demoProfilePage().replace('<h2>Profils</h2>','')+'</details>');}
-function go(n){if(page===3&&sellPanel==='new'&&$('pn'))rememberSellDraft();if(n!==3){pickupRequest++;pickupGeoPending=false}if(n!==0)publishNotice='';page=n;detail=-1;publicSeller=null;subScreens.length=0;render();if(n===3&&cloudUser&&!cloudProductsReady)cloudLoadProducts();if((n===0||n===1)&&cloudUser)cloudLoadMarket();if((n===2||n===3)&&cloudUser)cloudLoadReservations();if((n===3||n===4)&&cloudUser)cloudLoadOwnSchedule()}
+function go(n){if(page===3&&sellPanel==='new'&&$('pn'))rememberSellDraft();if(n!==3){pickupRequest++;pickupGeoPending=false}if(n!==0)publishNotice='';page=n;detail=-1;publicSeller=null;subScreens.length=0;render();if(n===3&&cloudUser&&!cloudProductsReady)cloudLoadProducts();if((n===0||n===1)&&cloudUser)cloudLoadMarket();if((n===2||n===3)&&cloudUser)cloudLoadReservations();if((n===3||n===4)&&cloudUser)cloudLoadOwnSchedule();if(n===4&&cloudUser)cloudLoadReviews()}
 function pushSubScreen(){subScreens.push({detail,amount,publicSeller})}
 function backSubScreen(){const previous=subScreens.pop();if(previous){detail=previous.detail;amount=previous.amount;publicSeller=previous.publicSeller}else{detail=-1;publicSeller=null}render();window.scrollTo(0,0)}
 function sellerKey(p){if(p.cloud)return 'cloud:'+p.sellerId;return myPublication(p)?'own':JSON.stringify([String(p.seller||'Pārdevējs').trim().toLocaleLowerCase('lv'),String(p.place||'').trim().toLocaleLowerCase('lv')])}
@@ -265,7 +266,7 @@ function favoritesSection(){
   const rows=db.favorites.map(f=>({...f,i:db.products.findIndex(p=>sellerKey(p)===f.key&&!myPublication(p))})).filter(f=>f.i>=0);
   return '<article class="profile-card"><details class="favorite-section" '+(favoritesOpen?'open':'')+' ontoggle="favoritesOpen=this.open"><summary><span aria-hidden="true" style="color:#397442;font-size:22px">♥</span><span>Iecienītākie pārdevēji</span><span class="sell-count">'+rows.length+'</span></summary>'+(rows.length?rows.map(f=>{const p=db.products[f.i],count=db.products.filter((q,j)=>sellerKey(q)===f.key&&offerVisible(j)).length;return '<div class="favorite-card"><div class="favorite-card-top"><button class="favorite-card-profile" onclick="openSeller('+f.i+')"><span class="favorite-avatar">'+esc(f.name.slice(0,1).toUpperCase())+'</span><span><strong>'+esc(p.seller||f.name)+' ›</strong><small>📍 '+esc(p.place||f.place)+'</small><small>'+count+' '+(count===1?'pieejams piedāvājums':'pieejami piedāvājumi')+'</small></span></button><button type="button" class="favorite-card-remove" aria-label="Pārtraukt sekot '+esc(f.name)+'" title="Pārtraukt sekot" onclick="toggleFavorite('+f.i+')">♥</button></div><div class="favorite-notification-controls"><small>Jaunu produktu paziņojumi</small><button type="button" aria-pressed="'+Boolean(f.alerts)+'" onclick="toggleFavoriteAlerts('+f.i+')">'+(f.alerts?'🔔 Ieslēgti':'Izslēgti')+'</button></div><button type="button" class="favorite-demo" onclick="simulateFavoriteOffer('+f.i+')" '+(demoFavoriteExample(f.i)?'':'disabled')+'>'+(demoFavoriteExample(f.i)?'Izmēģināt demo piedāvājumu':'Demo piedāvājumi izmēģināti')+'</button></div>'}).join(''):'<p class="sell-empty">Pagaidām neseko nevienam pārdevējam. Atver pārdevēja profilu un izvēlies „Sekot”.</p>')+(favoriteMessage?'<p class="favorite-status" role="status">'+esc(favoriteMessage)+'</p>':'')+'<p class="favorite-status">Iecienītie pārdevēji un demo paziņojumi tiek saglabāti šajā ierīcē.</p></details></article>';
 }
-function sellerProfileLink(i,label){const p=db.products[i];if(!p)return '';return '<button type="button" class="public-seller-link" onclick="openSeller('+i+')">'+esc(myPublication(p)?demoSellerDisplay(p):(label||demoSellerDisplay(p)))+' ›</button>'}
+function sellerProfileLink(i,label){const p=db.products[i];if(!p)return '';return '<button type="button" class="public-seller-link" onclick="openSeller('+i+')">'+esc(myPublication(p)?demoSellerDisplay(p):(label||demoSellerDisplay(p)))+' ›</button>'+(p.cloud?cloudRatingHTML(p.sellerId,'seller'):'')}
 function openSeller(i){if(i!==-1&&!db.products[i])return;pushSubScreen();publicSeller=i!==-1&&db.products[i]?.cloud?i:i===-1||myPublication(db.products[i])?-1:i;detail=-1;render();window.scrollTo(0,0)}
 function openSellerProduct(i){if(!offerVisible(i)||db.products[i]?.cloud&&!cloudContextVisible(i)){alert('Piedāvājums pašlaik nav aktīvs.');render();return}pushSubScreen();publicSeller=null;openProduct(i);window.scrollTo(0,0)}
 function sellerPublicPage(){
@@ -1039,7 +1040,7 @@ async function cloudLoadProfile(){
 function cloudSetSession(session,event){
   const next=session?.user||null,changed=next?.id!==cloudUser?.id;const wasReady=cloudReady;cloudReady=true;cloudUser=next;
   if(event==='PASSWORD_RECOVERY'){cloudRecovery=true;cloudMessage='Izveido jaunu paroli.';go(4);return;}
-  if(changed){resetCloudChat();resetCloudMarket();resetCloudProducts();cloudEpoch++;cloudProfile=null;cloudLoading=false;cloudRecovery=false;if(next){cloudLoadProducts();cloudLoadMarket();cloudLoadReservations();cloudLoadOwnSchedule();cloudChatLoad();if(page!==4)render();let oauthPending=false;try{oauthPending=sessionStorage.getItem('laukur-oauth-pending')==='1';sessionStorage.removeItem('laukur-oauth-pending')}catch(e){}if(oauthPending)go(4);cloudLoadProfile();return;}cloudMessage='';cloudMode='login';}
+  if(changed){resetCloudReviews();resetCloudChat();resetCloudMarket();resetCloudProducts();cloudEpoch++;cloudProfile=null;cloudLoading=false;cloudRecovery=false;if(next){cloudLoadProducts();cloudLoadMarket();cloudLoadReservations();cloudLoadOwnSchedule();cloudChatLoad();cloudLoadReviews();if(page!==4)render();let oauthPending=false;try{oauthPending=sessionStorage.getItem('laukur-oauth-pending')==='1';sessionStorage.removeItem('laukur-oauth-pending')}catch(e){}if(oauthPending)go(4);cloudLoadProfile();return;}cloudMessage='';cloudMode='login';}
   if(changed||!wasReady){cloudRefresh();if(page!==4)render();}
 }
 function cloudInit(){
@@ -1060,7 +1061,7 @@ function cloudAuthView(){
   if(cloudLoading)return head+'<p>Notiek profila ielāde…</p></article>';
   if(!cloudProfile)return head+status+'<button type="button" onclick="cloudLoadProfile()">Mēģināt vēlreiz</button></article>';
   const p=cloudProfile,field=(key,label)=>'<label for="cloud_'+key+'">'+label+'</label><input id="cloud_'+key+'" maxlength="200" value="'+esc(p[key]||'')+'">';
-  return head+'<form onsubmit="cloudSaveProfile(event)"><p class="profile-section-label">Pircēja profils</p><div class="profile-top">'+((p.photo?.startsWith('data:image/jpeg;base64,')||p.providerPhoto)?'<img class="profile-avatar" src="'+esc(p.photo||p.providerPhoto)+'" referrerpolicy="no-referrer" alt="Profila attēls">':'<div class="profile-avatar" aria-label="Nav profila attēla">'+esc((p.display_name||'').trim().slice(0,1).toUpperCase()||'👤')+'</div>')+'<div class="profile-photo-actions"><input id="cloudPhoto" type="file" accept="image/*"><label for="cloudPhoto">Izvēlēties bildi</label>'+((p.photo||p.providerPhoto)?'<label class="cloud-remove"><input id="cloudRemovePhoto" type="checkbox"> Noņemt bildi</label>':'')+'</div></div>'+field('display_name','Vārds un uzvārds')+'<details class="seller-profile" '+(cloudSellerDetailsOpen?'open':'')+' ontoggle="cloudSellerDetailsOpen=this.open"><summary>Pārdevēja informācija <small>Pēc izvēles</small></summary>'+field('farm','Saimniecības nosaukums')+field('pickup','Saņemšanas vieta')+'<label for="cloud_description">Par saimniecību</label><textarea id="cloud_description" maxlength="1000">'+esc(p.description||'')+'</textarea></details><button id="cloudSubmit" class="wide" '+(cloudBusy?'disabled':'')+'>Saglabāt profilu</button></form>'+status+'</article>';
+  return head+'<form onsubmit="cloudSaveProfile(event)"><p class="profile-section-label">Pircēja profils</p><div class="profile-top">'+((p.photo?.startsWith('data:image/jpeg;base64,')||p.providerPhoto)?'<img class="profile-avatar" src="'+esc(p.photo||p.providerPhoto)+'" referrerpolicy="no-referrer" alt="Profila attēls">':'<div class="profile-avatar" aria-label="Nav profila attēla">'+esc((p.display_name||'').trim().slice(0,1).toUpperCase()||'👤')+'</div>')+'<div class="profile-photo-actions"><input id="cloudPhoto" type="file" accept="image/*"><label for="cloudPhoto">Izvēlēties bildi</label>'+((p.photo||p.providerPhoto)?'<label class="cloud-remove"><input id="cloudRemovePhoto" type="checkbox"> Noņemt bildi</label>':'')+'</div></div>'+field('display_name','Vārds un uzvārds')+'<details class="seller-profile" '+(cloudSellerDetailsOpen?'open':'')+' ontoggle="cloudSellerDetailsOpen=this.open"><summary>Pārdevēja informācija <small>Pēc izvēles</small></summary>'+field('farm','Saimniecības nosaukums')+field('pickup','Saņemšanas vieta')+'<label for="cloud_description">Par saimniecību</label><textarea id="cloud_description" maxlength="1000">'+esc(p.description||'')+'</textarea></details><button id="cloudSubmit" class="wide" '+(cloudBusy?'disabled':'')+'>Saglabāt profilu</button></form>'+status+'</article><article id="cloudMyRatings" class="cloud-my-ratings">'+cloudReviewReceivedHTML()+'</article>';
 }
 async function cloudAuthSubmit(e){
   e.preventDefault();if(!cloudClient||cloudBusy)return;
@@ -1150,7 +1151,7 @@ async function cloudLoadMarket(){
       const p=marketProduct(row,profiles.get(row.seller_id));p.schedule=schedules.get(row.seller_id)||{mode:'active'};let i=cloudMarketIndices.get(row.id);
       if(i===undefined){i=db.products.length;cloudMarketIndices.set(row.id,i);db.products.push(p)}else db.products[i]=p;
     }
-    cloudMarketReady=true;
+    cloudMarketReady=true;cloudLoadReviews();
   }catch(e){if(still()){cloudMarketReady=false;cloudMarketError=true;}}
   finally{if(still()){cloudMarketLoading=false;cloudPaintMarket()}}
 }
@@ -1165,7 +1166,7 @@ function cloudOfferDetail(i){
 }
 function cloudSellerPublicPage(source){
   const products=db.products.map((p,i)=>({...p,i})).filter(p=>p.cloud&&p.sellerId===source.sellerId&&cloudContextVisible(p.i));
-  return '<button onclick="backSubScreen()">‹ Atpakaļ</button><article><div class="public-profile-top"><div class="profile-avatar" aria-hidden="true">'+esc(source.seller.slice(0,1).toUpperCase())+'</div><div><h2>'+esc(source.seller)+'</h2><small>Publiskais pārdevēja profils</small></div></div>'+(source.sellerDescription?'<p>'+esc(source.sellerDescription)+'</p>':'')+'<p>'+esc(scheduleDescription(sellerSchedule(source).settings))+'</p>'+(!myPublication(source)?'<button type="button" class="wide contact-button" onclick="cloudChatProduct('+publicSeller+')">💬 Rakstīt pārdevējam</button>':'')+'</article><h3>Aktīvie piedāvājumi</h3>'+(products.map(p=>'<article><b>'+esc(p.icon)+' '+esc(p.name)+'</b><p>'+esc(p.place)+' · €'+p.price.toFixed(2)+' / '+esc(p.unit)+' · '+p.qty+' '+esc(p.unit)+'</p><button onclick="openSellerProduct('+p.i+')">Skatīt produktu</button></article>').join('')||'<p>Nav aktīvu piedāvājumu.</p>');
+  return '<button onclick="backSubScreen()">‹ Atpakaļ</button><article><div class="public-profile-top"><div class="profile-avatar" aria-hidden="true">'+esc(source.seller.slice(0,1).toUpperCase())+'</div><div><h2>'+esc(source.seller)+'</h2><small>Publiskais pārdevēja profils</small>'+cloudRatingHTML(source.sellerId,'seller',true)+'</div></div>'+(source.sellerDescription?'<p>'+esc(source.sellerDescription)+'</p>':'')+'<p>'+esc(scheduleDescription(sellerSchedule(source).settings))+'</p>'+(!myPublication(source)?'<button type="button" class="wide contact-button" onclick="cloudChatProduct('+publicSeller+')">💬 Rakstīt pārdevējam</button>':'')+'</article><h3>Aktīvie piedāvājumi</h3>'+(products.map(p=>'<article><b>'+esc(p.icon)+' '+esc(p.name)+'</b><p>'+esc(p.place)+' · €'+p.price.toFixed(2)+' / '+esc(p.unit)+' · '+p.qty+' '+esc(p.unit)+'</p><button onclick="openSellerProduct('+p.i+')">Skatīt produktu</button></article>').join('')||'<p>Nav aktīvu piedāvājumu.</p>');
 }
 function cloudRouteOfferCard(p){
   const eta=offerArrivalEstimate(p);
@@ -1192,7 +1193,7 @@ async function cloudLoadReservations(){
  try{
   let rows=[];
   for(let offset=0;;offset+=200){const {data,error}=await cloudClient.from('reservations').select(CLOUD_ORDER_COLS).order('created_at',{ascending:false}).order('id').range(offset,offset+199);if(epoch!==cloudOrdersEpoch||cloudUser?.id!==user)return;if(error)throw error;rows.push(...(data||[]));if(!data||data.length<200)break}
-  const changed=JSON.stringify(rows.map(o=>[o.id,o.status]))!==JSON.stringify(cloudOrders.map(o=>[o.id,o.status]));cloudOrders=rows;cloudOrdersReady=true;cloudPruneTrip();for(const s of cloudTrip.values()){if(s.reservationId)continue;const p=db.products[s.i],o=rows.find(o=>o.product_id===p?.cloudId&&o.buyer_id===user&&o.status==='pending');if(o){s.reservationId=o.id;s.reservation=o}}if(changed&&!cloudOrderAction){if(page===0||page===1||page===2)cloudRefreshSelection();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}
+  const changed=JSON.stringify(rows.map(o=>[o.id,o.status]))!==JSON.stringify(cloudOrders.map(o=>[o.id,o.status]));cloudOrders=rows;cloudOrdersReady=true;cloudPruneTrip();cloudLoadReviews();for(const s of cloudTrip.values()){if(s.reservationId)continue;const p=db.products[s.i],o=rows.find(o=>o.product_id===p?.cloudId&&o.buyer_id===user&&o.status==='pending');if(o){s.reservationId=o.id;s.reservation=o}}if(changed&&!cloudOrderAction){if(page===0||page===1||page===2)cloudRefreshSelection();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}
  }catch(e){if(epoch===cloudOrdersEpoch)cloudOrdersError=true}
  finally{if(epoch===cloudOrdersEpoch&&cloudUser?.id===user){cloudOrdersBusy=false;cloudPaintOrders()}}
 }
@@ -1290,8 +1291,8 @@ let cloudSellerHistoryOpen=false;
 function cloudOrderGroups(rows,seller){
  const groups=new Map();
  for(const o of rows){const key=JSON.stringify([seller?o.buyer_id:o.seller_id,o.area,o.latitude,o.longitude]);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o)}
- if(!seller){return [...groups.values()].map(g=>'<article class="reservation-stop"><h3>'+esc(seller?g[0].buyer_name:g[0].seller_name)+'</h3><small>📍 '+esc(g[0].area)+'</small>'+g.map(o=>cloudOrderCard(o,seller)).join('')+'</article>').join('');}
- return [...groups.values()].map(g=>'<div class="seller-order-group"><strong>'+esc(seller?g[0].buyer_name:g[0].seller_name)+'</strong><small class="seller-order-area">📍 '+esc(g[0].area)+'</small>'+g.map(o=>cloudOrderCard(o,seller)).join('')+'</div>').join('');
+ if(!seller){return [...groups.values()].map(g=>'<article class="reservation-stop"><h3>'+esc(seller?g[0].buyer_name:g[0].seller_name)+'</h3>'+cloudRatingHTML(g[0].seller_id,'seller',true)+'<small>📍 '+esc(g[0].area)+'</small>'+g.map(o=>cloudOrderCard(o,seller)).join('')+'</article>').join('');}
+ return [...groups.values()].map(g=>'<div class="seller-order-group"><strong>'+esc(seller?g[0].buyer_name:g[0].seller_name)+'</strong>'+cloudRatingHTML(g[0].buyer_id,'buyer',true)+'<small class="seller-order-area">📍 '+esc(g[0].area)+'</small>'+g.map(o=>cloudOrderCard(o,seller)).join('')+'</div>').join('');
 }
 function cloudOrdersView(seller){
  const user=cloudUser?.id;if(!user)return '';
@@ -1322,6 +1323,7 @@ function cloudOrderCard(o,seller){
  if(isConfirmed||isPending&&!seller)h+='<button class="reservation-cancel" type="button" data-id="'+id+'" onclick="cloudOpenCancel(this.dataset.id)">Atcelt rezervāciju</button>';
  if(isConfirmed&&!seller)h+='<button onclick="cloudChangeStatus(\''+id+'\',\'received\')">Atzīmēt saņemtu</button>';
  if(!seller&&(isPending||isConfirmed)&&precisePickup(p))h+='<button onclick="cloudAddBooked(\''+id+'\')">🚗 Pievienot braucienam</button>';
+ h+=cloudReviewAction(o,seller);
  h+='<button type="button" data-id="'+id+'" onclick="cloudChatReservation(this.dataset.id)">💬 '+(seller?'Rakstīt pircējam':'Rakstīt pārdevējam')+'</button>';
  return h+'</div></div>';
 }
@@ -1356,7 +1358,7 @@ async function cloudChangeStatus(id,status,reason=null,expectedStatus=null){
   const {data,error}=await cloudClient.from('reservations').update(payload).eq('id',id).eq('status',old.status).select(CLOUD_ORDER_COLS).maybeSingle();
   if(error)throw error;if(!data)throw Error('changed');
   if(cloudUser?.id!==user||cloudAuthGeneration!==epoch)return;
-  cloudOrdersEpoch++;cloudOrdersBusy=false;cloudOrders=cloudOrders.map(o=>o.id===id?data:o);cloudPruneTrip();cloudPaintOrders();if(page===0||page===1)cloudRefreshSelection();cloudLoadReservations();cloudLoadProducts();cloudLoadMarket();
+  cloudOrdersEpoch++;cloudOrdersBusy=false;cloudOrders=cloudOrders.map(o=>o.id===id?data:o);cloudPruneTrip();if(status==='received')cloudBuyerHistoryOpen=true;cloudPaintOrders();if(page===0||page===1)cloudRefreshSelection();cloudLoadReservations();cloudLoadProducts();cloudLoadMarket();if(status==='received'&&data.buyer_id===user)cloudOpenReview(id);
  }catch(e){if(cloudUser?.id===user&&cloudAuthGeneration===epoch){alert(e?.message?.includes('product unavailable')?'Nepietiek pieejamā daudzuma vai produkts vairs nav aktīvs.':'Statusu neizdevās mainīt. Atjauno rezervācijas.');cloudLoadReservations()}}
  finally{if(cloudUser?.id===user&&cloudAuthGeneration===epoch)cloudOrderAction=false}
 }
@@ -1561,6 +1563,99 @@ async function cloudChatMarkRead(){
  catch(e){}finally{if(still())cloudChatReading=false}
 }
 function cloudChatNoticeHTML(){return cloudChatRows().filter(x=>x.unread).map(({t,last,unread})=>'<button class="inbox-card unread" data-id="'+esc(t.id)+'" onclick="cloudChatOpenThread(this.dataset.id)"><span class="inbox-avatar">💬</span><span><strong>'+esc(cloudChatPeer(t))+' · '+unread+' jauna'+(unread===1?' ziņa':'s ziņas')+'</strong><small>'+esc(last.body.slice(0,140))+'</small></span></button>').join('')}
+
+
+let cloudReviews=[],cloudRatingSummary=new Map(),cloudRatingKnown=new Set(),cloudReviewReady=false,cloudReviewLoading=false,cloudReviewVersion=0,cloudReviewError=false,cloudReviewTarget=null,cloudReviewRating=0,cloudReviewBusy=false,cloudMyReviewsOpen=false;
+const CLOUD_REVIEW_COLS='id,reservation_id,reviewer_id,reviewee_id,reviewee_role,rating,comment,created_at';
+function resetCloudReviews(){
+ cloudReviewVersion++;cloudReviews=[];cloudRatingSummary.clear();cloudRatingKnown.clear();cloudReviewReady=false;cloudReviewLoading=false;cloudReviewError=false;cloudReviewTarget=null;cloudReviewRating=0;cloudReviewBusy=false;cloudMyReviewsOpen=false;
+ const dlg=$('cloudReviewDialog');if(dlg?.open)dlg.close();
+}
+function cloudRatingText(uid,role,showEmpty=false){
+ const r=cloudRatingSummary.get(uid+':'+role),count=Number(r?.review_count)||0,sum=Number(r?.rating_sum)||0;
+ if(count>0)return '★ '+(sum/count).toFixed(1).replace('.',',')+' ('+count+')';
+ if(!showEmpty)return '';
+ return cloudRatingKnown.has(uid)?'Vēl nav vērtējumu':cloudReviewError?'Vērtējums nav pieejams':'Ielādē vērtējumu…';
+}
+function cloudRatingHTML(uid,role,showEmpty=false){
+ if(!uid)return '';
+ const txt=cloudRatingText(uid,role,showEmpty);
+ return '<span class="cloud-rating-badge" data-rating-user="'+esc(uid)+'" data-rating-role="'+esc(role)+'" data-rating-empty="'+(showEmpty?'true':'false')+'" aria-label="'+esc(txt?role==='buyer'?'Pircēja vērtējums: '+txt:'Pārdevēja vērtējums: '+txt:'')+'">'+esc(txt)+'</span>';
+}
+function cloudReviewMine(id){return cloudReviews.find(r=>r.reservation_id===id&&r.reviewer_id===cloudUser?.id)}
+function cloudReviewReceivedHTML(){
+ const items=cloudReviews.filter(r=>r.reviewee_id===cloudUser?.id).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+ const roleLabel=r=>r.reviewee_role==='seller'?'Kā pārdevējam':'Kā pircējam';
+ return '<h3>Mani vērtējumi</h3><div class="cloud-my-rating-grid"><div><small>Pircējs</small>'+cloudRatingHTML(cloudUser.id,'buyer',true)+'</div><div><small>Pārdevējs</small>'+cloudRatingHTML(cloudUser.id,'seller',true)+'</div></div>'+
+ (cloudReviewError?'<p class="profile-note">Neizdevās atjaunot vērtējumus. <button type="button" class="edit-repeat" onclick="cloudLoadReviews()">Atjaunot</button></p>':'')+
+ '<details class="seller-history-fold" '+(cloudMyReviewsOpen?'open':'')+' ontoggle="cloudMyReviewsOpen=this.open"><summary><span>Saņemtās atsauksmes</span><span class="sell-count">'+items.length+'</span></summary>'+
+ (items.length?items.map(r=>'<div class="review-card"><small>'+esc(roleLabel(r))+' · '+esc(timeLabel(r.created_at))+'</small><p class="review-stars-display" aria-label="'+r.rating+' no 5">'+starText(Number(r.rating))+'</p>'+(r.comment?'<p class="cloud-review-comment">'+esc(r.comment)+'</p>':'')+'<small>✓ Pabeigta rezervācija</small></div>').join(''):cloudReviewReady?'<p class="sell-empty">Vēl nav saņemtu atsauksmju.</p>':'<p>Ielādē atsauksmes…</p>')+'</details>';
+}
+function cloudPaintRatings(reviewsChanged=false){
+ document.querySelectorAll('[data-rating-user]').forEach(el=>{const txt=cloudRatingText(el.dataset.ratingUser,el.dataset.ratingRole,el.dataset.ratingEmpty==='true');el.textContent=txt;el.setAttribute('aria-label',txt?(el.dataset.ratingRole==='buyer'?'Pircēja vērtējums: ':'Pārdevēja vērtējums: ')+txt:'')});
+ const mine=$('cloudMyRatings');if(mine&&cloudUser)mine.innerHTML=cloudReviewReceivedHTML();
+ if(reviewsChanged)cloudPaintOrders();
+}
+async function cloudLoadReviews(){
+ if(!cloudUser||!cloudClient||cloudReviewLoading||cloudReviewBusy)return;
+ const uid=cloudUser.id,v=++cloudReviewVersion;cloudReviewLoading=true;
+ const still=()=>cloudUser?.id===uid&&v===cloudReviewVersion;
+ try{
+  let reviews=[];
+  for(let off=0;;off+=200){
+   const {data,error}=await cloudClient.from('transaction_reviews').select(CLOUD_REVIEW_COLS).order('created_at',{ascending:false}).order('id').range(off,off+199);
+   if(!still())return;if(error)throw error;reviews.push(...(data||[]));if(!data||data.length<200)break;
+  }
+  const ids=[...new Set([uid,...db.products.filter(p=>p.cloud&&p.active).map(p=>p.sellerId),...cloudOrders.flatMap(o=>[o.buyer_id,o.seller_id])].filter(Boolean))],summaries=[];
+  for(let off=0;off<ids.length;off+=100){
+   const {data,error}=await cloudClient.from('user_rating_summary').select('user_id,role,review_count,rating_sum').in('user_id',ids.slice(off,off+100));
+   if(!still())return;if(error)throw error;summaries.push(...(data||[]));
+  }
+  if(!still())return;
+  const changed=!cloudReviewReady||cloudReviewError||JSON.stringify(reviews)!==JSON.stringify(cloudReviews);
+  cloudReviews=reviews;cloudRatingSummary=new Map(summaries.map(r=>[r.user_id+':'+r.role,r]));cloudRatingKnown=new Set(ids);cloudReviewReady=true;cloudReviewError=false;
+  cloudPaintRatings(changed);
+ }catch(e){if(still()){cloudReviewError=true;cloudPaintRatings(true)}}
+ finally{if(still())cloudReviewLoading=false}
+}
+function cloudReviewAllowed(o){return !!cloudUser&&!!o&&o.status==='received'&&[o.buyer_id,o.seller_id].includes(cloudUser.id)&&!cloudReviewMine(o.id)}
+function cloudReviewAction(o,seller){
+ if(o.status!=='received')return '';
+ const mine=cloudReviewMine(o.id);if(mine)return '<span class="cloud-review-done" aria-label="Tavs vērtējums '+mine.rating+' no 5">Novērtēts · '+starText(Number(mine.rating))+'</span>';
+ if(!cloudReviewReady)return '<button type="button" class="edit-repeat" onclick="cloudLoadReviews()">'+(cloudReviewError?'Atjaunot vērtējumus':'Ielādēt vērtējumus')+'</button>';
+ return '<button type="button" class="cloud-review-button" data-id="'+esc(o.id)+'" onclick="cloudOpenReview(this.dataset.id)">★ Novērtēt '+(seller?'pircēju':'pārdevēju')+'</button>';
+}
+function cloudOpenReview(id){
+ const o=cloudOrderById(id);if(cloudReviewBusy||!cloudReviewAllowed(o))return;
+ const asSeller=o.seller_id===cloudUser.id;
+ cloudReviewTarget={id:o.id,user:cloudUser.id};cloudReviewRating=0;
+ const dlg=$('cloudReviewDialog');
+ dlg.innerHTML='<div class="review-top"><strong>Novērtēt '+(asSeller?'pircēju':'pārdevēju')+'</strong><button type="button" aria-label="Aizvērt" onclick="cloudCloseReview()">✕</button></div><form class="review-body" onsubmit="cloudSubmitReview(event)"><h2>'+esc(asSeller?o.buyer_name:o.seller_name)+'</h2><p class="review-context">'+esc(o.icon)+' '+esc(o.product_name)+' · Saņemts</p><div class="review-stars" role="group" aria-label="Vērtējums no 1 līdz 5">'+[1,2,3,4,5].map(n=>'<button type="button" data-cloud-star="'+n+'" aria-label="'+n+' no 5 zvaigznēm" aria-pressed="false" onclick="cloudSelectRating('+n+')">☆</button>').join('')+'</div><p class="review-label" id="cloudReviewLabel">Izvēlies vērtējumu</p><label for="cloudReviewComment">Komentārs (nav obligāts)</label><textarea id="cloudReviewComment" placeholder="Dalies pieredzē…" maxlength="500"></textarea><p class="profile-note">Vidējais vērtējums ir redzams Laukur lietotājiem. Komentāru redz tikai darījuma dalībnieki.</p><button id="cloudReviewSubmit" class="wide" type="submit" disabled>Saglabāt atsauksmi</button><small id="cloudReviewStatus" class="cloud-status" role="status"></small></form>';
+ if(!dlg.open)dlg.showModal();
+}
+function cloudCloseReview(){if(cloudReviewBusy)return;cloudReviewTarget=null;const dlg=$('cloudReviewDialog');if(dlg?.open)dlg.close()}
+function cloudSelectRating(n){
+ if(cloudReviewBusy||![1,2,3,4,5].includes(n))return;cloudReviewRating=n;
+ document.querySelectorAll('#cloudReviewDialog [data-cloud-star]').forEach(b=>{const value=Number(b.dataset.cloudStar);b.classList.toggle('selected',value<=n);b.textContent=value<=n?'★':'☆';b.setAttribute('aria-pressed',String(value===n))});
+ $('cloudReviewLabel').textContent=['','Ļoti slikti','Slikti','Apmierinoši','Labi','Izcili'][n];$('cloudReviewSubmit').disabled=false;
+}
+async function cloudSubmitReview(e){
+ e.preventDefault();const target=cloudReviewTarget,o=target&&cloudOrderById(target.id);
+ if(cloudReviewBusy||!target||target.user!==cloudUser?.id||!cloudReviewAllowed(o)||!Number.isInteger(cloudReviewRating)||cloudReviewRating<1||cloudReviewRating>5)return;
+ const uid=cloudUser.id,auth=cloudAuthGeneration,btn=$('cloudReviewSubmit'),status=$('cloudReviewStatus'),comment=String($('cloudReviewComment')?.value||'').trim().slice(0,500);
+ const still=()=>cloudUser?.id===uid&&cloudAuthGeneration===auth;
+ cloudReviewBusy=true;cloudReviewVersion++;cloudReviewLoading=false;btn.disabled=true;status.textContent='Saglabājam…';
+ try{
+  let {data,error}=await cloudClient.from('transaction_reviews').insert({reservation_id:target.id,rating:cloudReviewRating,comment}).select(CLOUD_REVIEW_COLS).single();
+  if(error){
+   const check=await cloudClient.from('transaction_reviews').select(CLOUD_REVIEW_COLS).eq('reservation_id',target.id).eq('reviewer_id',uid).maybeSingle();
+   if(check.error||!check.data)throw error;data=check.data;
+  }
+  if(!still())return;
+  cloudReviews=[data,...cloudReviews.filter(r=>r.id!==data.id)];cloudReviewBusy=false;cloudCloseReview();cloudPaintRatings(true);
+ }catch(err){if(still())status.textContent='Atsauksmi neizdevās saglabāt. Mēģini vēlreiz.'}
+ finally{if(still()){cloudReviewBusy=false;btn.disabled=false;cloudLoadReviews()}}
+}
 
 refreshDemoPublications();render();cloudInit();setInterval(syncSellerAvailability,15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations()},15000);document.addEventListener('visibilitychange',()=>{if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudUser&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);
 </script></html>

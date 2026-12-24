@@ -14,7 +14,8 @@ function amountInCents(quantity:unknown,price:unknown){
  const numerator=BigInt(match[1]+fraction)*BigInt(unit);
  if(numerator%denominator!==0n)throw new SafeError("Summa nav precīzi izsakāma centos.");
  const amount=numerator/denominator;
- if(amount<50n||amount>99999999n)throw new SafeError("Testa maksājuma summa neatbilst atļautajam diapazonam.");
+ if(amount<50n)throw new SafeError("Minimālā Stripe kartes maksājuma summa ir 0,50 €. Izvēlies lielāku daudzumu.");
+ if(amount>99999999n)throw new SafeError("Testa maksājuma summa pārsniedz atļauto maksimumu.");
  return Number(amount);
 }
 Deno.serve(async req=>{

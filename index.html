@@ -153,6 +153,16 @@ body.nearby-map-mode>nav{position:relative;flex:0 0 auto;z-index:5}
 .sell-menu .sell-request-badge-slot{position:absolute;top:8px;right:8px}
 .sell-request-number{display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;background:#28613d;color:#fff;border-radius:20px;font-size:12px;font-weight:700;line-height:1}
 .sell-zero-number{background:#e2e8de;color:#475c49}
+.sell-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.sell-heading h2{margin:0;min-width:0}
+.sell-heading .sell-availability-button{display:grid;grid-template-columns:1fr 16px;column-gap:9px;row-gap:2px;align-items:center;text-align:left;width:auto;min-width:126px;min-height:44px;background:white;color:#245c3b;border:1px solid #d2d7d2;border-radius:12px;padding:7px 10px;flex-shrink:0;line-height:1.15;box-shadow:none}
+.sell-heading .sell-availability-button[aria-expanded=true]{border-color:#28613d;background:#eef5e9}
+.sell-availability-label{font-size:10px;font-weight:500;color:#526b55;grid-column:1;grid-row:1}
+.sell-availability-button .sell-tile-status{grid-column:1;grid-row:2;font-size:13px;font-weight:700;white-space:nowrap}
+.sell-availability-chevron{grid-column:2;grid-row:1 / 3;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sell-availability-button[aria-expanded=true] .sell-availability-chevron{transform:rotate(180deg)}
+.sell-menu .sell-menu-tile:last-child{grid-column:1/-1;min-height:64px}
+.sell-menu .sell-menu-tile:last-child .sell-request-badge-slot{top:50%;right:12px;transform:translateY(-50%)}
 .sell-tile-status{display:flex;align-items:center;gap:6px;font-weight:650}
 .sell-status-dot{width:9px;height:9px;border-radius:50%;flex:none;background:#a5ada3}.sell-status-dot.active{background:#318649}.sell-status-dot.inactive{background:#a5ada3}.sell-status-dot.unknown{background:#bca16b}
 @media(min-width:420px){.sell-menu .sell-menu-tile strong{font-size:17px}.sell-menu .sell-menu-tile small{font-size:13px}}
@@ -1035,9 +1045,12 @@ function sellActiveProductBadge(){
  const n=sellActiveProductCount();return n===null?'':'<span class="sell-request-number'+(n===0?' sell-zero-number':'')+'" aria-label="'+n+' aktīvi produkti">'+n+'</span>';
 }
 function paintSellActiveProductBadge(){const el=$('sellActiveProductBadge');if(el)el.innerHTML=sellActiveProductBadge()}
+function sellHeading(){
+ return '<div class="sell-heading"><h2>Pārdot</h2><button type="button" class="sell-availability-button" aria-label="Mainīt pārdošanas pieejamību" aria-expanded="'+(sellPanel==='availability')+'" onclick="toggleSellPanel(\'availability\')"><span class="sell-availability-label">Pieejamība</span><span class="sell-tile-status" id="'+(cloudUser?'cloudSellSchedule':'sellerPanelAvailability')+'">'+sellAvailabilitySummary()+'</span><svg class="sell-availability-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div>';
+}
 function sellMenu(){
  const tile=(panel,title,sub,extra='')=>'<button type="button" class="sell-menu-tile" aria-expanded="'+(sellPanel===panel)+'" onclick="toggleSellPanel(\''+panel+'\')"><strong>'+title+'</strong>'+extra+sub+'</button>';
- return '<div class="sell-actions sell-menu">'+tile('availability','Pārdošanas pieejamība','<small class="sell-tile-status" id="'+(cloudUser?'cloudSellSchedule':'sellerPanelAvailability')+'">'+sellAvailabilitySummary()+'</small>')+tile('requests','Rezervācijas pieprasījumi','<small id="sellRequestSubtitle">'+esc(sellRequestSubtitle())+'</small>','<span id="sellRequestBadge" class="sell-request-badge-slot">'+sellRequestBadge()+'</span>')+tile('new','＋ Pārdot','<small>Publicēt jaunu produktu</small>')+tile('history','Mani produkti','<small>Redzami kartē</small>','<span id="sellActiveProductBadge" class="sell-request-badge-slot">'+sellActiveProductBadge()+'</span>')+'</div>';
+ return '<div class="sell-actions sell-menu">'+tile('new','＋ Pārdot','<small>Publicēt jaunu produktu</small>')+tile('history','Mani produkti','<small>Redzami kartē</small>','<span id="sellActiveProductBadge" class="sell-request-badge-slot">'+sellActiveProductBadge()+'</span>')+tile('requests','Rezervācijas pieprasījumi','<small id="sellRequestSubtitle">'+esc(sellRequestSubtitle())+'</small>','<span id="sellRequestBadge" class="sell-request-badge-slot">'+sellRequestBadge()+'</span>')+'</div>';
 }
 let pickupMap=null,pickupMapElement=null,pickupMarker=null,pickupOpen=false,pickupMessage='',pickupGeoPending=false,pickupRequest=0;
 function pickupStatusText(d){return precisePickup(d)?'✓ Saņemšanas punkts izvēlēts: '+d.lat.toFixed(5)+', '+d.lng.toFixed(5):'Saņemšanas punkts nav izvēlēts.'}
@@ -1172,8 +1185,9 @@ async function cloudLoadProducts(){
 }
 function cloudSellPage(){
   const d=sellDraft||{name:'',qty:'',unit:'kg',price:'',place:cloudProfile?.pickup||'',date:'',category:'',iconOverride:''};
-  let h='<h2>Pārdot</h2><p class="profile-note" id="realSellerName">Īstais pārdevēja konts'+(cloudProfile?.farm||cloudProfile?.display_name?' · '+esc(cloudProfile.farm||cloudProfile.display_name):'')+'</p>'+sellMenu();
+  let h=sellHeading()+'<p class="profile-note" id="realSellerName">Īstais pārdevēja konts'+(cloudProfile?.farm||cloudProfile?.display_name?' · '+esc(cloudProfile.farm||cloudProfile.display_name):'')+'</p>';
   if(sellPanel==='availability')h+='<article><h3>Pārdošanas pieejamība</h3><div id="cloudScheduleQuick">'+cloudScheduleToolbar()+'</div></article>';
+  h+=sellMenu();
   if(sellPanel==='requests')h+='<article><h3>Rezervācijas pieprasījumi</h3><div id="cloudIncoming">'+cloudOrdersView(true)+'</div></article>';
   if(sellPanel==='new')h+='<article class="sell-form"><h3>Jauns produkts</h3><form onsubmit="publish(event)" oninput="rememberSellDraft()"><label for="pn">Nosaukums</label><input id="pn" maxlength="200" value="'+esc(d.name)+'" required>'+productIconField(d)+'<label for="pq">Daudzums</label><input id="pq" type="number" min="1" max="999999999" step="1" value="'+esc(d.qty)+'" required><label for="pu">Mērvienība</label><select id="pu">'+['kg','gab.','litri'].map(u=>'<option '+(u===d.unit?'selected':'')+'>'+u+'</option>').join('')+'</select><label for="pp">Cena (€)</label><input id="pp" type="number" min=".01" max="21474836.47" step=".01" value="'+esc(d.price)+'" required><label for="pl">Saņemšanas vieta</label><input id="pl" maxlength="200" value="'+esc(d.place)+'" required>'+pickupForm(d)+'<label for="pd">Derīgs līdz</label><input id="pd" type="date" min="'+esc(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Riga'}).format(new Date()))+'" value="'+esc(d.date)+'"><label for="pc">Kategorija (neobligāta)</label><input id="pc" maxlength="100" value="'+esc(d.category)+'"><button id="cloudPublishButton" class="wide" '+(cloudPublishing?'disabled':'')+'>'+(cloudPublishing?'Saglabājam…':'Publicēt produktu')+'</button></form></article>';
   h+='<p id="cloudPublishStatus" class="cloud-status" role="status">'+esc(cloudPublishMessage)+'</p>';if(sellPanel==='history')h+='<article class="sell-history"><div class="sell-request-title"><h3>Mani produkti</h3><button type="button" class="edit-repeat" onclick="cloudLoadProducts()">Atjaunot</button></div><div id="cloudProductList">'+cloudProductList()+'</div><p class="profile-note">Produktu redzamību ietekmē arī tavs pārdošanas pieejamības režīms.</p></article>';
@@ -1213,8 +1227,9 @@ function resetCloudProducts(){cloudProductBusyId='';cloudProductMessage='';cloud
 function sellPage(){
   if(!cloudReady)return '<h2>Pārdot</h2><article>Savienojamies ar kontu…</article>';
   if(cloudUser)return cloudSellPage();
-  let h='<h2>Pārdot</h2><article><p><strong>Demonstrācijas režīms</strong></p><p>Pieraksties, lai publicētu īstus produktus datubāzē.</p><button type="button" class="wide" onclick="go(4)">Pierakstīties</button></article>'+sellMenu();
+  let h=sellHeading()+'<article><p><strong>Demonstrācijas režīms</strong></p><p>Pieraksties, lai publicētu īstus produktus datubāzē.</p><button type="button" class="wide" onclick="go(4)">Pierakstīties</button></article>';
   if(sellPanel==='availability')h+='<article><div id="availabilityControls">'+availabilityControls()+'</div><small id="profileStatus" class="cloud-status" role="status">'+esc(profileMessage)+'</small></article>';
+  h+=sellMenu();
   if(sellPanel==='requests'){
     const orders=db.orders.map((o,j)=>({...o,j})).filter(o=>db.products[o.i]),requests=orders.filter(o=>o.status==='Gaida apstiprinājumu'),history=orders.filter(o=>o.status!=='Gaida apstiprinājumu').reverse();
     h+='<article><div class="sell-request-title"><h3>Rezervācijas pieprasījumi</h3><span class="sell-count">'+requests.length+'</span></div>';

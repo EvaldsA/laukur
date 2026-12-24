@@ -77,7 +77,7 @@ db.chats=Array.isArray(db.chats)?db.chats:[];db.notices=Array.isArray(db.notices
 let inboxView='chats',chatIndex=-1,chatBack='chats',inboxOrigin=null;
 function timeLabel(ts){return new Date(ts).toLocaleString('lv-LV',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
 function updateInboxBadges(){
-  const counts=cloudUser?[cloudChatUnread().length,cloudNoticeCount()+cloudChatUnread().length+cloudWatchUnread()]:[db.chats.reduce((n,c)=>n+c.messages.filter(m=>m.incoming&&!m.read).length,0),db.notices.filter(n=>!n.read).length];
+  const counts=cloudUser?[cloudChatUnread().length,cloudNoticeCount()+cloudChatNoticeUnread()+cloudWatchUnread()]:[db.chats.reduce((n,c)=>n+c.messages.filter(m=>m.incoming&&!m.read).length,0),db.notices.filter(n=>!n.read).length];
   ['chat','notice'].forEach((key,i)=>{const badge=$(key+'Badge'),button=$(key+'Header');badge.hidden=!counts[i];badge.textContent=counts[i]>99?'99+':counts[i];button.setAttribute('aria-label',(i?'Paziņojumi':'Sarakste')+(counts[i]?', nelasīti: '+counts[i]:''))})
 }
 function notify(title,body,icon='🔔',target=2,thread=-1,product=-1){db.notices.unshift({title,body,icon,target,thread,product,ts:Date.now(),read:false})}
@@ -103,13 +103,13 @@ function simulateReply(){const c=db.chats[chatIndex];if(!c)return;const reply=c.
 function readAllNotices(){db.notices.forEach(n=>n.read=true);save();renderInbox()}
 function openNotice(i){const n=db.notices[i];if(!n)return;n.read=true;save();updateInboxBadges();if(n.thread>=0&&db.chats[n.thread]){openChat(n.thread);return}closeInbox();if(Number.isInteger(n.product)&&n.product>=0&&db.products[n.product]){go(0);if(offerVisible(n.product))openProduct(n.product);else openSeller(n.product);return}if(Number.isInteger(n.target))go(n.target)}
 function renderInbox(){
-  const dlg=$('inboxDialog');if(!dlg.open)return;dlg.classList.toggle('notices-view',inboxView==='notices');updateInboxBadges();
+  const dlg=$('inboxDialog');if(!dlg.open)return;dlg.classList.toggle('notices-view',inboxView==='notices');if(inboxView==='notices'&&db.notices.some(n=>!n.read)){db.notices.forEach(n=>n.read=true);save()}updateInboxBadges();
   const c=db.chats[chatIndex];let title=inboxView==='chats'?'Sarakste':inboxView==='notices'?'Paziņojumi':c?.peer||'Sarakste',body='',bottom='';
   if(inboxView==='chats'){
     const rows=db.chats.map((c,i)=>({c,i})).filter(({c})=>c.messages.length).sort((a,b)=>(b.c.messages.at(-1)?.ts||0)-(a.c.messages.at(-1)?.ts||0));
     body='<p class="inbox-meta">Sazinies ar pircējiem un pārdevējiem. Demo sarakste tiek glabāta tikai šajā ierīcē.</p>'+ (rows.length?rows.map(({c,i})=>{const m=c.messages.at(-1),unread=c.messages.some(m=>m.incoming&&!m.read);return '<button class="inbox-card '+(unread?'unread':'')+'" onclick="openChat('+i+')"><span class="inbox-avatar">'+esc(c.peer.slice(0,1).toUpperCase())+'</span><span><strong>'+esc(c.peer)+'</strong><small>'+esc(c.context)+' · '+(c.role==='seller'?'Pircējs':'Pārdevējs')+'</small><small>'+esc((m.incoming?'':'Tu: ')+m.text.slice(0,140))+' · '+esc(timeLabel(m.ts))+'</small></span>'+(unread?'<span class="inbox-dot" aria-label="Nelasīta ziņa"></span>':'')+'</button>'}).join(''):'<div class="inbox-empty">Vēl nav ziņu.<p>Atver produktu vai rezervāciju un izvēlies Rakstīt.</p><button onclick="closeInbox();go(0)">Atrast produktus</button></div>');
   }else if(inboxView==='notices'){
-    body='<p class="inbox-meta">Jaunas ziņas un rezervāciju izmaiņas vienuviet.</p>'+(db.notices.length?'<div class="notification-controls"><button class="read-all" onclick="readAllNotices()">Atzīmēt visus kā lasītus</button></div>'+db.notices.map((n,i)=>'<button class="inbox-card notification-row '+(!n.read?'unread':'')+'" onclick="openNotice('+i+')"><span class="inbox-avatar">'+esc(n.icon)+'</span><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.body)+'</small><small>'+esc(timeLabel(n.ts))+'</small></span>'+(!n.read?'<span class="inbox-dot" aria-label="Nelasīts paziņojums"></span>':'')+'</button>').join(''):'<div class="inbox-empty">Pagaidām nav paziņojumu.<p>Šeit parādīsies rezervāciju izmaiņas un jaunas ziņas.</p></div>');
+    body='<p class="inbox-meta">Jaunas ziņas un rezervāciju izmaiņas vienuviet.</p>'+(db.notices.length?db.notices.map((n,i)=>'<button class="inbox-card notification-row '+(!n.read?'unread':'')+'" onclick="openNotice('+i+')"><span class="inbox-avatar">'+esc(n.icon)+'</span><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.body)+'</small><small>'+esc(timeLabel(n.ts))+'</small></span>'+(!n.read?'<span class="inbox-dot" aria-label="Nelasīts paziņojums"></span>':'')+'</button>').join(''):'<div class="inbox-empty">Pagaidām nav paziņojumu.<p>Šeit parādīsies rezervāciju izmaiņas un jaunas ziņas.</p></div>');
   }else if(c){
     body='<div class="chat-context"><strong>'+esc(c.context)+'</strong><br><small>'+esc(c.place||'')+' · '+(c.role==='seller'?'Pircējs':'Pārdevējs')+'</small></div>'+(c.messages.length?c.messages.map(m=>'<div class="chat-row '+(m.incoming?'':'mine')+'"><div class="chat-bubble">'+esc(m.text)+'<small>'+(m.incoming?'Demo · ':'')+esc(timeLabel(m.ts))+'</small></div></div>').join(''):'<p class="inbox-empty">Uzsāc saraksti par produktu.</p>');
     const quick=c.role==='seller'?['Produkts ir sagatavots.','Lūdzu, paziņo, kad būsi klāt.','Varam vienoties par citu laiku.']:['Vai vēl ir pieejams?','Kur tieši jāiebrauc?','Būšu pēc 15 minūtēm.','Nedaudz kavēšos.'];
@@ -1467,7 +1467,7 @@ function cloudOpenOrderNotice(id){const o=cloudOrderById(id);if(!o||!cloudUser)r
 function cloudNoticeCount(){return cloudNoticeReadReady?cloudNoticeRows().filter(o=>!cloudSeenNotices.has(cloudNoticeKey(o))).length:0}
 function cloudOpenNotices(refresh=false){
  const dlg=$('inboxDialog');inboxView='notices';dlg.classList.add('notices-view');if(!refresh)inboxOrigin=document.activeElement;
- const rows=cloudNoticeRows();cloudMarkReservationNotices(rows);
+ const rows=cloudNoticeRows();cloudMarkReservationNotices(rows);cloudBellMarkVisible();
  dlg.innerHTML='<div style="padding:20px"><h2>Paziņojumi</h2>'+cloudWatchNoticeHTML()+cloudChatNoticeHTML()+(!cloudOrdersReady?'<p>Ielādē rezervācijas…</p>':rows.map(o=>'<button type="button" class="inbox-card notification-row" data-id="'+esc(o.id)+'" onclick="cloudOpenOrderNotice(this.dataset.id)"><span class="inbox-avatar">'+esc(o.icon)+'</span><span><strong>'+esc(o.product_name)+'</strong><small>'+esc(cloudNoticeText(o))+'</small>'+(o.status==='cancelled'&&o.cancellation_reason?'<small>Iemesls: '+esc(o.cancellation_reason)+'</small>':'')+'</span></button>').join('')||'<p>Nav jaunu rezervāciju paziņojumu.</p>')+'<button class="wide" onclick="closeInbox()">Aizvērt</button></div>';
  if(!dlg.open)dlg.showModal();updateInboxBadges();if(!refresh)cloudLoadReservations();
 }
@@ -1569,7 +1569,53 @@ function syncCloudScheduleClock(){
 
 let cloudChatThreads=[],cloudChatMessages=[],cloudChatReady=false,cloudChatLoading=false,cloudChatVersion=0,cloudChatTarget=null,cloudChatDraft='',cloudChatError='',cloudChatSending=false,cloudChatReading=false;
 const CLOUD_THREAD_COLS='id,buyer_id,seller_id,buyer_name,seller_name,product_id,reservation_id,created_at',CLOUD_MSG_COLS='id,thread_id,sender_id,body,context,created_at,read_at';
-function resetCloudChat(){cloudChatVersion++;cloudChatThreads=[];cloudChatMessages=[];cloudChatReady=false;cloudChatLoading=false;cloudChatTarget=null;cloudChatDraft='';cloudChatError='';cloudChatSending=false;cloudChatReading=false}
+function resetCloudChat(){resetCloudBell();cloudChatVersion++;cloudChatThreads=[];cloudChatMessages=[];cloudChatReady=false;cloudChatLoading=false;cloudChatTarget=null;cloudChatDraft='';cloudChatError='';cloudChatSending=false;cloudChatReading=false}
+let cloudBellVersion=0,cloudBellChatReady=false,cloudBellLoading=false,cloudBellSyncing=false,cloudBellChatSeen=new Set(),cloudBellWatchSeen=new Set(),cloudBellChatPending=new Set(),cloudBellWatchPending=new Set();
+function cloudBellStorageKey(){return 'laukur-bell-pending-v1:'+cloudUser.id}
+function resetCloudBell(){
+ cloudBellVersion++;cloudBellChatReady=false;cloudBellLoading=false;cloudBellSyncing=false;
+ cloudBellChatSeen.clear();cloudBellWatchSeen.clear();cloudBellChatPending.clear();cloudBellWatchPending.clear();
+ if(!cloudUser)return;
+ try{const saved=JSON.parse(localStorage.getItem(cloudBellStorageKey())||'{}');
+ for(const [keys,seen,pending] of [[saved.chat,cloudBellChatSeen,cloudBellChatPending],[saved.watch,cloudBellWatchSeen,cloudBellWatchPending]])if(Array.isArray(keys))for(const id of keys)if(typeof id==='string'&&/^[0-9a-f-]{36}$/.test(id)){seen.add(id);pending.add(id)}
+ }catch(e){}
+}
+function cloudBellStore(){
+ if(!cloudUser)return;
+ try{const key=cloudBellStorageKey();if(cloudBellChatPending.size||cloudBellWatchPending.size)localStorage.setItem(key,JSON.stringify({chat:[...cloudBellChatPending],watch:[...cloudBellWatchPending]}));else localStorage.removeItem(key)}catch(e){}
+}
+function cloudChatNoticeUnread(){return cloudBellChatReady?cloudChatUnread().filter(m=>!cloudBellChatSeen.has(m.id)).length:0}
+function cloudWatchNoticeUnread(n){return !n.read_at&&!cloudBellWatchSeen.has(n.id)}
+function cloudBellMarkVisible(){
+ if(!cloudUser)return;
+ for(const m of cloudChatUnread())if(!cloudBellChatSeen.has(m.id)){cloudBellChatSeen.add(m.id);cloudBellChatPending.add(m.id)}
+ for(const n of cloudWatchNotices)if(cloudWatchNoticeUnread(n)){cloudBellWatchSeen.add(n.id);cloudBellWatchPending.add(n.id)}
+ cloudBellStore();cloudBellSync();
+}
+async function cloudBellLoadChatReads(){
+ if(!cloudUser||!cloudClient||cloudBellLoading)return;
+ const uid=cloudUser.id,v=cloudBellVersion,still=()=>cloudUser?.id===uid&&v===cloudBellVersion;cloudBellLoading=true;
+ try{
+  const ids=[];for(let off=0;;off+=200){const {data,error}=await cloudClient.from('chat_notice_reads').select('message_id').order('message_id').range(off,off+199);if(!still())return;if(error)throw error;for(const row of data||[])ids.push(row.message_id);if(!data||data.length<200)break}
+  for(const id of ids){cloudBellChatSeen.add(id);cloudBellChatPending.delete(id)}cloudBellStore();cloudBellChatReady=true;updateInboxBadges();
+ }catch(e){console.warn('Laukur: paziņojumu statuss nav ielādēts',e)}
+ finally{if(still()){cloudBellLoading=false;cloudBellSync()}}
+}
+async function cloudBellSync(){
+ if(!cloudUser||!cloudClient||cloudBellSyncing)return;
+ const uid=cloudUser.id,v=cloudBellVersion,still=()=>cloudUser?.id===uid&&v===cloudBellVersion;cloudBellSyncing=true;
+ try{
+  if(cloudChatReady){
+   const valid=new Set(cloudChatMessages.map(m=>m.id));for(const id of cloudBellChatPending)if(!valid.has(id))cloudBellChatPending.delete(id);
+   try{while(still()&&cloudBellChatPending.size){const ids=[...cloudBellChatPending].slice(0,100);const {error}=await cloudClient.from('chat_notice_reads').upsert(ids.map(message_id=>({message_id})),{onConflict:'user_id,message_id',ignoreDuplicates:true,defaultToNull:false});if(!still())return;if(error)throw error;for(const id of ids)cloudBellChatPending.delete(id);cloudBellStore()}}catch(e){console.warn('Laukur: ziņu paziņojumi vēl nav sinhronizēti',e)}
+  }
+  if(still()&&cloudWatchReady){
+   const valid=new Set(cloudWatchNotices.map(n=>n.id));for(const id of cloudBellWatchPending)if(!valid.has(id))cloudBellWatchPending.delete(id);
+   try{while(still()&&cloudBellWatchPending.size){const ids=[...cloudBellWatchPending].slice(0,100),now=new Date().toISOString();const {error}=await cloudClient.from('product_watch_notices').update({read_at:now}).in('id',ids).is('read_at',null);if(!still())return;if(error)throw error;for(const id of ids)cloudBellWatchPending.delete(id);cloudWatchNotices=cloudWatchNotices.map(n=>ids.includes(n.id)?{...n,read_at:n.read_at||now}:n);cloudBellStore()}}catch(e){console.warn('Laukur: produktu paziņojumi vēl nav sinhronizēti',e)}
+  }
+  if(still()){cloudBellStore();updateInboxBadges()}
+ }finally{if(still())cloudBellSyncing=false}
+}
 function cloudChatUnread(){return cloudChatMessages.filter(m=>m.sender_id!==cloudUser?.id&&!m.read_at)}
 function cloudChatPeer(t){return (t.buyer_id===cloudUser?.id?t.seller_name:t.buyer_name)||'Laukur lietotājs'}
 function cloudChatPeerRole(t){return t.buyer_id===cloudUser?.id?'Pārdevējs':'Pircējs'}
@@ -1586,7 +1632,7 @@ async function cloudChatLoad(){
   if(!still()||!threads||!msgs)return;
   const changed=!cloudChatReady||JSON.stringify(threads)!==JSON.stringify(cloudChatThreads)||JSON.stringify(msgs)!==JSON.stringify(cloudChatMessages);
   const hadError=cloudChatError==='Neizdevās ielādēt saraksti. Mēģini vēlreiz.';
-  cloudChatThreads=threads;cloudChatMessages=msgs;cloudChatReady=true;if(hadError)cloudChatError='';
+  cloudChatThreads=threads;cloudChatMessages=msgs;cloudChatReady=true;cloudBellLoadChatReads();cloudBellSync();if(hadError)cloudChatError='';
   updateInboxBadges();if($('inboxDialog').open){if((inboxView==='cloudChats'||inboxView==='cloudChat')&&(changed||hadError))cloudChatRender(true);else if(inboxView==='notices'&&changed)cloudOpenNotices(true)}
  }catch(e){if(still()){cloudChatError='Neizdevās ielādēt saraksti. Mēģini vēlreiz.';if($('inboxDialog').open&&['cloudChats','cloudChat'].includes(inboxView))cloudChatRender(true)}}
  finally{if(still()){cloudChatLoading=false;cloudChatMarkRead()}}
@@ -1658,7 +1704,7 @@ async function cloudChatMarkRead(){
  try{const now=new Date().toISOString();for(let i=0;i<ids.length;i+=100){const part=ids.slice(i,i+100),{error}=await cloudClient.from('chat_messages').update({read_at:now}).in('id',part).is('read_at',null);if(error)throw error;if(!still())return;cloudChatMessages=cloudChatMessages.map(m=>part.includes(m.id)?{...m,read_at:now}:m)}updateInboxBadges()}
  catch(e){}finally{if(still())cloudChatReading=false}
 }
-function cloudChatNoticeHTML(){return cloudChatRows().filter(x=>x.unread).map(({t,last,unread})=>'<button class="inbox-card notification-row unread" data-id="'+esc(t.id)+'" onclick="cloudChatOpenThread(this.dataset.id)"><span class="inbox-avatar">💬</span><span><strong>'+esc(cloudChatPeer(t))+' · '+unread+' jauna'+(unread===1?' ziņa':'s ziņas')+'</strong><small>'+esc(last.body.slice(0,140))+'</small></span></button>').join('')}
+function cloudChatNoticeHTML(){return cloudChatRows().filter(x=>x.unread).map(({t,last,unread})=>'<button class="inbox-card notification-row" data-id="'+esc(t.id)+'" onclick="cloudChatOpenThread(this.dataset.id)"><span class="inbox-avatar">💬</span><span><strong>'+esc(cloudChatPeer(t))+' · '+unread+' jauna'+(unread===1?' ziņa':'s ziņas')+'</strong><small>'+esc(last.body.slice(0,140))+'</small></span></button>').join('')}
 
 
 let cloudReviews=[],cloudRatingSummary=new Map(),cloudRatingKnown=new Set(),cloudReviewReady=false,cloudReviewLoading=false,cloudReviewVersion=0,cloudReviewError=false,cloudReviewTarget=null,cloudReviewRating=0,cloudReviewBusy=false,cloudMyReviewsOpen=false;
@@ -1763,7 +1809,7 @@ function resetCloudWatches(){
 function cloudWatchKeyword(value){return String(value||'').trim().normalize('NFC').toLocaleLowerCase('lv')}
 function cloudFollowEntry(sid){return cloudFollows.find(f=>f.seller_id===sid)}
 function cloudWatching(keyword){return cloudWatchKeywords.some(w=>w.keyword===cloudWatchKeyword(keyword))}
-function cloudWatchUnread(){return cloudWatchNotices.filter(n=>!n.read_at).length}
+function cloudWatchUnread(){return cloudWatchNotices.filter(cloudWatchNoticeUnread).length}
 function cloudFollowButton(sid){
  if(!sid||sid===cloudUser?.id)return '';
  const following=!!cloudFollowEntry(sid);
@@ -1815,7 +1861,7 @@ async function cloudLoadWatches(){
   let notices=[];for(let off=0;;off+=200){const {data,error}=await cloudClient.from('product_watch_notices').select(CLOUD_WATCH_NOTICE_COLS).not('delivered_at','is',null).order('delivered_at',{ascending:false}).order('id').range(off,off+199);if(!still())return;if(error)throw error;notices.push(...(data||[]));if(!data||data.length<200)break}
   const settingsChanged=!cloudWatchReady||!!cloudWatchError||JSON.stringify(f.data||[])!==JSON.stringify(cloudFollows)||JSON.stringify(w.data||[])!==JSON.stringify(cloudWatchKeywords)||JSON.stringify([...names])!==JSON.stringify([...cloudWatchNames]);
   const noticesChanged=JSON.stringify(notices)!==JSON.stringify(cloudWatchNotices);
-  cloudFollows=f.data||[];cloudWatchKeywords=w.data||[];cloudWatchNames=names;cloudWatchNotices=notices;cloudWatchReady=true;cloudWatchError='';
+  cloudFollows=f.data||[];cloudWatchKeywords=w.data||[];cloudWatchNames=names;cloudWatchNotices=notices;cloudWatchReady=true;cloudWatchError='';cloudBellSync();
   cloudPaintWatches(settingsChanged);if(noticesChanged&&$('inboxDialog').open&&inboxView==='notices')cloudOpenNotices(true);
  }catch(e){if(still()){cloudWatchError='Neizdevās ielādēt paziņojumu iestatījumus.';cloudPaintWatches(true)}}
  finally{if(still())cloudWatchLoading=false}
@@ -1843,19 +1889,11 @@ async function cloudAddWatchKeyword(e){
 }
 function cloudWatchNoticeHTML(){
  if(!cloudWatchNotices.length)return '';
- return '<section class="cloud-watch-notice-section"><div class="cloud-watch-notice-heading"><h3>Jaunie piedāvājumi</h3>'+(cloudWatchUnread()?'<button type="button" class="edit-repeat" onclick="cloudMarkAllWatchRead()">Atzīmēt kā lasītus</button>':'')+'</div>'+cloudWatchNotices.map(n=>'<button type="button" class="inbox-card notification-row '+(!n.read_at?'unread':'')+'" data-id="'+esc(n.id)+'" onclick="cloudOpenWatchNotice(this.dataset.id)"><span class="inbox-avatar">'+esc(n.icon)+'</span><span><strong>'+esc(n.product_name)+'</strong><small>'+esc(n.seller_name)+(n.area?' · '+esc(n.area):'')+'</small><small>'+esc(n.match_seller&&n.match_product?'Iecienītais pārdevējs · sezonas produkts':n.match_seller?'Iecienītais pārdevējs':'Sezonas produkts')+' · '+esc(timeLabel(n.delivered_at))+'</small></span>'+(!n.read_at?'<span class="inbox-dot" aria-label="Nelasīts paziņojums"></span>':'')+'</button>').join('')+'</section>';
+ return '<section class="cloud-watch-notice-section"><div class="cloud-watch-notice-heading"><h3>Jaunie piedāvājumi</h3></div>'+cloudWatchNotices.map(n=>'<button type="button" class="inbox-card notification-row '+(cloudWatchNoticeUnread(n)?'unread':'')+'" data-id="'+esc(n.id)+'" onclick="cloudOpenWatchNotice(this.dataset.id)"><span class="inbox-avatar">'+esc(n.icon)+'</span><span><strong>'+esc(n.product_name)+'</strong><small>'+esc(n.seller_name)+(n.area?' · '+esc(n.area):'')+'</small><small>'+esc(n.match_seller&&n.match_product?'Iecienītais pārdevējs · sezonas produkts':n.match_seller?'Iecienītais pārdevējs':'Sezonas produkts')+' · '+esc(timeLabel(n.delivered_at))+'</small></span>'+(cloudWatchNoticeUnread(n)?'<span class="inbox-dot" aria-label="Nelasīts paziņojums"></span>':'')+'</button>').join('')+'</section>';
 }
-async function cloudMarkWatchRead(ids){
- if(!cloudUser||!cloudClient||cloudWatchReading||!ids.length)return;
- const uid=cloudUser.id,auth=cloudAuthGeneration;cloudWatchReading=true;cloudWatchVersion++;cloudWatchLoading=false;
- try{const now=new Date().toISOString();for(let i=0;i<ids.length;i+=100){const part=ids.slice(i,i+100),{error}=await cloudClient.from('product_watch_notices').update({read_at:now}).in('id',part).is('read_at',null);if(error)throw error;if(cloudUser?.id!==uid||auth!==cloudAuthGeneration)return;cloudWatchNotices=cloudWatchNotices.map(n=>part.includes(n.id)?{...n,read_at:now}:n)}updateInboxBadges();if($('inboxDialog').open&&inboxView==='notices')cloudOpenNotices(true)}
- catch(e){if(cloudUser?.id===uid)alert('Neizdevās atzīmēt paziņojumu kā lasītu.')}
- finally{if(cloudUser?.id===uid&&auth===cloudAuthGeneration)cloudWatchReading=false}
-}
-function cloudMarkAllWatchRead(){cloudMarkWatchRead(cloudWatchNotices.filter(n=>!n.read_at).map(n=>n.id))}
 async function cloudOpenWatchNotice(id){
  const n=cloudWatchNotices.find(x=>x.id===id);if(!n||!cloudUser)return;const uid=cloudUser.id;
- if(!n.read_at)await cloudMarkWatchRead([id]);if(cloudUser?.id!==uid)return;
+ if(cloudWatchNoticeUnread(n)){cloudBellWatchSeen.add(id);cloudBellWatchPending.add(id);cloudBellStore();cloudBellSync();updateInboxBadges()}if(cloudUser?.id!==uid)return;
  closeInbox();for(let attempt=0;attempt<20&&cloudMarketLoading;attempt++)await new Promise(resolve=>setTimeout(resolve,100));await cloudLoadMarket();if(cloudUser?.id!==uid)return;
  go(0);const i=db.products.findIndex((p,j)=>p.cloud&&p.cloudId===n.product_id&&offerVisible(j)&&cloudScheduleNow(p));
  if(i>=0)openProduct(i);else alert('Šis piedāvājums pašlaik vairs nav pieejams. Kartē vari apskatīt citus produktus.');

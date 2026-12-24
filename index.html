@@ -176,7 +176,7 @@ db.chats=Array.isArray(db.chats)?db.chats:[];db.notices=Array.isArray(db.notices
 let inboxView='chats',chatIndex=-1,chatBack='chats',inboxOrigin=null;
 function timeLabel(ts){return new Date(ts).toLocaleString('lv-LV',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
 function updateInboxBadges(){
-  const counts=cloudUser?[cloudChatUnread().length,cloudNoticeCount()+cloudChatNoticeUnread()+cloudWatchUnread()]:[db.chats.reduce((n,c)=>n+c.messages.filter(m=>m.incoming&&!m.read).length,0),db.notices.filter(n=>!n.read).length];
+  const counts=cloudUser?[cloudChatUnread().length,cloudNoticeCount()+cloudChatNoticeUnread()+cloudWatchUnread()+cloudProblemNoticeCount()]:[db.chats.reduce((n,c)=>n+c.messages.filter(m=>m.incoming&&!m.read).length,0),db.notices.filter(n=>!n.read).length];
   ['chat','notice'].forEach((key,i)=>{const badge=$(key+'Badge'),button=$(key+'Header');badge.hidden=!counts[i];badge.textContent=counts[i]>99?'99+':counts[i];button.setAttribute('aria-label',(i?'Paziņojumi':'Sarakste')+(counts[i]?', nelasīti: '+counts[i]:''))})
 }
 function notify(title,body,icon='🔔',target=2,thread=-1,product=-1){db.notices.unshift({title,body,icon,target,thread,product,ts:Date.now(),read:false})}
@@ -1584,9 +1584,10 @@ const CLOUD_ORDER_COLS='id,product_id,buyer_id,seller_id,quantity,price_cents,pr
 let cloudCancelTarget=null;
 const cloudStatusLabels={pending:'Gaida apstiprinājumu',confirmed:'Apstiprināts',rejected:'Noraidīts',cancelled:'Atcelts',received:'Saņemts'};
 let cloudPaymentTests=new Map(),cloudPaymentTestVersion=0,cloudPaymentTestLoading=false;
+let cloudProblemNotices=[],cloudProblemNoticeVersion=0,cloudProblemNoticeLoading=false,cloudProblemNoticeSyncing=false,cloudProblemNoticeSeen=new Set(),cloudProblemNoticePending=new Set();
 let cloudProblemReports=new Map(),cloudProblemLoading=false,cloudProblemReady=false,cloudProblemVersion=0,cloudProblemTarget=null,cloudProblemSubmitting=false;
 const cloudProblemLabels={open:'Jauns',reviewing:'Tiek izskatīts',resolved:'Atrisināts',closed:'Slēgts'};
-function resetCloudReservations(){cloudProblemVersion++;cloudProblemReports.clear();cloudProblemReady=false;cloudProblemLoading=false;cloudProblemSubmitting=false;cloudCloseProblem();cloudPaymentTestVersion++;cloudPaymentTestLoading=false;cloudPaymentTests.clear();
+function resetCloudReservations(){resetCloudProblemNotices();cloudProblemVersion++;cloudProblemReports.clear();cloudProblemReady=false;cloudProblemLoading=false;cloudProblemSubmitting=false;cloudCloseProblem();cloudPaymentTestVersion++;cloudPaymentTestLoading=false;cloudPaymentTests.clear();
  cloudCancelTarget=null;if($('cloudCancelDialog')?.open)$('cloudCancelDialog').close();
  cloudBuyerHistoryOpen=false;cloudSellerHistoryOpen=false;cloudOrdersEpoch++;cloudOrders=[];cloudOrdersBusy=false;cloudOrdersReady=false;cloudOrdersError=false;cloudOrderAction=false;cloudOrderMessage='';cloudOrderFeedbackId=null;cloudOrderFeedbackError=false;cloudTrip.clear();cloudQty.clear();cloudPendingIds.clear();cloudNoticeReadVersion++;cloudNoticeReadReady=false;cloudNoticeReadLoading=false;cloudNoticeSyncing=false;cloudSeenNotices.clear();cloudNoticePending.clear();cloudRestoreNoticePending();
 }
@@ -1649,7 +1650,7 @@ async function cloudLoadReservations(){
  try{
   let rows=[];
   for(let offset=0;;offset+=200){const {data,error}=await cloudClient.from('reservations').select(CLOUD_ORDER_COLS).order('created_at',{ascending:false}).order('id').range(offset,offset+199);if(epoch!==cloudOrdersEpoch||cloudUser?.id!==user)return;if(error)throw error;rows.push(...(data||[]));if(!data||data.length<200)break}
-  const changed=JSON.stringify(rows.map(o=>[o.id,o.status]))!==JSON.stringify(cloudOrders.map(o=>[o.id,o.status]));cloudOrders=rows;cloudOrdersReady=true;cloudLoadPaymentTests();cloudLoadProblemReports();cloudLoadNoticeReads();cloudSyncNoticeReads();cloudPruneTrip();cloudLoadReviews();for(const s of cloudTrip.values()){if(s.reservationId)continue;const p=db.products[s.i],o=rows.find(o=>o.product_id===p?.cloudId&&o.buyer_id===user&&o.status==='pending');if(o){s.reservationId=o.id;s.reservation=o}}if(changed&&$('cloudWatchSettings'))cloudPaintWatches(true);if(changed&&!cloudOrderAction){if(page===0||page===1||page===2)cloudRefreshSelection();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}
+  const changed=JSON.stringify(rows.map(o=>[o.id,o.status]))!==JSON.stringify(cloudOrders.map(o=>[o.id,o.status]));cloudOrders=rows;cloudOrdersReady=true;cloudLoadPaymentTests();cloudLoadProblemReports();cloudLoadProblemNotices();cloudLoadNoticeReads();cloudSyncNoticeReads();cloudPruneTrip();cloudLoadReviews();for(const s of cloudTrip.values()){if(s.reservationId)continue;const p=db.products[s.i],o=rows.find(o=>o.product_id===p?.cloudId&&o.buyer_id===user&&o.status==='pending');if(o){s.reservationId=o.id;s.reservation=o}}if(changed&&$('cloudWatchSettings'))cloudPaintWatches(true);if(changed&&!cloudOrderAction){if(page===0||page===1||page===2)cloudRefreshSelection();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}
  }catch(e){if(epoch===cloudOrdersEpoch)cloudOrdersError=true}
  finally{if(epoch===cloudOrdersEpoch&&cloudUser?.id===user){cloudOrdersBusy=false;cloudPaintOrders()}}
 }
@@ -1879,7 +1880,7 @@ function cloudOrderProgress(status){
 }
 function cloudOrderCard(o,seller){
  const id=esc(o.id),p=cloudBookedProduct(o),isPending=o.status==='pending',isConfirmed=o.status==='confirmed',payment=cloudPaymentTests.get(o.id),canApprove=!payment||payment.status==='authorized'&&Date.parse(payment.capture_before)>Date.now(),canClose=!payment||['cancelled','expired','refunded'].includes(payment.status),canReceive=!payment;
- let h='<div class="reservation-product"><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><p>'+esc(o.quantity)+' '+esc(o.unit)+' · €'+(Number(o.quantity)*o.price_cents/100).toFixed(2)+'</p><span class="reservation-status '+(isPending?'waiting':isConfirmed||o.status==='received'?'approved':'closed')+'">'+esc(cloudStatusLabels[o.status]||o.status)+'</span>'+cloudCancellationDetails(o)+cloudOrderProgress(o.status)+cloudPaymentTestHTML(o)+(!seller?stripePaymentCheckHTML(o):'')+(seller&&!isPending&&o.updated_at?'<small>Atjaunots: '+esc(new Date(o.updated_at).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'}))+'</small>':'')+(o.pickup_eta?'<small>Plānotā ierašanās: '+esc(new Date(o.pickup_eta).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'}))+'</small>':'')+'<div class="reservation-product-actions">';
+ let h='<div class="reservation-product"'+(!seller?' id="problem-order-'+id+'"':'')+'><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><p>'+esc(o.quantity)+' '+esc(o.unit)+' · €'+(Number(o.quantity)*o.price_cents/100).toFixed(2)+'</p><span class="reservation-status '+(isPending?'waiting':isConfirmed||o.status==='received'?'approved':'closed')+'">'+esc(cloudStatusLabels[o.status]||o.status)+'</span>'+cloudCancellationDetails(o)+cloudOrderProgress(o.status)+cloudPaymentTestHTML(o)+(!seller?stripePaymentCheckHTML(o):'')+(seller&&!isPending&&o.updated_at?'<small>Atjaunots: '+esc(new Date(o.updated_at).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'}))+'</small>':'')+(o.pickup_eta?'<small>Plānotā ierašanās: '+esc(new Date(o.pickup_eta).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'}))+'</small>':'')+'<div class="reservation-product-actions">';
  if(isPending&&seller){if(canApprove)h+='<button onclick="cloudChangeStatus(\''+id+'\',\'confirmed\')">Apstiprināt</button>';if(canClose)h+='<button onclick="cloudChangeStatus(\''+id+'\',\'rejected\')">Noraidīt</button>';}
  if(canClose&&(isConfirmed||isPending&&!seller))h+='<button class="reservation-cancel" type="button" data-id="'+id+'" onclick="cloudOpenCancel(this.dataset.id)">Atcelt rezervāciju</button>';
  if(canReceive&&isConfirmed&&!seller)h+='<button onclick="cloudChangeStatus(\''+id+'\',\'received\')">Atzīmēt saņemtu</button>';
@@ -1973,11 +1974,64 @@ function cloudNoticeText(o){
 }
 function cloudOpenOrderNotice(id){const o=cloudOrderById(id);if(!o||!cloudUser)return;const seller=o.seller_id===cloudUser.id;if(seller&&o.status!=='pending')cloudSellerHistoryOpen=true;if(!seller&&!['pending','confirmed'].includes(o.status))cloudBuyerHistoryOpen=true;closeInbox();go(seller?3:2,seller?'requests':'')}
 function cloudNoticeCount(){return cloudNoticeReadReady?cloudNoticeRows().filter(o=>!cloudSeenNotices.has(cloudNoticeKey(o))).length:0}
+function cloudProblemNoticeStorage(){return 'laukur-problem-notice-pending-v1:'+cloudUser?.id}
+function resetCloudProblemNotices(){
+ cloudProblemNoticeVersion++;cloudProblemNotices=[];cloudProblemNoticeLoading=false;cloudProblemNoticeSyncing=false;cloudProblemNoticeSeen.clear();cloudProblemNoticePending.clear();
+ if(cloudUser)try{const ids=JSON.parse(localStorage.getItem(cloudProblemNoticeStorage())||'[]');if(Array.isArray(ids))for(const id of ids)if(typeof id==='string'&&/^[0-9a-f-]{36}$/i.test(id)){cloudProblemNoticeSeen.add(id);cloudProblemNoticePending.add(id)}}catch(e){}
+}
+function cloudProblemNoticeStore(){if(!cloudUser)return;try{const key=cloudProblemNoticeStorage();if(cloudProblemNoticePending.size)localStorage.setItem(key,JSON.stringify([...cloudProblemNoticePending]));else localStorage.removeItem(key)}catch(e){}}
+function cloudProblemNoticeCount(){return cloudProblemNotices.filter(n=>!n.read_at&&!cloudProblemNoticeSeen.has(n.id)).length}
+function cloudProblemNoticeMark(){
+ if(!cloudUser)return;
+ for(const n of cloudProblemNotices)if(!n.read_at&&!cloudProblemNoticeSeen.has(n.id)){cloudProblemNoticeSeen.add(n.id);cloudProblemNoticePending.add(n.id)}
+ cloudProblemNoticeStore();cloudSyncProblemNoticeReads();
+}
+async function cloudSyncProblemNoticeReads(){
+ if(!cloudUser||!cloudClient||cloudProblemNoticeSyncing||!cloudProblemNoticePending.size)return;
+ const uid=cloudUser.id,v=cloudProblemNoticeVersion,still=()=>cloudUser?.id===uid&&v===cloudProblemNoticeVersion;cloudProblemNoticeSyncing=true;
+ try{
+  while(still()&&cloudProblemNoticePending.size){
+   const ids=[...cloudProblemNoticePending].slice(0,100),now=new Date().toISOString();
+   const {error}=await cloudClient.from('problem_report_notices').update({read_at:now}).in('id',ids).is('read_at',null);
+   if(!still())return;if(error)throw error;
+   const set=new Set(ids);cloudProblemNotices=cloudProblemNotices.map(n=>set.has(n.id)?{...n,read_at:n.read_at||now}:n);
+   for(const id of ids)cloudProblemNoticePending.delete(id);cloudProblemNoticeStore();
+  }
+ }catch(e){if(still())console.warn('Laukur: problēmas paziņojuma lasīšanas statuss vēl nav sinhronizēts',e?.code||'')}
+ finally{if(still())cloudProblemNoticeSyncing=false}
+}
+async function cloudLoadProblemNotices(){
+ if(!cloudUser||!cloudClient||cloudProblemNoticeLoading)return;
+ const uid=cloudUser.id,v=cloudProblemNoticeVersion,still=()=>cloudUser?.id===uid&&v===cloudProblemNoticeVersion;cloudProblemNoticeLoading=true;
+ try{
+  let rows=[];
+  for(let off=0;;off+=200){
+   const {data,error}=await cloudClient.from('problem_report_notices').select('id,report_id,reservation_id,status,status_changed,response_changed,created_at,read_at').order('created_at',{ascending:false}).order('id').range(off,off+199);
+   if(!still())return;if(error)throw error;rows.push(...(data||[]));if(!data||data.length<200)break;
+  }
+  for(const n of rows)if(n.read_at){cloudProblemNoticeSeen.add(n.id);cloudProblemNoticePending.delete(n.id)}
+  cloudProblemNoticeStore();
+  const changed=JSON.stringify(rows)!==JSON.stringify(cloudProblemNotices);cloudProblemNotices=rows;
+  if($('inboxDialog').open&&inboxView==='notices'){if(changed)cloudOpenNotices(true);else cloudProblemNoticeMark()}updateInboxBadges();
+ }catch(e){if(still())console.warn('Laukur: problēmu paziņojumus neizdevās ielādēt',e?.code||'')}
+ finally{if(still()){cloudProblemNoticeLoading=false;cloudSyncProblemNoticeReads()}}
+}
+function cloudProblemNoticeHTML(){
+ if(!cloudProblemNotices.length)return '';
+ return '<section class="cloud-watch-notice-section"><div class="cloud-watch-notice-heading"><h3>Problēmu pieteikumi</h3></div>'+cloudProblemNotices.map(n=>{
+  const o=cloudOrderById(n.reservation_id),label=cloudProblemLabels[n.status]||n.status,description=n.status_changed?'Pieteikuma statuss: '+label:'Administrators atjaunoja atbildi. ';
+  return '<button type="button" class="inbox-card notification-row" data-id="'+esc(n.reservation_id)+'" onclick="cloudOpenProblemNotice(this.dataset.id)"><span class="inbox-avatar">💬</span><span><strong>'+esc(o?.product_name||'Problēmas pieteikums')+'</strong><small>'+esc(description)+(n.status_changed&&n.response_changed?' · Atjaunota atbilde':'')+'</small><small>'+esc(timeLabel(n.created_at))+'</small></span></button>';
+ }).join('')+'</section>';
+}
+function cloudOpenProblemNotice(id){
+ if(!cloudUser)return;closeInbox();cloudBuyerHistoryOpen=true;go(2);
+ requestAnimationFrame(()=>{const card=$('problem-order-'+id);if(card)card.scrollIntoView({block:'center',behavior:'smooth'})});
+}
 function cloudOpenNotices(refresh=false){
  const dlg=$('inboxDialog');inboxView='notices';dlg.classList.add('notices-view');if(!refresh)inboxOrigin=document.activeElement;
- const rows=cloudNoticeRows();cloudMarkReservationNotices(rows);cloudBellMarkVisible();
- dlg.innerHTML='<div style="padding:20px"><h2>Paziņojumi</h2>'+cloudWatchNoticeHTML()+cloudChatNoticeHTML()+(!cloudOrdersReady?'<p>Ielādē rezervācijas…</p>':rows.map(o=>'<button type="button" class="inbox-card notification-row" data-id="'+esc(o.id)+'" onclick="cloudOpenOrderNotice(this.dataset.id)"><span class="inbox-avatar">'+esc(o.icon)+'</span><span><strong>'+esc(o.product_name)+'</strong><small>'+esc(cloudNoticeText(o))+'</small>'+(o.status==='cancelled'&&o.cancellation_reason?'<small>Iemesls: '+esc(o.cancellation_reason)+'</small>':'')+'</span></button>').join('')||'<p>Nav jaunu rezervāciju paziņojumu.</p>')+'<button class="wide" onclick="closeInbox()">Aizvērt</button></div>';
- if(!dlg.open)dlg.showModal();updateInboxBadges();if(!refresh)cloudLoadReservations();
+ const rows=cloudNoticeRows();cloudMarkReservationNotices(rows);cloudBellMarkVisible();cloudProblemNoticeMark();
+ dlg.innerHTML='<div style="padding:20px"><h2>Paziņojumi</h2>'+cloudProblemNoticeHTML()+cloudWatchNoticeHTML()+cloudChatNoticeHTML()+(!cloudOrdersReady?'<p>Ielādē rezervācijas…</p>':rows.map(o=>'<button type="button" class="inbox-card notification-row" data-id="'+esc(o.id)+'" onclick="cloudOpenOrderNotice(this.dataset.id)"><span class="inbox-avatar">'+esc(o.icon)+'</span><span><strong>'+esc(o.product_name)+'</strong><small>'+esc(cloudNoticeText(o))+'</small>'+(o.status==='cancelled'&&o.cancellation_reason?'<small>Iemesls: '+esc(o.cancellation_reason)+'</small>':'')+'</span></button>').join('')||'<p>Nav jaunu rezervāciju paziņojumu.</p>')+'<button class="wide" onclick="closeInbox()">Aizvērt</button></div>';
+ if(!dlg.open)dlg.showModal();updateInboxBadges();if(!refresh){cloudLoadReservations();cloudLoadProblemNotices()}
 }
 
 

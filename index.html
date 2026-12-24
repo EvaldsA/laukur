@@ -1291,8 +1291,9 @@ async function cloudSocialSignIn(provider){
   catch(e){try{sessionStorage.removeItem('laukur-oauth-pending')}catch(e){}cloudBusy=false;if(el)el.innerHTML=cloudSocialView();cloudStatus('Neizdevās pierakstīties ar '+cloudProviderNames[provider]+'. Mēģini vēlreiz.');}
 }
 let stripeSandboxAllowed=false,stripeSandboxVersion=0,stripeSandboxChecking=false;
-const stripePaymentChecks=new Map();
-function resetStripeSandbox(){stripeSandboxAllowed=false;stripeSandboxChecking=false;stripeSandboxVersion++;stripePaymentChecks.clear()}
+const stripePaymentChecks=new Map(),stripeAuthorizationActions=new Map();
+let stripeJsPromise=null;
+function resetStripeSandbox(){stripeSandboxAllowed=false;stripeSandboxChecking=false;stripeSandboxVersion++;stripePaymentChecks.clear();stripeAuthorizationActions.clear()}
 function stripeSandboxEntryHTML(){return cloudUser&&stripeSandboxAllowed?'<button type="button" onclick="location.href=\'./stripe-onboarding.html\'"><span>💳 Pārdevēja maksājumi · Stripe tests</span><span aria-hidden="true">›</span></button><button type="button" class="stripe-wallet-entry" onclick="location.href=\'./stripe-wallet.html\'"><span>💳 Maksājumu veidi · Stripe tests</span><span aria-hidden="true">›</span></button>':''}
 async function stripeCheckSandboxAccess(){
  if(!cloudUser||!cloudClient||stripeSandboxChecking)return;
@@ -1641,11 +1642,49 @@ async function cloudLoadPaymentTests(){
  }catch(e){if(still())console.warn('Laukur: neizdevās ielādēt testa maksājumu statusu',e)}
  finally{if(still())cloudPaymentTestLoading=false}
 }
+function stripeLoadJs(){
+ if(typeof window.Stripe==='function')return Promise.resolve(window.Stripe);
+ if(!stripeJsPromise)stripeJsPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://js.stripe.com/v3/';script.onload=()=>typeof window.Stripe==='function'?resolve(window.Stripe):reject(Error('Stripe kartes pārbaude nav pieejama.'));script.onerror=()=>reject(Error('Neizdevās ielādēt Stripe.'));document.head.appendChild(script)}).catch(e=>{stripeJsPromise=null;throw e});
+ return stripeJsPromise;
+}
+async function stripePaymentAction(id,action,amount){
+ const order=cloudOrderById(id),uid=cloudUser?.id,v=stripeSandboxVersion,still=()=>cloudUser?.id===uid&&v===stripeSandboxVersion;
+ if(!uid||!cloudClient||!stripeSandboxAllowed||!order||![order.buyer_id,order.seller_id].includes(uid)||stripeAuthorizationActions.get(id)?.busy)return;
+ if(action==='prepare'&&(order.buyer_id!==uid||order.status!=='pending'||!Number.isSafeInteger(amount)))return;
+ stripeAuthorizationActions.set(id,{busy:true,message:action==='release'?'Atbrīvojam testa summu…':'Sagatavojam testa autorizāciju…'});cloudPaintOrders();
+ const invoke=async()=>{const {data,error}=await cloudClient.functions.invoke('stripe-payment-authorize',{body:{action,reservationId:id,consent:action==='prepare',expectedAmountCents:amount}});if(error){let message='Stripe testa darbība neizdevās.';try{const e=await error.context?.json();if(typeof e?.error==='string')message=e.error}catch(e){}throw Error(message)}if(data?.testMode!==true)throw Error('Nederīga Stripe testa atbilde.');return data};
+ try{
+  if(action==='release'){const d=await invoke();if(still())stripeAuthorizationActions.set(id,{message:d.released?'Testa summa atbrīvota.':'Gaidām Stripe apstiprinājumu par summas atbrīvošanu.'});return}
+  const StripeClass=await stripeLoadJs();if(!still())return;
+  let d=await invoke();if(!still())return;
+  if(d.awaitingWebhook){stripeAuthorizationActions.set(id,{message:'Gaidām Stripe webhook apstiprinājumu. Atjauno statusu vai turpini pēc brīža.'});return}
+  if(!/^pk_test_/.test(d.publishableKey||'')||!/^pi_.*_secret_/.test(d.clientSecret||'')||d.amountCents!==amount||!/^pm_[A-Za-z0-9]+$/.test(d.paymentMethodId||''))throw Error('Nederīga Stripe autorizācijas sesija.');
+  const stripe=StripeClass(d.publishableKey);
+  const result=await stripe.confirmCardPayment(d.clientSecret,{payment_method:d.paymentMethodId});
+  if(!still())return;
+  if(result.error)throw Error(result.error.message||'Karte noraidīta. Mēģini vēlreiz.');
+  stripeAuthorizationActions.set(id,{message:'Stripe apstrādā testa autorizāciju. Gaidām parakstītu apstiprinājumu.'});
+ }catch(e){if(still())stripeAuthorizationActions.set(id,{message:String(e?.message||'Darbība neizdevās.').slice(0,250)})}
+ finally{if(still()){const current=stripeAuthorizationActions.get(id);if(current?.busy)stripeAuthorizationActions.set(id,{message:current.message});cloudLoadPaymentTests();cloudPaintOrders()}}
+}
+function stripeAuthorizationControls(order,p){
+ if(!stripeSandboxAllowed||!cloudUser||![order.buyer_id,order.seller_id].includes(cloudUser.id))return '';
+ const st=stripeAuthorizationActions.get(order.id),busy=st?.busy?'disabled':'',msg=st?.message?'<small role="status">'+esc(st.message)+'</small>':'',id=esc(order.id);
+ if(!p)return msg;
+ const released=['cancelled','expired','refunded'].includes(p.status);
+ if(released||p.status==='captured')return msg;
+ let h=msg;
+ if(order.status==='pending'&&order.buyer_id===cloudUser.id&&['created','requires_action','failed'].includes(p.status))h+='<button type="button" class="edit-repeat stripe-check-button" data-id="'+id+'" data-amount="'+Number(p.amount_cents)+'" onclick="stripePaymentAction(this.dataset.id,\'prepare\',Number(this.dataset.amount))" '+busy+'>Turpināt testa autorizāciju</button>';
+ h+='<button type="button" class="edit-repeat stripe-check-button" data-id="'+id+'" onclick="stripePaymentAction(this.dataset.id,\'release\',0)" '+busy+'>Atbrīvot testa summu</button>';
+ return h;
+}
 function stripePaymentCheckHTML(order){
  if(!stripeSandboxAllowed||order.buyer_id!==cloudUser?.id||order.status!=='pending'||cloudPaymentTests.has(order.id))return '';
  const state=stripePaymentChecks.get(order.id);
  const description=state?.busy?'Pārbauda karti un pārdevēja kontu…':state?.ready?'✓ Gatavs testa autorizācijai · '+cloudAdminMoney(state.amountCents)+' · '+String(state.card.brand||'Karte').toUpperCase()+' •••• '+state.card.last4:state?.error||'Pārbaudi karti un pārdevēja gatavību. Nauda netiek rezervēta.';
- return '<div class="payment-test-status"><strong>Stripe testa maksājums</strong><small role="status">'+esc(description)+'</small><button type="button" class="edit-repeat stripe-check-button" data-id="'+esc(order.id)+'" onclick="stripeCheckPayment(this.dataset.id)" '+(state?.busy?'disabled':'')+'>'+(state?.ready?'Pārbaudīt vēlreiz':'Pārbaudīt testa maksājumu')+'</button></div>';
+ const action=stripeAuthorizationActions.get(order.id),message=action?.message?'<small role="status">'+esc(action.message)+'</small>':'';
+ const authorize=state?.ready?'<small>Apstiprinot, rezervēsi tikai Stripe testa summu; īsta nauda netiks iekasēta.</small><button type="button" class="stripe-check-button" data-id="'+esc(order.id)+'" data-amount="'+Number(state.amountCents)+'" onclick="stripePaymentAction(this.dataset.id,\'prepare\',Number(this.dataset.amount))" '+(action?.busy?'disabled':'')+'>Rezervēt testa summu · '+esc(cloudAdminMoney(state.amountCents))+'</button>':'';
+ return '<div class="payment-test-status"><strong>Stripe testa maksājums</strong><small role="status">'+esc(description)+'</small><button type="button" class="edit-repeat stripe-check-button" data-id="'+esc(order.id)+'" onclick="stripeCheckPayment(this.dataset.id)" '+(state?.busy||action?.busy?'disabled':'')+'>'+(state?.ready?'Pārbaudīt vēlreiz':'Pārbaudīt testa maksājumu')+'</button>'+authorize+message+'</div>';
 }
 async function stripeCheckPayment(id){
  const order=cloudOrderById(id);if(!cloudUser||!cloudClient||!stripeSandboxAllowed||order?.buyer_id!==cloudUser.id||order.status!=='pending'||stripePaymentChecks.get(id)?.busy)return;
@@ -1665,7 +1704,7 @@ function cloudPaymentTestHTML(order){
  const labels={created:'Gaida testa autorizāciju',requires_action:'Nepieciešama testa apstiprināšana',processing:'Testa maksājums tiek apstrādāts',authorized:'Testa summa rezervēta',captured:'Testa maksājums pabeigts',cancelled:'Testa rezervācija atcelta',failed:'Testa maksājums neizdevās',expired:'Testa autorizācijas termiņš beidzies',refunded:'Testa summa atmaksāta'};
  const text=labels[p.status]||'Testa maksājums',amount=new Intl.NumberFormat('lv-LV',{style:'currency',currency:'EUR'}).format(Number(p.amount_cents)/100);
  const expiry=p.status==='authorized'&&p.capture_before?'<small>Autorizācija derīga līdz '+esc(cloudAdminDate(p.capture_before))+'</small>':'';
- return '<div class="payment-test-status"><strong>'+esc(text)+' · '+esc(amount)+'</strong><small>Stripe testa vide — īsta nauda netiek izmantota.</small>'+expiry+'</div>'
+ return '<div class="payment-test-status"><strong>'+esc(text)+' · '+esc(amount)+'</strong><small>Stripe testa vide — īsta nauda netiek izmantota.</small>'+expiry+stripeAuthorizationControls(order,p)+'</div>'
 }
 function cloudOrderById(id){return cloudOrders.find(o=>o.id===id)}
 function cloudBookedProduct(o){
@@ -1789,11 +1828,11 @@ function cloudOrderProgress(status){
  return '<div class="cloud-order-progress" aria-label="Darījuma posms: '+esc(cloudStatusLabels[status])+'">'+['Pieprasīts','Apstiprināts','Saņemts'].map((label,n)=>'<span class="'+(n<=i?'reached':'')+(n===i?' current':'')+'" '+(n===i?'aria-current="step"':'')+'><i aria-hidden="true">'+(n<i||n===2&&i===2?'✓':n+1)+'</i>'+label+'</span>').join('')+'</div>';
 }
 function cloudOrderCard(o,seller){
- const id=esc(o.id),p=cloudBookedProduct(o),isPending=o.status==='pending',isConfirmed=o.status==='confirmed';
+ const id=esc(o.id),p=cloudBookedProduct(o),isPending=o.status==='pending',isConfirmed=o.status==='confirmed',payment=cloudPaymentTests.get(o.id),canApprove=!payment||payment.status==='authorized'&&Date.parse(payment.capture_before)>Date.now(),canClose=!payment||['cancelled','expired','refunded'].includes(payment.status),canReceive=!payment||payment.status==='captured';
  let h='<div class="reservation-product"><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><p>'+esc(o.quantity)+' '+esc(o.unit)+' · €'+(Number(o.quantity)*o.price_cents/100).toFixed(2)+'</p><span class="reservation-status '+(isPending?'waiting':isConfirmed||o.status==='received'?'approved':'closed')+'">'+esc(cloudStatusLabels[o.status]||o.status)+'</span>'+cloudCancellationDetails(o)+cloudOrderProgress(o.status)+cloudPaymentTestHTML(o)+(!seller?stripePaymentCheckHTML(o):'')+(seller&&!isPending&&o.updated_at?'<small>Atjaunots: '+esc(new Date(o.updated_at).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'}))+'</small>':'')+(o.pickup_eta?'<small>Plānotā ierašanās: '+esc(new Date(o.pickup_eta).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'}))+'</small>':'')+'<div class="reservation-product-actions">';
- if(isPending&&seller)h+='<button onclick="cloudChangeStatus(\''+id+'\',\'confirmed\')">Apstiprināt</button><button onclick="cloudChangeStatus(\''+id+'\',\'rejected\')">Noraidīt</button>';
- if(isConfirmed||isPending&&!seller)h+='<button class="reservation-cancel" type="button" data-id="'+id+'" onclick="cloudOpenCancel(this.dataset.id)">Atcelt rezervāciju</button>';
- if(isConfirmed&&!seller)h+='<button onclick="cloudChangeStatus(\''+id+'\',\'received\')">Atzīmēt saņemtu</button>';
+ if(isPending&&seller){if(canApprove)h+='<button onclick="cloudChangeStatus(\''+id+'\',\'confirmed\')">Apstiprināt</button>';if(canClose)h+='<button onclick="cloudChangeStatus(\''+id+'\',\'rejected\')">Noraidīt</button>';}
+ if(canClose&&(isConfirmed||isPending&&!seller))h+='<button class="reservation-cancel" type="button" data-id="'+id+'" onclick="cloudOpenCancel(this.dataset.id)">Atcelt rezervāciju</button>';
+ if(canReceive&&isConfirmed&&!seller)h+='<button onclick="cloudChangeStatus(\''+id+'\',\'received\')">Atzīmēt saņemtu</button>';
  if(!seller&&(isPending||isConfirmed)&&precisePickup(p))h+='<button onclick="cloudAddBooked(\''+id+'\')">🚗 Pievienot braucienam</button>';
  h+=cloudReviewAction(o,seller);
  h+='<button type="button" data-id="'+id+'" onclick="cloudChatReservation(this.dataset.id)">💬 '+(seller?'Rakstīt pircējam':'Rakstīt pārdevējam')+'</button>';

@@ -1222,12 +1222,61 @@ function cloudRouteOfferCard(p){
 
 
 let cloudBuyerHistoryOpen=false,cloudOrders=[],cloudOrdersBusy=false,cloudOrdersReady=false,cloudOrdersError=false,cloudOrdersEpoch=0,cloudOrderAction=false,cloudOrderMessage='',cloudTrip=new Map(),cloudQty=new Map(),cloudPendingIds=new Map(),cloudSeenNotices=new Set();
+let cloudNoticeReadReady=false,cloudNoticeReadLoading=false,cloudNoticeReadVersion=0,cloudNoticeSyncing=false,cloudNoticePending=new Set();
 const CLOUD_ORDER_COLS='id,product_id,buyer_id,seller_id,quantity,price_cents,product_name,unit,icon,area,latitude,longitude,buyer_name,seller_name,pickup_eta,status,created_at,updated_at,cancelled_by,cancellation_reason';
 let cloudCancelTarget=null;
 const cloudStatusLabels={pending:'Gaida apstiprinājumu',confirmed:'Apstiprināts',rejected:'Noraidīts',cancelled:'Atcelts',received:'Saņemts'};
 function resetCloudReservations(){
  cloudCancelTarget=null;if($('cloudCancelDialog')?.open)$('cloudCancelDialog').close();
- cloudBuyerHistoryOpen=false;cloudSellerHistoryOpen=false;cloudOrdersEpoch++;cloudOrders=[];cloudOrdersBusy=false;cloudOrdersReady=false;cloudOrdersError=false;cloudOrderAction=false;cloudOrderMessage='';cloudTrip.clear();cloudQty.clear();cloudPendingIds.clear();cloudSeenNotices.clear();
+ cloudBuyerHistoryOpen=false;cloudSellerHistoryOpen=false;cloudOrdersEpoch++;cloudOrders=[];cloudOrdersBusy=false;cloudOrdersReady=false;cloudOrdersError=false;cloudOrderAction=false;cloudOrderMessage='';cloudTrip.clear();cloudQty.clear();cloudPendingIds.clear();cloudNoticeReadVersion++;cloudNoticeReadReady=false;cloudNoticeReadLoading=false;cloudNoticeSyncing=false;cloudSeenNotices.clear();cloudNoticePending.clear();cloudRestoreNoticePending();
+}
+function cloudNoticeKey(o){return o.id+':'+o.status}
+function cloudNoticeStorageKey(){return 'laukur-reservation-notice-pending-v1:'+cloudUser.id}
+function cloudRestoreNoticePending(){
+ if(!cloudUser)return;
+ try{const keys=JSON.parse(localStorage.getItem(cloudNoticeStorageKey())||'[]');if(Array.isArray(keys))for(const key of keys)if(typeof key==='string'&&/^[0-9a-f-]{36}:(pending|received|cancelled|confirmed|rejected)$/.test(key)){cloudNoticePending.add(key);cloudSeenNotices.add(key)}}catch(e){}
+}
+function cloudStoreNoticePending(){
+ if(!cloudUser)return;
+ try{const key=cloudNoticeStorageKey();if(cloudNoticePending.size)localStorage.setItem(key,JSON.stringify([...cloudNoticePending]));else localStorage.removeItem(key)}catch(e){}
+}
+async function cloudLoadNoticeReads(){
+ if(!cloudUser||!cloudClient||cloudNoticeReadLoading)return;
+ const uid=cloudUser.id,v=cloudNoticeReadVersion,still=()=>cloudUser?.id===uid&&v===cloudNoticeReadVersion;cloudNoticeReadLoading=true;
+ try{
+  const keys=[];
+  for(let off=0;;off+=200){
+   const {data,error}=await cloudClient.from('reservation_notice_reads').select('reservation_id,status').order('reservation_id').order('status').range(off,off+199);
+   if(!still())return;if(error)throw error;
+   for(const row of data||[])keys.push(row.reservation_id+':'+row.status);
+   if(!data||data.length<200)break;
+  }
+  for(const key of keys){cloudSeenNotices.add(key);cloudNoticePending.delete(key)}
+  cloudStoreNoticePending();cloudNoticeReadReady=true;updateInboxBadges();
+ }catch(e){console.warn('Laukur: neizdevās ielādēt paziņojumu statusu',e)}
+ finally{if(still()){cloudNoticeReadLoading=false;cloudSyncNoticeReads()}}
+}
+async function cloudSyncNoticeReads(){
+ if(!cloudUser||!cloudClient||cloudNoticeSyncing||!cloudOrdersReady||!cloudNoticePending.size)return;
+ const uid=cloudUser.id,v=cloudNoticeReadVersion,still=()=>cloudUser?.id===uid&&v===cloudNoticeReadVersion;cloudNoticeSyncing=true;
+ try{
+  while(still()&&cloudNoticePending.size){
+   const ids=new Set(cloudOrders.map(o=>o.id));
+   for(const key of cloudNoticePending)if(!ids.has(key.split(':')[0]))cloudNoticePending.delete(key);
+   cloudStoreNoticePending();const batch=[...cloudNoticePending].slice(0,100);if(!batch.length)break;
+   const payload=batch.map(key=>{const [reservation_id,status]=key.split(':');return {reservation_id,status}});
+   const {error}=await cloudClient.from('reservation_notice_reads').upsert(payload,{onConflict:'user_id,reservation_id,status',ignoreDuplicates:true,defaultToNull:false});
+   if(!still())return;if(error)throw error;
+   for(const key of batch)cloudNoticePending.delete(key);cloudStoreNoticePending();
+  }
+ }catch(e){console.warn('Laukur: paziņojuma statuss vēl nav sinhronizēts',e)}
+ finally{if(still())cloudNoticeSyncing=false}
+}
+function cloudMarkReservationNotices(rows){
+ if(!cloudUser)return;
+ let changed=false;
+ for(const o of rows){const key=cloudNoticeKey(o);if(!cloudSeenNotices.has(key)){cloudSeenNotices.add(key);cloudNoticePending.add(key);changed=true}}
+ if(changed)cloudStoreNoticePending();cloudSyncNoticeReads();
 }
 function cloudPaintOrders(){
  let el=$('cloudIncoming');if(el)el.innerHTML=cloudOrdersView(true);
@@ -1240,7 +1289,7 @@ async function cloudLoadReservations(){
  try{
   let rows=[];
   for(let offset=0;;offset+=200){const {data,error}=await cloudClient.from('reservations').select(CLOUD_ORDER_COLS).order('created_at',{ascending:false}).order('id').range(offset,offset+199);if(epoch!==cloudOrdersEpoch||cloudUser?.id!==user)return;if(error)throw error;rows.push(...(data||[]));if(!data||data.length<200)break}
-  const changed=JSON.stringify(rows.map(o=>[o.id,o.status]))!==JSON.stringify(cloudOrders.map(o=>[o.id,o.status]));cloudOrders=rows;cloudOrdersReady=true;cloudPruneTrip();cloudLoadReviews();for(const s of cloudTrip.values()){if(s.reservationId)continue;const p=db.products[s.i],o=rows.find(o=>o.product_id===p?.cloudId&&o.buyer_id===user&&o.status==='pending');if(o){s.reservationId=o.id;s.reservation=o}}if(changed&&$('cloudWatchSettings'))cloudPaintWatches(true);if(changed&&!cloudOrderAction){if(page===0||page===1||page===2)cloudRefreshSelection();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}
+  const changed=JSON.stringify(rows.map(o=>[o.id,o.status]))!==JSON.stringify(cloudOrders.map(o=>[o.id,o.status]));cloudOrders=rows;cloudOrdersReady=true;cloudLoadNoticeReads();cloudSyncNoticeReads();cloudPruneTrip();cloudLoadReviews();for(const s of cloudTrip.values()){if(s.reservationId)continue;const p=db.products[s.i],o=rows.find(o=>o.product_id===p?.cloudId&&o.buyer_id===user&&o.status==='pending');if(o){s.reservationId=o.id;s.reservation=o}}if(changed&&$('cloudWatchSettings'))cloudPaintWatches(true);if(changed&&!cloudOrderAction){if(page===0||page===1||page===2)cloudRefreshSelection();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}
  }catch(e){if(epoch===cloudOrdersEpoch)cloudOrdersError=true}
  finally{if(epoch===cloudOrdersEpoch&&cloudUser?.id===user){cloudOrdersBusy=false;cloudPaintOrders()}}
 }
@@ -1415,10 +1464,10 @@ function cloudNoticeText(o){
  return o.seller_id===cloudUser.id?(o.status==='pending'?'Jauns pieprasījums no '+o.buyer_name:cloudStatusLabels[o.status]+' · '+o.buyer_name):cloudStatusLabels[o.status]+' · '+o.seller_name;
 }
 function cloudOpenOrderNotice(id){const o=cloudOrderById(id);if(!o||!cloudUser)return;const seller=o.seller_id===cloudUser.id;if(seller&&o.status!=='pending')cloudSellerHistoryOpen=true;if(!seller&&!['pending','confirmed'].includes(o.status))cloudBuyerHistoryOpen=true;closeInbox();go(seller?3:2)}
-function cloudNoticeCount(){return cloudNoticeRows().filter(o=>!cloudSeenNotices.has(o.id+':'+o.status)).length}
+function cloudNoticeCount(){return cloudNoticeReadReady?cloudNoticeRows().filter(o=>!cloudSeenNotices.has(cloudNoticeKey(o))).length:0}
 function cloudOpenNotices(refresh=false){
  const dlg=$('inboxDialog');inboxView='notices';if(!refresh)inboxOrigin=document.activeElement;
- const rows=cloudNoticeRows();for(const o of rows)cloudSeenNotices.add(o.id+':'+o.status);
+ const rows=cloudNoticeRows();cloudMarkReservationNotices(rows);
  dlg.innerHTML='<div style="padding:20px"><h2>Paziņojumi</h2>'+cloudWatchNoticeHTML()+cloudChatNoticeHTML()+(!cloudOrdersReady?'<p>Ielādē rezervācijas…</p>':rows.map(o=>'<article><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><p>'+esc(cloudNoticeText(o))+'</p>'+(o.status==='cancelled'&&o.cancellation_reason?'<p>Iemesls: '+esc(o.cancellation_reason)+'</p>':'')+'<button type="button" data-id="'+esc(o.id)+'" onclick="cloudOpenOrderNotice(this.dataset.id)">Apskatīt</button></article>').join('')||'<p>Nav jaunu rezervāciju paziņojumu.</p>')+'<button class="wide" onclick="closeInbox()">Aizvērt</button></div>';
  if(!dlg.open)dlg.showModal();updateInboxBadges();if(!refresh)cloudLoadReservations();
 }

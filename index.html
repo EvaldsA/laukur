@@ -144,13 +144,12 @@ body.nearby-map-mode>nav{position:relative;flex:0 0 auto;z-index:5}
 .nearby-city-no-match{font-size:13px;margin:12px}
 .nearby-city-radius{display:flex;align-items:center;justify-content:space-between;gap:8px}.nearby-city-radius label{flex:1}.nearby-city-radius select{width:100px;flex-shrink:0}
 
-.sell-actions.sell-menu{grid-auto-rows:1fr;gap:10px}
-.sell-menu .sell-menu-tile{position:relative;min-width:0;min-height:96px;align-items:flex-start;justify-content:center;overflow-wrap:anywhere;gap:6px}
-.sell-menu .sell-menu-tile strong{font-size:15px;line-height:1.24}
-.sell-menu .sell-menu-tile small{font-size:12px;line-height:1.3}
-.sell-menu .sell-menu-tile:has(.sell-request-number){padding-right:33px}
-.sell-menu .sell-menu-tile[aria-expanded=true]:has(.sell-request-number){padding-right:32px}
-.sell-menu .sell-request-badge-slot{position:absolute;top:8px;right:8px}
+.sell-actions.sell-menu{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
+.sell-menu .sell-menu-tile{position:relative;min-width:0;min-height:104px;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere;gap:5px;padding:27px 5px 9px}
+.sell-menu .sell-menu-tile strong{font-size:clamp(11px,3.35vw,15px);line-height:1.24}
+.sell-menu .sell-menu-tile small{font-size:clamp(10px,2.7vw,12px);line-height:1.25}
+.sell-menu .sell-menu-tile[aria-expanded=true]{padding:26px 4px 8px}
+.sell-menu .sell-request-badge-slot{position:absolute;top:5px;right:5px}
 .sell-request-number{display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;background:#28613d;color:#fff;border-radius:20px;font-size:12px;font-weight:700;line-height:1}
 .sell-zero-number{background:#e2e8de;color:#475c49}
 .sell-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
@@ -161,11 +160,10 @@ body.nearby-map-mode>nav{position:relative;flex:0 0 auto;z-index:5}
 .sell-availability-button .sell-tile-status{grid-column:1;grid-row:2;font-size:13px;font-weight:700;white-space:nowrap}
 .sell-availability-chevron{grid-column:2;grid-row:1 / 3;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .sell-availability-button[aria-expanded=true] .sell-availability-chevron{transform:rotate(180deg)}
-.sell-menu .sell-menu-tile:last-child{grid-column:1/-1;min-height:64px}
-.sell-menu .sell-menu-tile:last-child .sell-request-badge-slot{top:50%;right:12px;transform:translateY(-50%)}
+
 .sell-tile-status{display:flex;align-items:center;gap:6px;font-weight:650}
 .sell-status-dot{width:9px;height:9px;border-radius:50%;flex:none;background:#a5ada3}.sell-status-dot.active{background:#318649}.sell-status-dot.inactive{background:#a5ada3}.sell-status-dot.unknown{background:#bca16b}
-@media(min-width:420px){.sell-menu .sell-menu-tile strong{font-size:17px}.sell-menu .sell-menu-tile small{font-size:13px}}
+@media(min-width:520px){.sell-menu .sell-menu-tile{min-height:100px;padding:27px 10px 9px}.sell-menu .sell-menu-tile[aria-expanded=true]{padding:26px 9px 8px}.sell-menu .sell-menu-tile strong{font-size:16px}.sell-menu .sell-menu-tile small{font-size:12px}}
 </style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div><div>Atrodi lauku labumus pa ceļam!</div><div class="demo-header">Testa versija · rezervācijas bez priekšapmaksas</div></header><main id="main"></main><nav id="nav"></nav><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initial=[{name:'Zemenes',icon:'🍓',place:'Koknese',price:5,qty:8,unit:'kg',seller:'Ilze',km:3},{name:'Olas',icon:'🥚',place:'Aizkraukle',price:3,qty:6,unit:'10 gab.',seller:'Jānis',km:2},{name:'Medus',icon:'🍯',place:'Lielvārde',price:8,qty:4,unit:'kg',seller:'Anna',km:4}];

@@ -1886,7 +1886,7 @@ async function cloudChangeStatus(id,status,reason=null,expectedStatus=null){
  if(cloudOrderAction||!cloudUser)return;
  const old=cloudOrderById(id);if(!old)return;
  if(status==='cancelled'){if(!cloudCanCancel(old)||expectedStatus!==old.status)return}
- else if(!confirm(status==='received'?'Vai produkts tiešām ir saņemts? Rezervācija tiks saglabāta vēsturē.':'Mainīt rezervāciju uz “'+cloudStatusLabels[status]+'”?'))return;
+ else if(!(status==='confirmed'&&old.status==='pending'&&old.seller_id===cloudUser.id)&&!confirm(status==='received'?'Vai produkts tiešām ir saņemts? Rezervācija tiks saglabāta vēsturē.':'Mainīt rezervāciju uz “'+cloudStatusLabels[status]+'”?'))return;
  const user=cloudUser.id,epoch=cloudAuthGeneration;cloudOrderAction=true;
  try{
   const payload=status==='cancelled'?{status,cancellation_reason:reason||null}:{status};

@@ -1468,7 +1468,7 @@ function cloudNoticeCount(){return cloudNoticeReadReady?cloudNoticeRows().filter
 function cloudOpenNotices(refresh=false){
  const dlg=$('inboxDialog');inboxView='notices';if(!refresh)inboxOrigin=document.activeElement;
  const rows=cloudNoticeRows();cloudMarkReservationNotices(rows);
- dlg.innerHTML='<div style="padding:20px"><h2>Paziņojumi</h2>'+cloudWatchNoticeHTML()+cloudChatNoticeHTML()+(!cloudOrdersReady?'<p>Ielādē rezervācijas…</p>':rows.map(o=>'<article><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><p>'+esc(cloudNoticeText(o))+'</p>'+(o.status==='cancelled'&&o.cancellation_reason?'<p>Iemesls: '+esc(o.cancellation_reason)+'</p>':'')+'<button type="button" data-id="'+esc(o.id)+'" onclick="cloudOpenOrderNotice(this.dataset.id)">Apskatīt</button></article>').join('')||'<p>Nav jaunu rezervāciju paziņojumu.</p>')+'<button class="wide" onclick="closeInbox()">Aizvērt</button></div>';
+ dlg.innerHTML='<div style="padding:20px"><h2>Paziņojumi</h2>'+cloudWatchNoticeHTML()+cloudChatNoticeHTML()+(!cloudOrdersReady?'<p>Ielādē rezervācijas…</p>':rows.map(o=>'<button type="button" class="inbox-card notification-row" data-id="'+esc(o.id)+'" onclick="cloudOpenOrderNotice(this.dataset.id)"><span class="inbox-avatar">'+esc(o.icon)+'</span><span><strong>'+esc(o.product_name)+'</strong><small>'+esc(cloudNoticeText(o))+'</small>'+(o.status==='cancelled'&&o.cancellation_reason?'<small>Iemesls: '+esc(o.cancellation_reason)+'</small>':'')+'</span></button>').join('')||'<p>Nav jaunu rezervāciju paziņojumu.</p>')+'<button class="wide" onclick="closeInbox()">Aizvērt</button></div>';
  if(!dlg.open)dlg.showModal();updateInboxBadges();if(!refresh)cloudLoadReservations();
 }
 

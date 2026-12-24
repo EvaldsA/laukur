@@ -654,7 +654,7 @@ function mountMap(){
   removeActiveMap();
   if(typeof L==='undefined'){el.innerHTML='<div class="map-error">Karti nevar ielādēt. Piedāvājumus vari apskatīt sarakstā.</div>';return}
   try{
-    el.innerHTML='';activeMapElement=el;activeMapMode=mapRequest.mode;activeMap=L.map(el,{scrollWheelZoom:false,zoomControl:true,attributionControl:true,maxZoom:19,preferCanvas:true});
+    el.innerHTML='';activeMapElement=el;activeMapMode=mapRequest.mode;activeMap=L.map(el,{scrollWheelZoom:activeMapMode===0,zoomControl:activeMapMode!==0,attributionControl:true,maxZoom:19,preferCanvas:true});
     const tile=L.tileLayer(mapTileUrl,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
     tile.on('tileerror',()=>{const st=$('mapTileStatus');if(st)st.textContent='Daļa kartes fona nav ielādēta. Pārbaudi interneta savienojumu.'});tile.on('tileload',()=>{const st=$('mapTileStatus');if(st)st.textContent=''});tile.addTo(activeMap);
     routeLayer=L.layerGroup().addTo(activeMap);markerLayer=L.layerGroup().addTo(activeMap);visibleMapIndexes='';const view=mapViewport[activeMapMode];
@@ -727,7 +727,7 @@ function nearbyCityInput(){
 }
 function nearbySetRadius(value){const n=Number(value);if(![5,10,25,50,100].includes(n))return;nearbyRadius=n;render()}
 function nearbyResetFilters(){nearbyScope='all';nearbyCity='';nearbyCityQuery='';nearbyCityOpen=false;nearbyCityActive=-1;nearbyCityRadius=5;nearbyProduct='';nearbyRadius=25}
-function nearbyShowAll(){nearbyResetFilters();nearbyPanel='';render();fitMapOffers()}
+function nearbyClearFilters(){nearbyResetFilters();render();fitMapOffers()}
 function nearbyShowResults(){nearbyPanel='';render();if(nearbyScope==='city'&&nearbyCity)nearbyFocusCity();else fitMapOffers()}
 function nearbyDemoPending(i){return db.orders.find(o=>o.i===i&&o.status==='Gaida apstiprinājumu')}
 function nearbyDemoAmount(i){return Math.max(1,Math.min(Math.floor(available(i)),nearbyDemoQty.get(i)??1))}
@@ -758,7 +758,7 @@ function nearbyFilterForm(options,items){
  let h='<div class="nearby-search"><label for="nearbyProduct">Produkts</label><select id="nearbyProduct" onchange="nearbySelect(this.value)"><option value="">Visi produkti</option>'+options.map(name=>'<option value="'+esc(name)+'" '+(name===nearbyProduct?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select><label>Kur meklēt?</label><div class="nearby-scope" role="group" aria-label="Meklēšanas vieta">'+scopeButton('all','Visa Latvija')+scopeButton('near','Mana apkārtne')+scopeButton('city','Pilsēta')+'</div>';
  if(nearbyScope==='city'){h+=nearbyCityInput();if(nearbyCity)h+='<div class="nearby-city-radius"><label for="nearbyCityRadius">Apkārtne ap pilsētas centru</label><select id="nearbyCityRadius" onchange="nearbySetCityRadius(this.value)">'+[3,5,10,15,20,25].map(n=>'<option value="'+n+'" '+(n===nearbyCityRadius?'selected':'')+'>'+n+' km</option>').join('')+'</select></div><small class="nearby-distance-note">Pilsētas nosaukums vai atrašanās vieta izvēlētajā rādiusā (taisnā līnijā).</small>'}
  if(nearbyScope==='near')h+='<div class="nearby-distance-row"><div><label for="nearbyRadius">Rādiuss</label><select id="nearbyRadius" onchange="nearbySetRadius(this.value)">'+[5,10,25,50,100].map(n=>'<option value="'+n+'" '+(n===nearbyRadius?'selected':'')+'>'+n+' km</option>').join('')+'</select></div><button type="button" class="route-step-secondary" onclick="locateOnMap()" '+(mapLocating?'disabled':'')+'>'+mapIcon('locate')+(mapLocating?'Nosakām…':mapUserPoint?'Atjaunot vietu':'Noteikt atrašanās vietu')+'</button></div><small class="nearby-distance-note">'+(waiting?(mapLocationStatus||'Lai atrastu tuvākos piedāvājumus, atļauj noteikt atrašanās vietu.'):'Attālums taisnā līnijā no tavas atrašanās vietas.')+'</small>';
- h+='<div class="nearby-search-actions"><button type="button" class="route-step-secondary" onclick="nearbyResetFilters();render()" '+(!nearbyHasFilter()?'disabled':'')+'>Notīrīt</button><button type="button" onclick="nearbyShowResults()" '+(waiting||chooseCity?'disabled':'')+'>Rādīt kartē'+(!waiting&&!chooseCity?' · '+items.length:'')+'</button></div></div>';
+ h+='<div class="nearby-search-actions"><button type="button" class="route-step-secondary" onclick="nearbyClearFilters()" '+(!nearbyHasFilter()?'disabled':'')+'>Notīrīt</button><button type="button" onclick="nearbyShowResults()" '+(waiting||chooseCity?'disabled':'')+'>Rādīt kartē'+(!waiting&&!chooseCity?' · '+items.length:'')+'</button></div></div>';
  return h;
 }
 function mapIcon(name){
@@ -795,7 +795,7 @@ function nearbyPage(){
  const pane=(name)=>'aria-expanded="'+(nearbyPanel===name)+'" aria-controls="nearbySheet"';
  const status=!cloudReady?'Savienojamies…':!cloudUser?'Demo':cloudMarketError?'Kļūda · atjaunot':cloudMarketLoading?'Ielādē…':'';
  const controls='<div class="nearby-tools-top">'+nearbyTool('list','Piedāvājumi un filtri',"nearbyToggle('offers')",pane('offers')+(nearbyHasFilter()?' data-filtered="true"':''),nearbyHasFilter()?'•':'')+(tripCount||nearbyPanel==='trip'?nearbyTool('basket',cloudUser?'Braucienam atzīmētie produkti':'Grozs',"nearbyToggle('trip')",pane('trip'),tripCount):'')+'</div>';
- const lower='<div class="nearby-tools-bottom">'+nearbyTool('fit','Rādīt visus kartes piedāvājumus','nearbyShowAll()')+nearbyTool('locate','Mana atrašanās vieta','locateOnMap()','id="mapLocate" '+(mapLocating?'disabled aria-busy="true"':''))+'</div>';
+ const lower='<div class="nearby-tools-bottom">'+nearbyTool('locate','Mana atrašanās vieta','locateOnMap()','id="mapLocate" '+(mapLocating?'disabled aria-busy="true"':''))+'</div>';
  const statusBar='<div class="nearby-map-notices">'+(nearbyScope==='city'&&nearbyCity&&!mapItems.length?'<small class="map-message" role="status">Nav atbilstošu piedāvājumu.</small>':nearbyScope==='city'&&nearbyCity&&unknown===mapItems.length&&unknown>0?'<small class="map-message" role="status">Piedāvājumiem nav norādītas kartes koordinātas.</small>':'')+(nearbyHasFilter()?'<button type="button" class="nearby-status-chip" onclick="nearbyToggle(\'offers\')">'+esc([nearbyProduct,nearbyScope==='near'?'Apkārtnē · '+nearbyRadius+' km':nearbyScope==='city'?(nearbyCity?nearbyCity+' · '+nearbyCityRadius+' km':'Pilsēta'):''].filter(Boolean).join(' · '))+'</button>':'')+(status?'<button type="button" class="nearby-status-chip" onclick="nearbyToggle(\'info\')">'+esc(status)+'</button>':'')+'<small class="map-message" id="mapStatus" role="status">'+esc(mapLocationStatus)+'</small><small class="map-message" id="mapTileStatus" role="status"></small>'+(publishNotice?'<small class="map-message" role="status">'+esc(publishNotice)+'</small>':'')+'</div>';
  return '<div class="nearby-stage">'+map(mapItems,true)+'<div class="nearby-mode">'+marketTabs()+'</div>'+controls+'<div class="nearby-tools-left">'+(cloudUser?nearbyTool('bell','Paziņot par sezonas produktiem','cloudOpenWatches()'):'')+nearbyTool('info','Par karti un atjaunošana',"nearbyToggle('info')",pane('info'))+'</div>'+lower+statusBar+nearbySheet(items,options,unknown)+'</div>';
 }

@@ -87,8 +87,9 @@ body.nearby-map-mode>nav{position:relative;flex:0 0 auto;z-index:5}
 .nearby-mode{position:absolute;top:10px;left:10px;right:10px;z-index:2;max-width:400px;margin:auto}
 .nearby-mode .market-tabs{margin:0;padding:4px;background:rgba(255,255,255,.96);box-shadow:0 3px 14px #183a2620;border:1px solid #fff}
 .nearby-mode .market-tabs button{font-size:15px;padding:11px 6px}
-.nearby-tools-top,.nearby-tools-bottom,.nearby-tools-left{position:absolute;z-index:2;display:flex;flex-direction:column;gap:8px}
+.nearby-tools-top,.nearby-tools-top-left,.nearby-tools-bottom,.nearby-tools-left{position:absolute;z-index:2;display:flex;flex-direction:column;gap:8px}
 .nearby-tools-top{right:10px;top:78px}
+.nearby-tools-top-left{left:10px;top:78px}
 .nearby-tools-bottom{right:10px;bottom:30px}
 .nearby-tools-left{left:10px;bottom:30px}
 .nearby-tool{position:relative;display:grid;place-items:center;min-width:44px;width:46px;height:46px;padding:0;border:1px solid #d6dfd3;border-radius:13px;background:#fff;color:#245c3b;box-shadow:0 3px 12px #203c292b;touch-action:manipulation}
@@ -109,7 +110,7 @@ body.nearby-map-mode>nav{position:relative;flex:0 0 auto;z-index:5}
 .nearby-sheet-body .nearby-offer-item p{margin:6px 0 10px;font-size:14px}
 .nearby-sheet-body .nearby-offer-item button{padding:9px 12px;font-size:14px}
 .nearby-sheet-body>p{margin-top:5px}
-@media (max-height:520px){body.nearby-map-mode>header{padding-block:4px}body.nearby-map-mode>nav button{padding-block:5px}.nearby-stage .leaflet-top.leaflet-left{top:62px}.nearby-tools-top{top:60px;flex-direction:row}.nearby-tools-bottom,.nearby-tools-left{flex-direction:row;bottom:22px}.nearby-tool{width:40px;height:40px;min-width:40px}.nearby-mode .market-tabs button{padding:6px}.nearby-sheet{max-height:85%}}
+@media (max-height:520px){body.nearby-map-mode>header{padding-block:4px}body.nearby-map-mode>nav button{padding-block:5px}.nearby-stage .leaflet-top.leaflet-left{top:62px}.nearby-tools-top,.nearby-tools-top-left{top:60px;flex-direction:row}.nearby-tools-bottom,.nearby-tools-left{flex-direction:row;bottom:22px}.nearby-tool{width:40px;height:40px;min-width:40px}.nearby-mode .market-tabs button{padding:6px}.nearby-sheet{max-height:85%}}
 
 
 .nearby-sheet[data-panel=offers]{max-height:87%}
@@ -815,7 +816,7 @@ function nearbyPage(){
  const items=nearbyItems(base),mapItems=nearbyItems(base,true),unknown=mapItems.filter(p=>!productCoords(p)).length,tripCount=cloudUser?cloudTrip.size:db.cart.length;
  const pane=(name)=>'aria-expanded="'+(nearbyPanel===name)+'" aria-controls="nearbySheet"';
  const status=!cloudReady?'Savienojamies…':!cloudUser?'Demo':cloudMarketError?'Kļūda · atjaunot':cloudMarketLoading?'Ielādē…':'';
- const controls='<div class="nearby-tools-top">'+nearbyTool('list','Piedāvājumi un filtri',"nearbyToggle('offers')",pane('offers')+(nearbyHasFilter()?' data-filtered="true"':''),nearbyHasFilter()?'•':'')+(tripCount||nearbyPanel==='trip'?nearbyTool('basket',cloudUser?'Braucienam atzīmētie produkti':'Grozs',"nearbyToggle('trip')",pane('trip'),tripCount):'')+'</div>';
+ const controls='<div class="nearby-tools-top-left">'+nearbyTool('list','Piedāvājumi un filtri',"nearbyToggle('offers')",pane('offers')+(nearbyHasFilter()?' data-filtered="true"':''),nearbyHasFilter()?'•':'')+'</div>'+(tripCount||nearbyPanel==='trip'?'<div class="nearby-tools-top">'+nearbyTool('basket',cloudUser?'Braucienam atzīmētie produkti':'Grozs',"nearbyToggle('trip')",pane('trip'),tripCount)+'</div>':'');
  const lower='<div class="nearby-tools-bottom">'+nearbyTool('locate','Mana atrašanās vieta','locateOnMap()','id="mapLocate" '+(mapLocating?'disabled aria-busy="true"':''))+'</div>';
  const statusBar='<div class="nearby-map-notices">'+(nearbyScope==='city'&&nearbyCity&&!mapItems.length?'<small class="map-message" role="status">Nav atbilstošu piedāvājumu.</small>':nearbyScope==='city'&&nearbyCity&&unknown===mapItems.length&&unknown>0?'<small class="map-message" role="status">Piedāvājumiem nav norādītas kartes koordinātas.</small>':'')+(nearbyHasFilter()?'<button type="button" class="nearby-status-chip" onclick="nearbyToggle(\'offers\')">'+esc([nearbyProduct,nearbyScope==='near'?'Apkārtnē · '+nearbyRadius+' km':nearbyScope==='city'?(nearbyCity?nearbyCity+' · '+nearbyCityRadius+' km':'Pilsēta'):''].filter(Boolean).join(' · '))+'</button>':'')+(status?'<button type="button" class="nearby-status-chip" onclick="nearbyToggle(\'info\')">'+esc(status)+'</button>':'')+'<small class="map-message" id="mapStatus" role="status">'+esc(mapLocationStatus)+'</small><small class="map-message" id="mapTileStatus" role="status"></small>'+(publishNotice?'<small class="map-message" role="status">'+esc(publishNotice)+'</small>':'')+'</div>';
  return '<div class="nearby-stage">'+map(mapItems,true)+'<div class="nearby-mode">'+marketTabs()+'</div>'+controls+'<div class="nearby-tools-left">'+nearbyTool('info','Par karti un atjaunošana',"nearbyToggle('info')",pane('info'))+'</div>'+lower+statusBar+nearbySheet(items,options,unknown)+'</div>';

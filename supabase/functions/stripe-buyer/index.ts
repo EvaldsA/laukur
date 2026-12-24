@@ -62,7 +62,7 @@ Deno.serve(async(req)=>{
   if(body.action==="setup"){
    if(methods.length>=10)throw new SafeError("Var saglabāt ne vairāk kā 10 testa kartes.");
    operation="setup";
-   const intent=await stripe.setupIntents.create({customer:customerId,usage:"on_session",allowed_payment_method_types:["card"],automatic_payment_methods:{enabled:true,allow_redirects:"never"},metadata:{laukur_sandbox:"true",consent_version:"test_card_v1"}},{idempotencyKey:"laukur-test-setup-"+user.id+"-"+body.requestId});
+   const intent=await stripe.setupIntents.create({customer:customerId,usage:"on_session",allowed_payment_method_types:["card"],metadata:{laukur_sandbox:"true",consent_version:"test_card_v1"}},{idempotencyKey:"laukur-test-setup-"+user.id+"-"+body.requestId});
    if(intent.livemode||!intent.client_secret||intent.customer!==customerId)throw new SafeError("Stripe testa sesija nav pieejama.",502);
    return reply({clientSecret:intent.client_secret,publishableKey});
   }
@@ -77,8 +77,8 @@ Deno.serve(async(req)=>{
   return reply({ok:true});
  }catch(e){
   if(e instanceof SafeError)return reply({error:e.message},e.status);
-  const err=e as {type?:string,code?:string};
-  console.error("stripe-buyer operation failed",{operation,type:err?.type||"unknown",code:err?.code||"unknown"});
+  const err=e as {type?:string,code?:string,param?:string,requestId?:string};
+  console.error("stripe-buyer operation failed",{operation,type:err?.type||"unknown",code:err?.code||"unknown",param:typeof err?.param==="string"&&/^[a-zA-Z0-9_\\[\\].-]{1,100}$/.test(err.param)?err.param:"unknown",requestId:typeof err?.requestId==="string"&&/^req_[A-Za-z0-9]+$/.test(err.requestId)?err.requestId:"unknown"});
   if(err?.type==="StripePermissionError")return reply({error:"Stripe atslēgai trūkst atļauju. Pārbaudi Customers, Setup Intents un Payment Methods."},502);
   return reply({error:"Stripe Sandbox darbība neizdevās. Mēģini vēlreiz."},502);
  }

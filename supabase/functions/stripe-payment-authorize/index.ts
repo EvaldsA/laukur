@@ -43,7 +43,9 @@ Deno.serve(async req=>{
   const publishableKey=Deno.env.get("STRIPE_SANDBOX_PUBLISHABLE_KEY")||"";
   if(!signingSecret.startsWith("whsec_")||!/^pk_test_/.test(publishableKey))throw new SafeError("Testa autorizācija vēl nav aktivizēta: webhook nav konfigurēts.",503);
   if(body.action==="release"){
-   const payment=must(await db.from("reservation_payment_tests").select("*").eq("reservation_id",order.id).eq("test_mode",true).maybeSingle());
+   const releaseResult=await db.rpc("laukur_stripe_sandbox_request_release",{p_reservation_id:order.id,p_actor_id:user.id});
+   if(releaseResult.error)throw new SafeError("Testa summu nevar atbrīvot, kamēr maksājuma pabeigšana ir uzsākta.",409);
+   const payment=Array.isArray(releaseResult.data)?releaseResult.data[0]:releaseResult.data;
    if(!payment)throw new SafeError("Testa maksājuma nav.",404);
    if(["cancelled","expired","refunded"].includes(payment.status))return reply({released:true,testMode:true});
    if(!payment.stripe_payment_intent_id){
@@ -95,7 +97,7 @@ Deno.serve(async req=>{
   const paymentResult=must(await db.rpc("laukur_stripe_sandbox_begin",{p_reservation_id:order.id,p_buyer_id:user.id}));
   const payment=Array.isArray(paymentResult)?paymentResult[0]:paymentResult;
   if(!payment||payment.amount_cents!==amount||payment.reservation_id!==order.id||payment.test_mode!==true)throw new SafeError("Testa maksājuma ieraksts nav derīgs.",409);
-  if(["cancelled","expired","refunded","captured"].includes(payment.status))throw new SafeError("Šī testa maksājuma sesija ir slēgta. Izveido jaunu rezervāciju.",409);
+  if(payment.release_requested_at||["cancelled","expired","refunded","captured"].includes(payment.status))throw new SafeError("Šī testa maksājuma sesija ir slēgta. Izveido jaunu rezervāciju.",409);
   if(!payment.stripe_payment_intent_id&&Date.now()-Date.parse(payment.created_at)>23*60*60*1000)throw new SafeError("Nepieciešama administratora pārbaude.",409);
   operation="intent";
   const intent=payment.stripe_payment_intent_id?await stripe.paymentIntents.retrieve(payment.stripe_payment_intent_id):
@@ -104,8 +106,8 @@ Deno.serve(async req=>{
   // Persist the ID only. Stripe's signed event is the authority for status.
   if(!payment.stripe_payment_intent_id)must(await db.from("reservation_payment_tests").update({stripe_payment_intent_id:intent.id}).eq("id",payment.id).is("stripe_payment_intent_id",null));
   operation="webhook_check";
-  const verified=must(await db.from("reservation_payment_tests").select("stripe_payment_intent_id,last_stripe_event_created,status").eq("id",payment.id).single());
-  if(["cancelled","expired","refunded","captured"].includes(verified.status))throw new SafeError("Testa maksājuma sesija ir slēgta.",409);
+  const verified=must(await db.from("reservation_payment_tests").select("stripe_payment_intent_id,last_stripe_event_created,status,release_requested_at").eq("id",payment.id).single());
+  if(verified.release_requested_at||["cancelled","expired","refunded","captured"].includes(verified.status))throw new SafeError("Testa maksājuma sesija ir slēgta.",409);
   if(verified.stripe_payment_intent_id!==intent.id||!verified.last_stripe_event_created)return reply({testMode:true,awaitingWebhook:true});
   if(intent.status==="requires_capture"||intent.status==="succeeded"||intent.status==="processing")return reply({testMode:true,awaitingWebhook:true});
   if(intent.status==="canceled")throw new SafeError("Testa maksājums atcelts.",409);

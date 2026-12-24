@@ -46,7 +46,13 @@ Deno.serve(async req=>{
    const payment=must(await db.from("reservation_payment_tests").select("*").eq("reservation_id",order.id).eq("test_mode",true).maybeSingle());
    if(!payment)throw new SafeError("Testa maksājuma nav.",404);
    if(["cancelled","expired","refunded"].includes(payment.status))return reply({released:true,testMode:true});
-   if(!payment.stripe_payment_intent_id)throw new SafeError("Testa maksājums vēl tiek izveidots. Atjauno statusu.",409);
+   if(!payment.stripe_payment_intent_id){
+    // No browser has received a client secret before the signed created event and stored intent ID.
+    // Cancel an unstarted attempt atomically; any concurrent create remains unconfirmed.
+    const abandoned=must(await db.from("reservation_payment_tests").update({status:"cancelled",released_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",payment.id).is("stripe_payment_intent_id",null).eq("last_stripe_event_created",0).select("id").maybeSingle());
+    if(!abandoned)throw new SafeError("Maksājuma statuss mainījies. Mēģini vēlreiz.",409);
+    return reply({released:true,testMode:true});
+   }
    const key=Deno.env.get("STRIPE_SANDBOX_SECRET_KEY")||"";
    if(!/^(rk|sk)_test_/.test(key))throw new SafeError("Stripe Sandbox atslēga nav konfigurēta.",503);
    const stripe=new Stripe(key,{apiVersion:"2026-12-16.endive",maxNetworkRetries:2,httpClient:Stripe.createFetchHttpClient()});
@@ -99,6 +105,7 @@ Deno.serve(async req=>{
   if(!payment.stripe_payment_intent_id)must(await db.from("reservation_payment_tests").update({stripe_payment_intent_id:intent.id}).eq("id",payment.id).is("stripe_payment_intent_id",null));
   operation="webhook_check";
   const verified=must(await db.from("reservation_payment_tests").select("stripe_payment_intent_id,last_stripe_event_created,status").eq("id",payment.id).single());
+  if(["cancelled","expired","refunded","captured"].includes(verified.status))throw new SafeError("Testa maksājuma sesija ir slēgta.",409);
   if(verified.stripe_payment_intent_id!==intent.id||!verified.last_stripe_event_created)return reply({testMode:true,awaitingWebhook:true});
   if(intent.status==="requires_capture"||intent.status==="succeeded"||intent.status==="processing")return reply({testMode:true,awaitingWebhook:true});
   if(intent.status==="canceled")throw new SafeError("Testa maksājums atcelts.",409);

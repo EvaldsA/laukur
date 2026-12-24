@@ -1,5 +1,6 @@
 import Stripe from "npm:stripe@23.4.0";
 import {createClient} from "npm:@supabase/supabase-js@2.121.0";
+import {finishSandboxTransfer} from "./transfer.ts";
 const VERSION="2026-12-16.endive";
 const PLATFORM="acct_1UpdjmPWXIvF83DE";
 const PI_EVENTS=new Set(["payment_intent.created","payment_intent.requires_action","payment_intent.processing","payment_intent.payment_failed","payment_intent.amount_capturable_updated","payment_intent.canceled","payment_intent.succeeded"]);
@@ -45,6 +46,8 @@ Deno.serve(async(req)=>{
   }
   const {error}=await db.rpc("laukur_stripe_sandbox_event",{p_event_id:event.id,p_event_type:event.type,p_object_id:obj.id,p_event_created:event.created,p_payment_id:paymentId,p_reservation_id:reservationId,p_amount_cents:amount,p_currency:currency,p_status:status,p_capture_before:deadline});
   if(error)throw error;
+  // A retry of the signed succeeded event also retries the idempotent transfer.
+  if(event.type==="payment_intent.succeeded"&&paymentId&&status==="captured")await finishSandboxTransfer(stripe,db,paymentId);
   return json({received:true});
  }catch(e){console.error("stripe sandbox webhook processing failed",{eventType:event.type,code:(e as {code?:string})?.code||"unknown"});return json({error:"webhook processing failed"},503)}
 });

@@ -1,9 +1,11 @@
 import Stripe from "npm:stripe@23.4.0";
 import {createClient} from "npm:@supabase/supabase-js@2.121.0";
 import {finishSandboxTransfer} from "./transfer.ts";
+import {reconcileRefundForPayment} from "./refund.ts";
 const VERSION="2026-12-16.endive";
 const PLATFORM="acct_1UpdjmPWXIvF83DE";
 const PI_EVENTS=new Set(["payment_intent.created","payment_intent.requires_action","payment_intent.processing","payment_intent.payment_failed","payment_intent.amount_capturable_updated","payment_intent.canceled","payment_intent.succeeded"]);
+const REFUND_EVENTS=new Set(["refund.created","refund.updated","refund.failed"]);
 const REVIEW_EVENTS=new Set(["charge.dispute.created","charge.refunded","payout.failed"]);
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const uuid=(v:unknown)=>typeof v==="string"&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
@@ -19,10 +21,16 @@ Deno.serve(async(req)=>{
  catch{return json({error:"invalid signature"},400)}
  if(event.livemode!==false||(event.account&&event.account!==PLATFORM))return json({error:"wrong sandbox"},400);
  if(event.api_version!==VERSION)return json({error:"unexpected API version"},400);
- if(!PI_EVENTS.has(event.type)&&!REVIEW_EVENTS.has(event.type))return json({received:true,ignored:true});
+ if(!PI_EVENTS.has(event.type)&&!REVIEW_EVENTS.has(event.type)&&!REFUND_EVENTS.has(event.type))return json({received:true,ignored:true});
  try{
   const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const obj=event.data.object as {id:string};
+  if(REFUND_EVENTS.has(event.type)||event.type==="charge.refunded"){
+   const eventObject=event.data.object as {payment_intent?:string|{id:string}|null};
+   const pi=typeof eventObject.payment_intent==="string"?eventObject.payment_intent:eventObject.payment_intent?.id;
+   if(pi)await reconcileRefundForPayment(stripe,db,pi);
+   if(REFUND_EVENTS.has(event.type))return json({received:true});
+  }
   let paymentId:string|null=null,reservationId:string|null=null,amount:number|null=null,currency:string|null=null,status:string|null=null,deadline:string|null=null;
   if(PI_EVENTS.has(event.type)){
    const pi=event.data.object as Stripe.PaymentIntent;

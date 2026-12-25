@@ -221,6 +221,11 @@ nav .sell-nav-icon{position:relative;display:inline-block}nav .sell-nav-dot{posi
 @media(max-height:620px){.route-flow-sheet,.route-fullscreen .route-flow-sheet[data-step="2"]{max-height:calc(100% - 160px);bottom:76px}.route-fullscreen #routeTopSummary{top:57px}.route-fullscreen:not(.route-ready) .route-flow-sheet{bottom:8px;max-height:calc(100% - 63px)}.route-full-summary{padding:6px 9px}}
 @media(min-width:700px){.route-flow-sheet{left:auto;right:16px;width:420px;max-height:calc(100% - 160px)}.route-fullscreen:not(.route-ready) .route-flow-sheet{left:8px;right:8px;width:auto;max-height:calc(100% - 82px)}}
 
+.route-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:3px 0 10px}
+.route-category-chip{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:7px 3px;min-height:60px;background:#f4f6ef;color:#245c3b;border:1px solid #dfe6dc;border-radius:10px;font-size:11px;line-height:1.15;text-align:center;min-width:0;overflow-wrap:anywhere}
+.route-category-chip>span:first-child{font-size:23px;line-height:1.1}.route-category-chip[aria-pressed=true]{background:#e2eee0;color:#245c3b;border:2px solid #28613d;padding:6px 2px;font-weight:700;box-shadow:inset 0 0 0 1px #fff}
+.route-category-chip:focus-visible{outline:2px solid #245c3b;outline-offset:2px}
+@media(max-width:350px){.route-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div><div>Atrodi lauku labumus pa ceļam!</div><div class="demo-header">Testa versija · rezervācijas bez priekšapmaksas</div></header><main id="main"></main><nav id="nav"></nav><dialog id="googleWelcome" aria-labelledby="googleWelcomeTitle" aria-describedby="googleWelcomeDescription"><h2 id="googleWelcomeTitle">Laipni lūgti Laukur!</h2><p id="googleWelcomeDescription">Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.</p><button id="googleWelcomeButton" type="button" class="welcome-go" onclick="googleWelcomeSignIn()"><span class="social-google" aria-hidden="true">G</span><span id="googleWelcomeButtonLabel">Turpināt ar Google</span></button><p class="welcome-error" id="googleWelcomeError" role="status"></p><button type="button" class="welcome-skip" onclick="googleWelcomeDismiss()">Turpināt bez konta</button></dialog><dialog id="guestAuthDialog" aria-labelledby="guestAuthTitle" aria-describedby="guestAuthText"><h2 id="guestAuthTitle">Nepieciešams pierakstīties</h2><p id="guestAuthText">Lai turpinātu, pieraksties savā Laukur kontā.</p><button type="button" class="wide" onclick="guestAuthSignIn()">Pierakstīties</button><button type="button" class="welcome-skip" onclick="$('guestAuthDialog').close()">Turpināt bez konta</button></dialog><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><aside id="quickRequest" class="quick-request" hidden role="region" aria-label="Jauns rezervācijas pieprasījums"></aside><dialog id="cloudProblemDialog" class="review-dialog cloud-cancel-dialog" aria-label="Ziņot par problēmu"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initial=[{name:'Zemenes',icon:'🍓',place:'Koknese',price:5,qty:8,unit:'kg',seller:'Ilze',km:3},{name:'Olas',icon:'🥚',place:'Aizkraukle',price:3,qty:6,unit:'10 gab.',seller:'Jānis',km:2},{name:'Medus',icon:'🍯',place:'Lielvārde',price:8,qty:4,unit:'kg',seller:'Anna',km:4}];
@@ -516,7 +521,7 @@ const routePlaces={'Rīga':[56.9496,24.1052],'Jēkabpils':[56.49903,25.85735],'K
 const routeEndpoint='https://router.project-osrm.org/route/v1/driving/';
 let routePanelCollapsed=false,routeData=null,routeError='',routePending=false,routeSerial=0,routeAbort=null,lastRouteRequest=0,drawnRoute=null,routeLayer=null;
 const routeCache=new Map(),routeAmounts=new Map(),routeDistanceCache=new Map();
-let stopPlan=null,stopPlanPending='',stopPlanError='',stopPlanErrorKey='',stopSerial=0,stopAbort=null,stopDeparture='',stopWait=5,routeAutoTimer=null,routeAutoKey='';const stopPlanCache=new Map();
+let stopPlan=null,stopPlanPending='',stopPlanError='',stopPlanErrorKey='',stopSerial=0,stopAbort=null,stopDeparture='',stopWait=10,routeAutoTimer=null,routeAutoKey='';const stopPlanCache=new Map();
 function normalizePlace(s){return String(s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function resolveRoutePoint(input){
   const value=String(input).trim(),num=value.match(/^(-?\d+(?:\.\d+)?)\s*[,;]\s*(-?\d+(?:\.\d+)?)$/);
@@ -552,7 +557,7 @@ function routeDistance(p){
   for(let i=1;i<routeData.line.length;i++){const a=routeData.line[i-1],b=routeData.line[i];const ax=(a[1]-pt[1])*xscale,ay=(a[0]-pt[0])*yscale,bx=(b[1]-pt[1])*xscale,by=(b[0]-pt[0])*yscale,dx=bx-ax,dy=by-ay;const d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/d)):0;min=Math.min(min,Math.hypot(ax+t*dx,ay+t*dy))}
   routeDistanceCache.set(key,min);return min;
 }
-function routeCandidates(){return matches().map(p=>({...p,routeKm:routeDistance(p)})).filter(p=>p.routeKm<=radius).sort((a,b)=>a.routeKm-b.routeKm)}
+function routeCandidates(){return matches().filter(routeCategoryMatches).map(p=>({...p,routeKm:routeDistance(p)})).filter(p=>p.routeKm<=radius).sort((a,b)=>a.routeKm-b.routeKm)}
 function routeMatches(){const sel=selectedStops(),plan=activeStopPlan(sel);return routeCandidates().filter(p=>offerAvailableOnRoute(p,sel,plan))}
 function offerArrivalEstimate(p,sel=selectedStops(),plan=activeStopPlan(sel)){
   if(!routeData)return null;const point=productCoords(p);if(!point)return null;
@@ -594,7 +599,7 @@ function reservationMaxDeparture(){return localDateTimeValue(Date.now()+reservat
 function defaultDeparture(){return localDateTimeValue(Date.now())}
 function routeReservationWithinLimit(items){if(page!==1||!routeData)return true;return reservationWithinLimit(stopDeparture)&&items.every(s=>reservationWithinLimit(offerArrivalEstimate(db.products[s.i])))}
 function changeStopDeparture(value){stopDeparture=value||defaultDeparture();const el=$('routeDeparture');if(el){el.value=stopDeparture;el.max=reservationMaxDeparture()}if(!reservationWithinLimit(stopDeparture))routeError=reservationLimitMessage;else if(routeError===reservationLimitMessage)routeError='';refreshRouteResults()}
-function changeStopWait(value){stopWait=[5,10].includes(+value)?+value:5;refreshRouteResults()}
+function changeStopWait(value){stopWait=[5,10].includes(+value)?+value:10;refreshRouteResults()}
 function stopArrivalDate(seconds,index){const start=stopDeparture?new Date(stopDeparture):new Date();return new Date(start.getTime()+(seconds+index*stopWait*60)*1000)}
 function stopArrival(seconds,index){const start=stopDeparture?new Date(stopDeparture):new Date(),arrival=stopArrivalDate(seconds,index);if(!Number.isFinite(arrival.getTime()))return '—';return (arrival.toDateString()===start.toDateString()?'':arrival.toLocaleDateString('lv-LV',{day:'numeric',month:'short'})+' ')+arrival.toLocaleTimeString('lv-LV',{hour:'2-digit',minute:'2-digit'})}
 const sampleSellerSchedules={
@@ -1041,11 +1046,45 @@ function routeStepShell(n,body,d){
  const open=routeOpenSteps.has(n);
  return '<section class="route-step '+(open?'route-step-open':'')+'" id="routeStep'+n+'"><button class="route-step-head" type="button" id="routeStepHead'+n+'" aria-expanded="'+open+'" aria-controls="routeStepBody'+n+'" onclick="routeToggleStep('+n+')"><span class="route-step-number">'+n+'</span><span class="route-step-label"><strong>'+routeStepTitles[n]+'</strong><small id="routeStepSummary'+n+'">'+esc(routeStepSubtitle(n,d))+'</small></span><span aria-hidden="true" class="route-step-chevron"></span></button><div class="route-step-body" id="routeStepBody'+n+'" '+(open?'':'hidden')+'>'+body+'</div></section>';
 }
-function routeFilterSummary(){return radius+' km · '+(query.trim()?query.trim():'Visi produkti')+' · '+stopWait+' min/pietura'}
-function routeFilters(){
- return '<div class="route-filter-fields"><label for="routeRadius">Attālums no maršruta</label><select id="routeRadius" onchange="radius=+this.value;refreshRouteResults()">'+[1,5,10,20].map(n=>'<option value="'+n+'" '+(radius===n?'selected':'')+'>'+n+' km</option>').join('')+'</select><label for="routeQuery">Produkti (pēc izvēles)</label><input id="routeQuery" placeholder="Zemenes, olas, medus..." value="'+esc(query)+'" oninput="query=this.value;refreshRouteResults()"><label for="routeStopWait">Laiks katrā pieturā</label><select id="routeStopWait" onchange="changeStopWait(this.value)">'+[5,10].map(n=>'<option value="'+n+'" '+(n===stopWait?'selected':'')+'>'+n+' min</option>').join('')+'</select><button type="button" class="wide route-filter-clear" onclick="routeClearFilters()">Notīrīt filtrus</button></div><p class="route-summary-info">Attālums mērīts taisnā līnijā līdz maršrutam.</p>';
+const routeCategoryGroups=[
+ ['berries','🍓','Ogas',['🍓','🫐']],
+ ['fruit','🍎','Augļi',['🍒','🍎','🍐','🍑','🍇','🍉']],
+ ['veg','🥕','Dārzeņi',['🥔','🥕','🥒','🍅','🧅','🧄','🥬','🫑','🌽','🎃','🫘']],
+ ['eggs','🥚','Olas',['🥚']],
+ ['honey','🍯','Medus',['🍯']],
+ ['dairy','🥛','Piena produkti',['🧀','🧈','🥛']],
+ ['mushrooms','🍄','Sēnes',['🍄']],
+ ['meat','🥩','Gaļa',['🐔','🥩']],
+ ['fish','🐟','Zivis',['🐟']],
+ ['grain','🍞','Maize un graudi',['🍞','🌾']],
+ ['nuts','🌰','Rieksti',['🌰']],
+ ['herbs','🌿','Garšaugi',['🌿']],
+ ['preserves','🫙','Konservējumi',['🫙']],
+ ['plants','🌻','Stādi un ziedi',['🌻']],
+ ['other','🌱','Citi',['🌱']]
+];
+const routeCategorySet=new Set();
+function routeCategoryMatches(p){
+ if(!routeCategorySet.size)return true;
+ const icon=productIconSet.has(p.icon)&&p.icon!=='🌱'?p.icon:automaticProductIcon(p.name,p.category);
+ const group=routeCategoryGroups.find(g=>g[3].includes(icon));
+ return routeCategorySet.has(group?.[0]||'other');
 }
-function routeClearFilters(){radius=5;query='';stopWait=5;const r=$('routeRadius'),q=$('routeQuery'),w=$('routeStopWait');if(r)r.value=5;if(q)q.value='';if(w)w.value='5';refreshRouteResults()}
+function routeCategoryButtons(){
+ return '<div class="route-category-grid" role="group" aria-label="Produktu kategorijas">'+[['all','🧺','Visi'],...routeCategoryGroups].map(([key,icon,label])=>'<button type="button" class="route-category-chip" data-route-category="'+key+'" aria-pressed="'+(key==='all'?!routeCategorySet.size:routeCategorySet.has(key))+'" onclick="routeToggleCategory(this.dataset.routeCategory)"><span aria-hidden="true">'+icon+'</span><span>'+esc(label)+'</span></button>').join('')+'</div>';
+}
+function routePaintCategories(){
+ document.querySelectorAll('[data-route-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.routeCategory==='all'?!routeCategorySet.size:routeCategorySet.has(b.dataset.routeCategory))));
+}
+function routeToggleCategory(key){
+ if(key==='all')routeCategorySet.clear();else if(routeCategoryGroups.some(g=>g[0]===key)){if(routeCategorySet.has(key))routeCategorySet.delete(key);else routeCategorySet.add(key)}else return;
+ routePaintCategories();refreshRouteResults();
+}
+function routeFilterSummary(){return radius+' km · '+(routeCategorySet.size?routeCategoryGroups.filter(g=>routeCategorySet.has(g[0])).map(g=>g[2]).join(', '):'Visi produkti')+(query.trim()?' · '+query.trim():'')+' · '+stopWait+' min/pietura'}
+function routeFilters(){
+ return '<div class="route-filter-fields"><label for="routeRadius">Attālums no maršruta</label><select id="routeRadius" onchange="radius=+this.value;refreshRouteResults()">'+[1,5,10,20].map(n=>'<option value="'+n+'" '+(radius===n?'selected':'')+'>'+n+' km</option>').join('')+'</select><label>Produktu kategorijas</label>'+routeCategoryButtons()+'<label for="routeQuery">Meklēt produktu (pēc izvēles)</label><input id="routeQuery" placeholder="Zemenes, olas, medus..." value="'+esc(query)+'" oninput="query=this.value;refreshRouteResults()"><label for="routeStopWait">Laiks katrā pieturā</label><select id="routeStopWait" onchange="changeStopWait(this.value)">'+[5,10].map(n=>'<option value="'+n+'" '+(n===stopWait?'selected':'')+'>'+n+' min</option>').join('')+'</select><button type="button" class="wide route-filter-clear" onclick="routeClearFilters()">Notīrīt filtrus</button></div><p class="route-summary-info">Attālums mērīts taisnā līnijā līdz maršrutam.</p>';
+}
+function routeClearFilters(){radius=5;query='';stopWait=10;routeCategorySet.clear();const r=$('routeRadius'),q=$('routeQuery'),w=$('routeStopWait');if(r)r.value=5;if(q)q.value='';if(w)w.value='10';routePaintCategories();refreshRouteResults()}
 function routeUnavailableNote(){return '<p class="route-screen-note">Vispirms norādi sākumpunktu un galamērķi un aprēķini maršrutu.</p><button type="button" class="wide route-step-secondary" onclick="routeNavigateStep(1)">Atvērt maršrutu</button>'}
 function routeMapContent(d){
  if(!d.ready)return routeUnavailableNote();
@@ -1705,7 +1744,7 @@ let cloudMarketEpoch=0,cloudMarketLoading=false,cloudMarketReady=false,cloudMark
 function resetCloudMarket(){
   cloudMarketEpoch++;cloudMarketLoading=false;cloudMarketReady=false;cloudMarketError=false;
   db.products=db.products.filter(p=>!p.cloud);cloudMarketIndices.clear();nearbyDemoQty.clear();nearbyDemoFeedback.clear();
-  detail=-1;publicSeller=null;subScreens.length=0;nearbyProduct='';from='';to='';query='';routeFilterOpen=false;locationRequest++;locationPending=false;locationMessage='';mapUserPoint=null;mapViewport={};clearRoute();
+  detail=-1;publicSeller=null;subScreens.length=0;nearbyProduct='';from='';to='';query='';routeCategorySet.clear();stopWait=10;routeFilterOpen=false;locationRequest++;locationPending=false;locationMessage='';mapUserPoint=null;mapViewport={};clearRoute();
   if($('inboxDialog').open)closeInbox();resetCloudReservations();resetCloudSchedule();
 }
 function marketProduct(row,profile){

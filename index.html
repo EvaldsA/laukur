@@ -294,20 +294,25 @@ function renderInbox(){
   dlg.innerHTML='<div class="inbox-layout"><div class="inbox-top">'+(inboxView==='chat'?'<button type="button" onclick="backInbox()" aria-label="Atpakaļ">‹</button>':'')+'<strong>'+esc(title)+'</strong><button type="button" onclick="closeInbox()" aria-label="Aizvērt">✕</button></div><div class="inbox-content" id="inboxContent">'+body+'</div>'+bottom+'</div>';
   if(inboxView==='chat')$('inboxContent').scrollTop=$('inboxContent').scrollHeight;
 }
-function changeStart(value){from=value;clearRoute();found=false;locationRequest++;locationPending=false;locationMessage='';const status=document.querySelector('.location-status');if(status)status.textContent='';const button=document.querySelector('.location-button');if(button){button.disabled=false;button.textContent='📍 Izmantot manu atrašanās vietu'}refreshRouteResults()}
+function changeStart(value){from=value;clearRoute();found=false;locationRequest++;locationPending=false;locationMessage='';const status=document.querySelector('.location-status');if(status)status.textContent='';refreshRouteResults()}
 function useMyLocation(){
-  if(locationPending)return;
-  if(!navigator.geolocation){locationMessage='Šī pārlūkprogramma neatbalsta atrašanās vietas noteikšanu.';render();return}
+  if(!cloudUser||page!==1||from.trim()||locationPending)return;
+  const showStatus=()=>{const el=document.querySelector('.location-status');if(el)el.textContent=locationMessage;};
+  if(!navigator.geolocation){locationMessage='Atrašanās vietu nevar noteikt. Ievadi sākumpunktu manuāli.';showStatus();return}
   const request=++locationRequest;
-  locationPending=true;locationMessage='Nosakām atrašanās vietu…';render();
-  function finish(message){if(request!==locationRequest)return;locationPending=false;locationMessage=message;if(page===1&&detail<0)render()}
+  locationPending=true;locationMessage='Nosakām atrašanās vietu…';showStatus();
+  function finish(message){if(request!==locationRequest)return;locationPending=false;locationMessage=message;showStatus()}
   try{navigator.geolocation.getCurrentPosition(position=>{
-    if(request!==locationRequest)return;
+    if(request!==locationRequest||page!==1||!cloudUser||from.trim())return;
     const {latitude,longitude}=position.coords;
+    if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180){finish('Atrašanās vietu nevar noteikt. Ievadi sākumpunktu manuāli.');return}
     from=latitude.toFixed(5)+', '+longitude.toFixed(5);clearRoute();found=false;
-    finish('Atrašanās vieta noteikta. Vari arī manuāli mainīt sākumpunktu.');
+    const input=$('routeStart');if(input)input.value=from;
+    finish('Atrašanās vieta noteikta. Sākumpunktu vari mainīt.');
+    refreshRouteResults();
   },error=>{
-    finish(error.code===1?'Atrašanās vietas atļauja nav piešķirta. Atļauj to pārlūkprogrammas iestatījumos vai ievadi sākumpunktu.':error.code===3?'Neizdevās laikus noteikt atrašanās vietu. Mēģini vēlreiz.':'Atrašanās vieta pašlaik nav pieejama. Ievadi sākumpunktu manuāli.');
+    if(request!==locationRequest)return;
+    finish(error.code===1?'Atrašanās vietas atļauja nav piešķirta. Ievadi sākumpunktu manuāli.':'Atrašanās vietu neizdevās noteikt. Ievadi sākumpunktu manuāli.');
   },{enableHighAccuracy:true,timeout:15000,maximumAge:30000})}catch(e){finish('Atrašanās vietu nevar noteikt. Ievadi sākumpunktu manuāli.')}
 }
 function save(){localStorage.setItem('laukur-v1',JSON.stringify({...db,products:db.products.filter(p=>!p.cloud)}))}
@@ -404,7 +409,7 @@ function demoProfilePage(){
 }
 let demoProfileExpanded=false;
 function profilePage(){return '<h2>Profils</h2><div id="cloudAdminEntry" class="admin-entry">'+cloudAdminEntryHTML()+'</div><div id="stripeSandboxEntry" class="admin-entry">'+stripeSandboxEntryHTML()+'</div>'+cloudAuthView()+(cloudUser?'<div class="profile-legal-links"><a href="./terms.html">Lietošanas noteikumi <span>Beta 0.1 ›</span></a></div>':'');}
-function go(n,sellTarget=''){if(n===1&&!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}if(page===3&&sellPanel==='new'&&$('pn'))rememberSellDraft();if(n===3){sellPanel=sellTarget==='requests'?'requests':'';if(!sellTarget){cloudSellerHistoryOpen=false;demoSellerHistoryOpen=false}}if(n!==3){pickupRequest++;pickupGeoPending=false}if(n!==0)publishNotice='';if(n===0||n===1)marketMode=n;page=n;detail=-1;publicSeller=null;subScreens.length=0;render();if(n===3&&cloudUser)cloudLoadProducts();if((n===0||n===1)&&cloudReady)cloudLoadMarket();if((n===2||n===3)&&cloudUser)cloudLoadReservations();if((n===3||n===4)&&cloudUser)cloudLoadOwnSchedule();if(n===4&&cloudUser){cloudLoadReviews();cloudLoadWatches();cloudLoadMarket();cloudCheckAdminAccess();stripeCheckSandboxAccess()}}
+function go(n,sellTarget=''){if(n===1&&!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}if(page===3&&sellPanel==='new'&&$('pn'))rememberSellDraft();if(n===3){sellPanel=sellTarget==='requests'?'requests':'';if(!sellTarget){cloudSellerHistoryOpen=false;demoSellerHistoryOpen=false}}if(n!==3){pickupRequest++;pickupGeoPending=false}if(n!==1&&locationPending){locationRequest++;locationPending=false;locationMessage=''}if(n!==0)publishNotice='';if(n===0||n===1)marketMode=n;page=n;detail=-1;publicSeller=null;subScreens.length=0;render();if(n===1&&!from.trim())useMyLocation();if(n===3&&cloudUser)cloudLoadProducts();if((n===0||n===1)&&cloudReady)cloudLoadMarket();if((n===2||n===3)&&cloudUser)cloudLoadReservations();if((n===3||n===4)&&cloudUser)cloudLoadOwnSchedule();if(n===4&&cloudUser){cloudLoadReviews();cloudLoadWatches();cloudLoadMarket();cloudCheckAdminAccess();stripeCheckSandboxAccess()}}
 function pushSubScreen(){subScreens.push({detail,amount,publicSeller})}
 function backSubScreen(){const previous=subScreens.pop();if(previous){detail=previous.detail;amount=previous.amount;publicSeller=previous.publicSeller}else{detail=-1;publicSeller=null}render();window.scrollTo(0,0)}
 function sellerKey(p){if(p.cloud)return 'cloud:'+p.sellerId;return myPublication(p)?'own':JSON.stringify([String(p.seller||'Pārdevējs').trim().toLocaleLowerCase('lv'),String(p.place||'').trim().toLocaleLowerCase('lv')])}
@@ -1099,7 +1104,7 @@ function routeReserveContent(d){
  return routeAutomaticStatus(d)+(d.plan?'<div class="route-flow-stops">'+d.plan.stops.map((s,i)=>'<div><span class="route-stop-number">'+(i+1)+'</span><span><b>'+esc(s.seller)+'</b><small>'+esc(s.place||'')+' · ap '+esc(stopArrival(d.plan.arrivals[i],i))+'</small></span></div>').join('')+'</div>':'')+(cartView()||'<p class="route-screen-note">Vēl nav atzīmētu produktu.</p>')+'<p class="route-summary-info">Braukšanas laiks ir aptuvens, bez tiešsaistes satiksmes datiem.</p>';
 }
 function routeInputContent(){
- return '<datalist id="routePlaces">'+Object.keys(routePlaces).map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist><label for="routeStart">No kurienes?</label><input id="routeStart" list="routePlaces" placeholder="Piem., Jēkabpils" value="'+esc(from)+'" oninput="changeStart(this.value)"><button type="button" class="location-button" onclick="useMyLocation()" '+(locationPending?'disabled':'')+'>'+(locationPending?'Nosakām atrašanās vietu…':'📍 Izmantot manu atrašanās vietu')+'</button><small class="location-status" role="status" aria-live="polite">'+esc(locationMessage)+'</small><label for="routeDestination">Uz kurieni?</label><input id="routeDestination" list="routePlaces" placeholder="Piem., Rīga" value="'+esc(to)+'" oninput="changeDestination(this.value)"><label for="routeDeparture">Izbraukšanas laiks</label><input id="routeDeparture" type="datetime-local" max="'+esc(reservationMaxDeparture())+'" value="'+esc(stopDeparture||defaultDeparture())+'" onchange="changeStopDeparture(this.value)"><small>Rezervācijas līdz 5 dienām uz priekšu.</small><button type="button" class="wide" id="calculateRouteButton" onclick="calculateRoute()" '+(!routeReady()||routePending||!reservationWithinLimit(stopDeparture)?'disabled':'')+'>'+(routePending?'Aprēķina maršrutu…':'Aprēķināt maršrutu')+'</button><div id="routeInputStatus" role="status">'+routeInputStatus()+'</div><p class="route-screen-note">Maršruta aprēķinam sākuma un beigu koordinātas tiek nosūtītas OSRM demo pakalpojumam.</p>';
+ return '<datalist id="routePlaces">'+Object.keys(routePlaces).map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist><label for="routeStart">No kurienes?</label><input id="routeStart" list="routePlaces" placeholder="Mana atrašanās vieta vai pilsēta" value="'+esc(from)+'" oninput="changeStart(this.value)"><small class="location-status" role="status" aria-live="polite">'+esc(locationMessage)+'</small><label for="routeDestination">Uz kurieni?</label><input id="routeDestination" list="routePlaces" placeholder="Piem., Rīga" value="'+esc(to)+'" oninput="changeDestination(this.value)"><label for="routeDeparture">Izbraukšanas laiks</label><input id="routeDeparture" type="datetime-local" max="'+esc(reservationMaxDeparture())+'" value="'+esc(stopDeparture||defaultDeparture())+'" onchange="changeStopDeparture(this.value)"><small>Rezervācijas līdz 5 dienām uz priekšu.</small><button type="button" class="wide" id="calculateRouteButton" onclick="calculateRoute()" '+(!routeReady()||routePending||!reservationWithinLimit(stopDeparture)?'disabled':'')+'>'+(routePending?'Aprēķina maršrutu…':'Aprēķināt maršrutu')+'</button><div id="routeInputStatus" role="status">'+routeInputStatus()+'</div><p class="route-screen-note">Maršruta aprēķinam sākuma un beigu koordinātas tiek nosūtītas OSRM demo pakalpojumam.</p>';
 }
 function routeInputStatus(){return routeError?'<p class="route-error" role="alert">'+esc(routeError)+'</p>':routePending?'<p class="route-screen-note">Meklē braukšanas ceļu…</p>':''}
 function routeResults(d=routeDashboard()){

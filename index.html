@@ -765,7 +765,7 @@ function locateOnMap(automatic=false){
       drawMapUser();
       if(nearbyScope==='near')focusMapAround(mapUserPoint,nearbyRadius);
       else if(!automatic){if(nearbyScope!=='city')activeMap.setView(mapUserPoint,12)}
-      else if(nearbyScope==='all'&&!mapInitialViewportChanged&&!nearbyProduct)focusMapAround(mapUserPoint,50);
+      else if(nearbyScope==='all'&&!mapInitialViewportChanged&&!nearbyProduct)focusMapAround(mapUserPoint,15);
     }
     if(automatic&&(!activeMap||activeMapMode!==0)&&!mapInitialViewportChanged)delete mapViewport[0];
     finish(automatic?'':'Atrašanās vieta parādīta ar zilu punktu.');
@@ -795,7 +795,7 @@ function mountMap(){
     const tile=L.tileLayer(mapTileUrl,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
     tile.on('tileerror',()=>{const st=$('mapTileStatus');if(st)st.textContent='Daļa kartes fona nav ielādēta. Pārbaudi interneta savienojumu.'});tile.on('tileload',()=>{const st=$('mapTileStatus');if(st)st.textContent=''});tile.addTo(activeMap);
     routeLayer=L.layerGroup().addTo(activeMap);markerLayer=L.layerGroup().addTo(activeMap);visibleMapIndexes='';const view=mapViewport[activeMapMode];
-    if(view)activeMap.setView(view.center,view.zoom);else if(activeMapMode===0&&mapUserPoint&&nearbyScope!=='city')focusMapAround(mapUserPoint,nearbyScope==='near'?nearbyRadius:50);else fitMapOffers();
+    if(view)activeMap.setView(view.center,view.zoom);else if(activeMapMode===0&&mapUserPoint&&nearbyScope!=='city')focusMapAround(mapUserPoint,nearbyScope==='near'?nearbyRadius:15);else fitMapOffers();
     if(activeMapMode===0){el.addEventListener('pointerdown',()=>{mapInitialViewportChanged=true},{passive:true});el.addEventListener('wheel',()=>{mapInitialViewportChanged=true},{passive:true})}updateMapMarkers();updateMapRoute();drawMapUser();
   }catch(e){removeActiveMap();el.innerHTML='<div class="map-error">Karti neizdevās atvērt. Piedāvājumi pieejami sarakstā.</div>'}
 }

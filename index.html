@@ -1297,11 +1297,10 @@ function cloudSafeAvatar(value){
   }catch(e){}return '';
 }
 let googleWelcomeSeen=false;
-try{googleWelcomeSeen=sessionStorage.getItem('laukur-google-welcome-seen')==='1'}catch(e){}
-function googleWelcomeRemember(){googleWelcomeSeen=true;try{sessionStorage.setItem('laukur-google-welcome-seen','1')}catch(e){}}
+function googleWelcomeRemember(){googleWelcomeSeen=true}
 function googleWelcomeDismiss(){googleWelcomeRemember();const dialog=$('googleWelcome');if(dialog?.open)dialog.close()}
 function googleWelcomeMaybe(){
- if(googleWelcomeSeen||!cloudReady||!cloudClient||cloudUser||cloudRecovery||cloudBusy||cloudProviders?.google!==true||page===4||document.querySelector('dialog[open]'))return;
+ if(googleWelcomeSeen||!cloudReady||!cloudClient||cloudUser||cloudRecovery||cloudBusy||cloudProviders?.google!==true||cloudMode==='reset'||document.querySelector('dialog[open]'))return;
  const dialog=$('googleWelcome');if(!dialog?.showModal)return;
  googleWelcomeRemember();dialog.showModal();
 }

@@ -1313,8 +1313,8 @@ async function stripeCheckSandboxAccess(){
 }
 let cloudAdminAllowed=false,cloudAdminAccessLoading=false,cloudAdminVersion=0,cloudAdminRequest=0,cloudAdminSection='overview',cloudAdminSearch='',cloudAdminFilter='all',cloudAdminOffset=0,cloudAdminData=null,cloudAdminLoading=false,cloudAdminError='';
 let cloudAdminProblemPerson=null,cloudAdminProblemReturn=null,cloudAdminProblemOpen=new Set(),cloudAdminRefundActions=new Map();
-const cloudAdminTabs={overview:'Pārskats',users:'Lietotāji',products:'Produkti',reservations:'Rezervācijas',problems:'Problēmas'};
-const cloudAdminFilters={users:[['all','Visi lietotāji'],['seller','Ar produktiem'],['buyer','Bez produktiem'],['admin','Administratori']],products:[['all','Visi produkti'],['published','Publicēti'],['inactive','Deaktivizēti'],['expired','Beidzies termiņš'],['sold_out','Izpārdoti']],reservations:[['all','Visi statusi'],['pending','Gaida apstiprinājumu'],['confirmed','Apstiprinātas'],['received','Saņemtas'],['cancelled','Atceltas'],['rejected','Noraidītas']],problems:[['active','Visi aktīvie'],['archive','Visa vēsture'],['all','Visi statusi'],['open','Jauni'],['reviewing','Izskatīšanā'],['resolved','Atrisināti'],['closed','Slēgti']]};
+const cloudAdminTabs={overview:'Pārskats',users:'Lietotāji',products:'Produkti',reservations:'Rezervācijas',problems:'Problēmas',corrections:'Korekcijas'};
+const cloudAdminFilters={corrections:[['rejected','Noraidītās'],['all','Visas korekcijas'],['approved','Apstiprinātās'],['pending','Gaida lēmumu'],['withdrawn','Atsauktās'],['superseded','Vairs nav aktuālas']],users:[['all','Visi lietotāji'],['seller','Ar produktiem'],['buyer','Bez produktiem'],['admin','Administratori']],products:[['all','Visi produkti'],['published','Publicēti'],['inactive','Deaktivizēti'],['expired','Beidzies termiņš'],['sold_out','Izpārdoti']],reservations:[['all','Visi statusi'],['pending','Gaida apstiprinājumu'],['confirmed','Apstiprinātas'],['received','Saņemtas'],['cancelled','Atceltas'],['rejected','Noraidītas']],problems:[['active','Visi aktīvie'],['archive','Visa vēsture'],['all','Visi statusi'],['open','Jauni'],['reviewing','Izskatīšanā'],['resolved','Atrisināti'],['closed','Slēgti']]};
 function resetCloudAdmin(){cloudAdminRefundActions.clear();cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminVersion++;cloudAdminRequest++;cloudAdminAllowed=false;cloudAdminAccessLoading=false;cloudAdminSection='overview';cloudAdminSearch='';cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminData=null;cloudAdminLoading=false;cloudAdminError=''}
 function cloudAdminEntryHTML(){return cloudUser&&cloudAdminAllowed?'<button type="button" onclick="cloudAdminOpen()"><span>⚙ Laukur administrēšana</span><span aria-hidden="true">›</span></button>':''}
 async function cloudCheckAdminAccess(){
@@ -1325,7 +1325,7 @@ async function cloudCheckAdminAccess(){
  finally{if(cloudUser?.id===uid&&v===cloudAdminVersion){cloudAdminAccessLoading=false;const el=$('cloudAdminEntry');if(el)el.innerHTML=cloudAdminEntryHTML();if(page===5&&!cloudAdminAllowed){cloudAdminData=null;cloudAdminRequest++;render()}}}
 }
 function cloudAdminOpen(){if(!cloudUser||!cloudAdminAllowed)return;cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminSection='overview';cloudAdminSearch='';cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminData=null;go(5);cloudAdminLoad();window.scrollTo(0,0)}
-function cloudAdminSwitch(section){if(!Object.hasOwn(cloudAdminTabs,section)||!cloudAdminAllowed)return;cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminSection=section;cloudAdminSearch='';cloudAdminFilter=section==='problems'?'active':'all';cloudAdminOffset=0;cloudAdminLoad()}
+function cloudAdminSwitch(section){if(!Object.hasOwn(cloudAdminTabs,section)||!cloudAdminAllowed)return;cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminSection=section;cloudAdminSearch='';cloudAdminFilter=section==='problems'?'active':section==='corrections'?'rejected':'all';cloudAdminOffset=0;cloudAdminLoad()}
 function cloudAdminComplaintFilter(id,role,name){
  if(!cloudUser||!cloudAdminAllowed||!(/^[0-9a-f-]{36}$/i.test(id))||!['buyer','seller'].includes(role))return;
  if(!cloudAdminProblemReturn)cloudAdminProblemReturn={section:cloudAdminSection,search:cloudAdminSearch,filter:cloudAdminFilter,offset:cloudAdminOffset,person:cloudAdminProblemPerson};
@@ -1450,10 +1450,26 @@ async function cloudAdminReviewProblem(e){
  }catch(err){if(cloudUser?.id===uid&&v===cloudAdminVersion)feedback.textContent='Neizdevās saglabāt. Mēģini vēlreiz.'}
  finally{button.disabled=false}
 }
+function cloudAdminCorrectionStats(stats,id){
+ if(!stats||!Number(stats.requests_30))return '';
+ const n=Number(stats.rejected_orders_30)||0,total=Number(stats.orders_30)||0,req=Number(stats.requests_30)||0,rej=Number(stats.rejected_requests_30)||0;
+ return '<div class="admin-status-line"><span>Mēnesī: '+esc(n)+' no '+esc(total)+' darījumiem ar noraidījumu</span><strong>'+esc(rej)+'/'+esc(req)+' pieprasījumi</strong></div>'+(id?'<button type="button" class="admin-secondary" data-buyer="'+esc(id)+'" onclick="cloudAdminFilterCorrectionBuyer(this.dataset.buyer)">Skatīt pircēja korekcijas ›</button>':'');
+}
+function cloudAdminFilterCorrectionBuyer(id){
+ if(!cloudAdminAllowed||!(/^[0-9a-f-]{36}$/i.test(id)))return;
+ cloudAdminSection='corrections';cloudAdminSearch=id;cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminLoad();window.scrollTo(0,0);
+}
+function cloudAdminCorrectionRow(r){
+ const states={rejected:['Noraidīta','bad'],approved:['Apstiprināta','good'],pending:['Gaida lēmumu','warn'],withdrawn:['Atsaukta',''],superseded:['Vairs nav aktuāla','']};
+ const [label,cls]=states[r.status]||[r.status,''];
+ return '<article class="admin-row"><div class="admin-row-top"><strong>'+esc(r.product_name||'Darījums')+'</strong>'+cloudAdminPill(label,cls)+'</div><p>Pircējs: <b>'+esc(r.buyer_name||'—')+'</b> · Pārdevējs: '+esc(r.seller_name||'—')+'</p><p><b>'+esc(cloudAdminMoney(r.original_amount_cents))+' → '+esc(cloudAdminMoney(r.amount_cents))+'</b> · Samazinājums '+esc(cloudAdminMoney(Number(r.original_amount_cents)-Number(r.amount_cents)))+'</p><small>Iemesls: '+esc(correctionReasonText(r.reason,r.note)||'Nav norādīts')+'</small><small>Ierosināts: '+esc(cloudAdminDate(r.created_at))+(r.decided_at?' · Lēmums: '+esc(cloudAdminDate(r.decided_at)):'')+'</small><small>Darījums: '+esc(cloudAdminStatusText(r.reservation_status))+' · '+esc(r.reservation_id)+' · Priekšlikums '+esc(r.revision)+'</small>'+cloudAdminCorrectionStats(r.buyer_correction_stats,r.buyer_id)+'</article>';
+}
+function cloudAdminStatusText(status){return ({pending:'Gaida apstiprinājumu',confirmed:'Apstiprināts',received:'Saņemts',cancelled:'Atcelts',rejected:'Noraidīts'})[status]||status||'—'}
 function cloudAdminRow(r){
  if(cloudAdminSection==='problems')return cloudAdminProblemRow(r);
+ if(cloudAdminSection==='corrections')return cloudAdminCorrectionRow(r);
  let title='',pill='',body='';
- if(cloudAdminSection==='users'){title=r.name;pill=r.admin?cloudAdminPill('Administrators','good'):cloudAdminPill(r.seller?'Pārdevējs':'Pircējs');body='<p>'+esc(r.email||'E-pasts nav norādīts')+'</p>'+(r.farm?'<p>'+esc(r.farm)+'</p>':'')+'<small>Reģistrēts: '+esc(cloudAdminDate(r.created_at))+' · '+(r.verified?'E-pasts apstiprināts':'E-pasts nav apstiprināts')+'</small>'+cloudAdminParticipant('Pircējs','',r.buyer_stats,r.name)+cloudAdminParticipant('Pārdevējs','',r.seller_stats,r.name)}
+ if(cloudAdminSection==='users'){title=r.name;pill=r.admin?cloudAdminPill('Administrators','good'):cloudAdminPill(r.seller?'Pārdevējs':'Pircējs');body='<p>'+esc(r.email||'E-pasts nav norādīts')+'</p>'+(r.farm?'<p>'+esc(r.farm)+'</p>':'')+'<small>Reģistrēts: '+esc(cloudAdminDate(r.created_at))+' · '+(r.verified?'E-pasts apstiprināts':'E-pasts nav apstiprināts')+'</small>'+cloudAdminParticipant('Pircējs','',r.buyer_stats,r.name)+cloudAdminParticipant('Pārdevējs','',r.seller_stats,r.name)+cloudAdminCorrectionStats(r.buyer_correction_stats,r.id)}
  else if(cloudAdminSection==='products'){title=(r.icon||'🌱')+' '+r.name;pill=cloudAdminStatus(r.status);body='<p>'+esc(r.seller_name)+' · '+esc(r.area||'')+'</p><p>'+esc(r.quantity)+' '+esc(r.unit)+' · '+esc(cloudAdminMoney(r.price_cents))+' / '+esc(r.unit)+'</p><small>Publicēts: '+esc(cloudAdminDate(r.created_at))+(r.available_until?' · Derīgs līdz '+esc(cloudAdminDate(r.available_until)):'')+'</small>'}
  else{title=(r.icon||'🧺')+' '+r.product_name;pill=cloudAdminStatus(r.status);body=cloudAdminParticipant('Pircējs',r.buyer_name||'—',r.buyer_stats)+cloudAdminParticipant('Pārdevējs',r.seller_name||'—',r.seller_stats)+'<p>'+esc(r.quantity)+' '+esc(r.unit)+' · '+esc(cloudAdminMoney(Number(r.quantity)*Number(r.price_cents)))+'</p><small>'+esc(cloudAdminDate(r.created_at))+' · ID: '+esc(r.id)+'</small>'}
  return '<article class="admin-row"><div class="admin-row-top"><strong>'+esc(title)+'</strong>'+pill+'</div>'+body+'</article>'
@@ -1467,6 +1483,7 @@ function cloudAdminPage(){
  if(cloudAdminError)return html+'<article class="admin-empty admin-error" role="alert">'+esc(cloudAdminError)+'</article>';
  if(!cloudAdminData)return html+'<article class="admin-empty">Dati vēl nav ielādēti.</article>';
  if(cloudAdminSection==='overview')return html+cloudAdminOverview(cloudAdminData);
+ if(cloudAdminSection==='corrections')html+='<p class="admin-note">Mēnesī: pēdējās 30 dienās ierosinātās korekcijas. Atkārtoti piedāvājumi skaitīti atsevišķi; darījumi — tikai vienreiz. Noraidījums pats par sevi nepierāda ļaunprātību.</p>';
  const rows=cloudAdminData.rows||[],total=Number(cloudAdminData.total)||0;
  html+='<div class="admin-list-head"><strong>'+esc(cloudAdminSection==='problems'?(cloudAdminProblemGroup()==='active'?'Aktīvie pieteikumi':cloudAdminProblemGroup()==='archive'?'Pieteikumu vēsture':'Atlasītie lietotāja pieteikumi'):cloudAdminTabs[cloudAdminSection])+'</strong><small>Kopā: '+esc(total)+'</small></div>'+ (rows.length?(cloudAdminSection==='problems'&&cloudAdminProblemGroup()==='all'&&cloudAdminProblemPerson?[['Aktīvie',rows.filter(r=>['open','reviewing'].includes(r.status))],['Vēsture',rows.filter(r=>['resolved','closed'].includes(r.status))]].filter(([,items])=>items.length).map(([label,items])=>'<div class="admin-list-head"><strong>'+label+'</strong></div>'+items.map(cloudAdminRow).join('')).join(''):rows.map(cloudAdminRow).join('')):'<article class="admin-empty">Nav atrastu ierakstu.</article>');
  if(total>30||cloudAdminOffset>0)html+='<div class="admin-pagination"><button type="button" class="admin-secondary" onclick="cloudAdminPaginate(-1)" '+(cloudAdminOffset===0?'disabled':'')+'>‹ Iepriekš</button><small>'+esc(total?Math.min(cloudAdminOffset+1,total):0)+'–'+esc(Math.min(cloudAdminOffset+rows.length,total))+' / '+esc(total)+'</small><button type="button" class="admin-secondary" onclick="cloudAdminPaginate(1)" '+(cloudAdminOffset+30>=total?'disabled':'')+'>Tālāk ›</button></div>';

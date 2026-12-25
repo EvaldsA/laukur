@@ -1360,7 +1360,7 @@ function cloudAdminOverview(d){
 function cloudAdminParticipant(label,name,stats,filterName=name){
  const title=label+(name?': '+name:'');
  if(!stats)return '<p>'+esc(title)+'</p>';
- const rating=stats.rating==null||!Number(stats.review_count)?'Nav vērtējumu':'★ '+Number(stats.rating).toLocaleString('lv-LV',{minimumFractionDigits:1,maximumFractionDigits:1})+' / 5 ('+Number(stats.review_count)+')';
+ const rating=stats.rating==null||!Number(stats.review_count)?'Nav vērtējumu':'★ '+Number(stats.rating).toLocaleString('lv-LV',{minimumFractionDigits:1,maximumFractionDigits:1})+' ('+Number(stats.review_count)+')';
  const n=Number(stats.complaint_count??0),rate=stats.complaint_rate==null?'—':Number(stats.complaint_rate).toLocaleString('lv-LV',{maximumFractionDigits:1})+'%';
  const rateDetails=Number(stats.completed)>0?esc(stats.complaint_completed??0)+' no '+esc(stats.completed)+' pabeigtiem ('+esc(rate)+')':'Nav pabeigtu darījumu';
  const complaintTitle=(label==='Pircējs'?'Iesniegti pieteikumi':'Saņemti pieteikumi')+': '+n,role=label==='Pircējs'?'buyer':'seller';

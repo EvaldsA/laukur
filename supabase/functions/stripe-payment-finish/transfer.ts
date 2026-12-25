@@ -22,13 +22,13 @@ export async function finishSandboxTransfer(stripe:Stripe,db:SupabaseClient,paym
  if(account.dashboard!=="express"||account.defaults?.responsibilities?.fees_collector!=="application"||account.defaults?.responsibilities?.losses_collector!=="application"||account.configuration?.recipient?.capabilities?.stripe_balance?.stripe_transfers?.status!=="active")throw Error("seller_not_ready");
  const pi=await stripe.paymentIntents.retrieve(existing.stripe_payment_intent_id,{expand:["latest_charge"]});
  const charge=typeof pi.latest_charge==="object"?pi.latest_charge:null;
- if(pi.livemode||pi.status!=="succeeded"||pi.capture_method!=="manual"||pi.currency!=="eur"||pi.amount!==existing.amount_cents||pi.amount_received!==existing.amount_cents||pi.metadata.laukur_payment_id!==existing.id||pi.metadata.laukur_reservation_id!==order.id||pi.transfer_group!=="laukur-test-"+order.id||!charge||charge.livemode||!charge.captured||!charge.paid||charge.disputed||charge.refunded||charge.amount_refunded!==0)throw Error("capture_mismatch_or_reversal");
+ if(pi.livemode||pi.status!=="succeeded"||pi.capture_method!=="manual"||pi.currency!=="eur"||pi.amount!==existing.amount_cents||pi.amount_received!==(existing.capture_amount_cents??existing.amount_cents)||pi.metadata.laukur_payment_id!==existing.id||pi.metadata.laukur_reservation_id!==order.id||pi.transfer_group!=="laukur-test-"+order.id||!charge||charge.livemode||!charge.captured||charge.amount_captured!==(existing.capture_amount_cents??existing.amount_cents)||!charge.paid||charge.disputed||charge.refunded||charge.amount_refunded!==0)throw Error("capture_mismatch_or_reversal");
  const claim=await db.rpc("laukur_stripe_sandbox_begin_transfer",{p_payment_id:existing.id});
  if(claim.error)throw claim.error;
  const payment=Array.isArray(claim.data)?claim.data[0]:claim.data;
  if(!payment)throw Error("missing_transfer_claim");
  if(payment.stripe_transfer_id)return true;
- if(payment.transfer_amount_cents!==existing.amount_cents||payment.transfer_destination_account_id!==seller.stripe_account_id)throw Error("transfer_snapshot_mismatch");
+ if(payment.transfer_amount_cents!==(existing.capture_amount_cents??existing.amount_cents)||payment.transfer_destination_account_id!==seller.stripe_account_id)throw Error("transfer_snapshot_mismatch");
  try{
   const tr=await stripe.transfers.create({amount:payment.transfer_amount_cents,currency:"eur",destination:payment.transfer_destination_account_id,source_transaction:charge.id,transfer_group:pi.transfer_group!,metadata:{laukur_sandbox:"true",laukur_payment_id:payment.id,laukur_reservation_id:order.id}},{idempotencyKey:"laukur-test-transfer-"+payment.id});
   if(tr.livemode||tr.amount!==payment.transfer_amount_cents||tr.currency!=="eur"||tr.destination!==payment.transfer_destination_account_id||tr.transfer_group!==pi.transfer_group||tr.source_transaction!==charge.id)throw Error("transfer_response_mismatch");

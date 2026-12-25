@@ -2179,7 +2179,7 @@ async function cloudSubmitProblem(e){
 }
 function cloudCancellationDetails(o){
  if(o.status!=='cancelled')return '';
- const who=o.cancelled_by==='seller'?'Atcēla pārdevējs':o.cancelled_by==='buyer'?'Atcēla pircējs':'Rezervācija atcelta';
+ const who=o.cancelled_by==='seller'?'Atcēla pārdevējs':o.cancelled_by==='buyer'?'Atcēla pircējs':o.cancelled_by==='system'?'Atcelta automātiski':'Rezervācija atcelta';
  return '<small class="cloud-cancel-detail">'+esc(who)+'</small>'+(o.cancellation_reason?'<small class="cloud-cancel-detail">Iemesls: '+esc(o.cancellation_reason)+'</small>':'');
 }
 function cloudCanCancel(o){
@@ -2212,8 +2212,9 @@ async function cloudChangeStatus(id,status,reason=null,expectedStatus=null){
  }catch(e){if(cloudUser?.id===user&&cloudAuthGeneration===epoch){alert(e?.message?.includes('pickup exceeds payment authorization')?'Saņemšanas laiks pārsniedz maksājuma autorizācijas termiņu.':e?.message?.includes('product unavailable')?'Nepietiek pieejamā daudzuma vai produkts vairs nav aktīvs.':'Statusu neizdevās mainīt. Atjauno rezervācijas.');cloudLoadReservations()}}
  finally{if(cloudUser?.id===user&&cloudAuthGeneration===epoch){cloudOrderAction=false;if(page===0||page===1)cloudRefreshSelection()}}
 }
-function cloudNoticeRows(){return cloudOrders.filter(o=>o.seller_id===cloudUser?.id&&(['pending','received'].includes(o.status)||o.status==='cancelled'&&o.cancelled_by!=='seller')||o.buyer_id===cloudUser?.id&&(['confirmed','rejected'].includes(o.status)||o.status==='cancelled'&&o.cancelled_by==='seller'))}
+function cloudNoticeRows(){return cloudOrders.filter(o=>o.seller_id===cloudUser?.id&&(['pending','received'].includes(o.status)||o.status==='cancelled'&&o.cancelled_by!=='seller')||o.buyer_id===cloudUser?.id&&(['confirmed','rejected'].includes(o.status)||o.status==='cancelled'&&['seller','system'].includes(o.cancelled_by)))}
 function cloudNoticeText(o){
+ if(o.status==='cancelled'&&o.cancelled_by==='system')return 'Rezervācija atcelta automātiski';
  if(o.status==='cancelled')return (o.cancelled_by==='seller'?'Pārdevējs '+o.seller_name:'Pircējs '+o.buyer_name)+' atcēla rezervāciju';
  return o.seller_id===cloudUser.id?(o.status==='pending'?'Jauns pieprasījums no '+o.buyer_name:cloudStatusLabels[o.status]+' · '+o.buyer_name):cloudStatusLabels[o.status]+' · '+o.seller_name;
 }

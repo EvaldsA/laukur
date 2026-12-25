@@ -7,11 +7,11 @@ export async function assertRefundSandbox(stripe:Stripe){if((await stripe.accoun
 export async function reconcileSandboxRefund(stripe:Stripe,db:SupabaseClient,refundId:string,create=false){
  const r=must(await db.from("stripe_sandbox_refunds").select("*").eq("id",refundId).single());
  const p=must(await db.from("reservation_payment_tests").select("*").eq("id",r.payment_id).eq("test_mode",true).single());
- if(!p||!["captured","refunded"].includes(p.status)||p.currency!=="eur"||p.amount_cents!==r.amount_cents||p.transfer_amount_cents!==r.reversal_amount_cents||!p.stripe_payment_intent_id||!p.stripe_transfer_id||p.transfer_status!=="transferred")throw Error("payment_mapping");
+ if(!p||!["captured","refunded"].includes(p.status)||p.currency!=="eur"||(p.capture_amount_cents??p.amount_cents)!==r.amount_cents||p.transfer_amount_cents!==r.reversal_amount_cents||!p.stripe_payment_intent_id||!p.stripe_transfer_id||p.transfer_status!=="transferred")throw Error("payment_mapping");
  await assertRefundSandbox(stripe);
  const pi=await stripe.paymentIntents.retrieve(p.stripe_payment_intent_id,{expand:["latest_charge"]});
  const charge=typeof pi.latest_charge==="object"?pi.latest_charge:null;
- if(pi.livemode||pi.status!=="succeeded"||pi.capture_method!=="manual"||pi.amount!==r.amount_cents||pi.amount_received!==r.amount_cents||pi.currency!=="eur"||pi.metadata.laukur_sandbox!=="true"||pi.metadata.laukur_payment_id!==p.id||pi.metadata.laukur_reservation_id!==p.reservation_id||pi.transfer_group!=="laukur-test-"+p.reservation_id||!charge||charge.livemode||!charge.captured||!charge.paid||charge.disputed)throw Error("charge_mapping_or_dispute");
+ if(pi.livemode||pi.status!=="succeeded"||pi.capture_method!=="manual"||pi.amount!==p.amount_cents||pi.amount_received!==r.amount_cents||pi.currency!=="eur"||pi.metadata.laukur_sandbox!=="true"||pi.metadata.laukur_payment_id!==p.id||pi.metadata.laukur_reservation_id!==p.reservation_id||pi.transfer_group!=="laukur-test-"+p.reservation_id||!charge||charge.livemode||!charge.captured||charge.amount_captured!==r.amount_cents||!charge.paid||charge.disputed)throw Error("charge_mapping_or_dispute");
  const tr=await stripe.transfers.retrieve(p.stripe_transfer_id);
  if(tr.livemode||tr.amount!==r.reversal_amount_cents||tr.currency!=="eur"||idOf(tr.destination)!==p.transfer_destination_account_id||idOf(tr.source_transaction)!==charge.id||tr.transfer_group!==pi.transfer_group||tr.metadata?.laukur_payment_id!==p.id)throw Error("transfer_mapping");
  const list=await stripe.refunds.list({payment_intent:pi.id,limit:100});

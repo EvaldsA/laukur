@@ -167,7 +167,19 @@ body.nearby-map-mode>nav{position:relative;flex:0 0 auto;z-index:5}
 .sell-status-dot{width:9px;height:9px;border-radius:50%;flex:none;background:#a5ada3}.sell-status-dot.active{background:#318649}.sell-status-dot.inactive{background:#a5ada3}.sell-status-dot.unknown{background:#bca16b}
 @media(min-width:520px){.sell-menu .sell-menu-tile{min-height:100px;padding:27px 10px 9px}.sell-menu .sell-menu-tile[aria-expanded=true]{padding:26px 9px 8px}.sell-menu .sell-menu-tile strong{font-size:16px}.sell-menu .sell-menu-tile small{font-size:12px}}
 .profile-legal-links{margin:16px 0 8px;padding:0 12px}.profile-legal-links a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid #dfe6dc;color:#245c3b;text-decoration:none;font-size:14px}.profile-legal-links span{color:#65786a;white-space:nowrap;font-size:12px}.cloud-legal-note{text-align:center;font-size:13px;margin:12px 0 0}.cloud-legal-note a{color:#245c3b;text-underline-offset:2px}.profile-legal-links a:focus-visible,.cloud-legal-note a:focus-visible{outline:2px solid #92701c;outline-offset:3px}
-</style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div><div>Atrodi lauku labumus pa ceļam!</div><div class="demo-header">Testa versija · rezervācijas bez priekšapmaksas</div></header><main id="main"></main><nav id="nav"></nav><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><dialog id="cloudProblemDialog" class="review-dialog cloud-cancel-dialog" aria-label="Ziņot par problēmu"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
+
+#googleWelcome{width:min(390px,calc(100% - 32px));max-width:390px;padding:24px 20px 20px;border:1px solid #dfe6dc;border-radius:20px;background:#fff;color:#23432e;box-shadow:0 12px 50px #173a2550;overflow:visible}
+#googleWelcome::backdrop{background:#18332659}
+#googleWelcome[open]{display:block}
+#googleWelcome h2{font-size:23px;margin:6px 28px 8px 0;line-height:1.2}
+#googleWelcome p{color:#53695a;font-size:15px;line-height:1.45;margin:0 0 16px}
+#googleWelcome .welcome-close{position:absolute;top:8px;right:8px;width:42px;height:42px;border:0;background:transparent;color:#53695a;font-size:27px;font-weight:400;padding:0;line-height:1;display:grid;place-items:center}
+#googleWelcome .welcome-go{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#23432e;border:1px solid #bccfc0;padding:13px;font-weight:650;border-radius:12px}
+#googleWelcome .welcome-skip{width:100%;color:#526a59;background:transparent;border:0;font-size:14px;padding:12px 0 0;margin-top:3px}
+#googleWelcome .welcome-error{color:#9e3029;margin:10px 0 0;font-size:13px}
+#googleWelcome .welcome-error:empty{display:none}
+#googleWelcome button:focus-visible{outline:2px solid #245c3b;outline-offset:3px}
+</style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div><div>Atrodi lauku labumus pa ceļam!</div><div class="demo-header">Testa versija · rezervācijas bez priekšapmaksas</div></header><main id="main"></main><nav id="nav"></nav><dialog id="googleWelcome" aria-labelledby="googleWelcomeTitle" aria-describedby="googleWelcomeDescription"><button type="button" class="welcome-close" aria-label="Aizvērt" onclick="googleWelcomeDismiss()">×</button><h2 id="googleWelcomeTitle">Laipni lūgti Laukur!</h2><p id="googleWelcomeDescription">Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.</p><button id="googleWelcomeButton" type="button" class="welcome-go" onclick="googleWelcomeSignIn()"><span class="social-google" aria-hidden="true">G</span><span id="googleWelcomeButtonLabel">Turpināt ar Google</span></button><p class="welcome-error" id="googleWelcomeError" role="status"></p><button type="button" class="welcome-skip" onclick="googleWelcomeDismiss()">Turpināt bez konta</button></dialog><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><dialog id="cloudProblemDialog" class="review-dialog cloud-cancel-dialog" aria-label="Ziņot par problēmu"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initial=[{name:'Zemenes',icon:'🍓',place:'Koknese',price:5,qty:8,unit:'kg',seller:'Ilze',km:3},{name:'Olas',icon:'🥚',place:'Aizkraukle',price:3,qty:6,unit:'10 gab.',seller:'Jānis',km:2},{name:'Medus',icon:'🍯',place:'Lielvārde',price:8,qty:4,unit:'kg',seller:'Anna',km:4}];
 let db;try{db=JSON.parse(localStorage.getItem('laukur-v1'))}catch(e){}db=db||{products:initial,orders:[],profile:'',cart:[]};db.profileDetails=db.profileDetails||{area:'',photo:''};db.sellerDetails=db.sellerDetails||{farm:'',pickup:'',hours:'',description:''};db.sellerAvailability=db.sellerAvailability||{mode:'active',until:0,hours:2,days:[1,2,3,4,5],start:'14:00',end:'18:00'};let sellerOpen=Object.values(db.sellerDetails).some(Boolean),photoRequest=0,profileMessage='';let page=0,marketMode=0,demoReservationMessage='',detail=-1,amount=1,query='',from='',to='',radius=5,found=false,locationPending=false,locationMessage='',locationRequest=0,sellPanel='',demoSellerHistoryOpen=false,sellDraft=null,repeatDateRequired=false,publishNotice='',reservationHistoryOpen=false,nearbyPanel='',nearbyProduct='',nearbyScope='all',nearbyCity='',nearbyCityQuery='',nearbyCityOpen=false,nearbyCityActive=-1,nearbyCityRadius=5,nearbyRadius=25;const nearbyDemoQty=new Map(),nearbyDemoFeedback=new Map();const openReservationGroups=new Set();
@@ -1285,6 +1297,23 @@ function cloudSafeAvatar(value){
     if(host==='googleusercontent.com'||host.endsWith('.googleusercontent.com')||host==='graph.facebook.com'||host==='fbcdn.net'||host.endsWith('.fbcdn.net'))return u.href;
   }catch(e){}return '';
 }
+let googleWelcomeSeen=false;
+try{googleWelcomeSeen=sessionStorage.getItem('laukur-google-welcome-seen')==='1'}catch(e){}
+function googleWelcomeRemember(){googleWelcomeSeen=true;try{sessionStorage.setItem('laukur-google-welcome-seen','1')}catch(e){}}
+function googleWelcomeDismiss(){googleWelcomeRemember();const dialog=$('googleWelcome');if(dialog?.open)dialog.close()}
+function googleWelcomeMaybe(){
+ if(googleWelcomeSeen||!cloudReady||!cloudClient||cloudUser||cloudRecovery||cloudBusy||cloudProviders?.google!==true||page===4||document.querySelector('dialog[open]'))return;
+ const dialog=$('googleWelcome');if(!dialog?.showModal)return;
+ googleWelcomeRemember();dialog.showModal();
+}
+async function googleWelcomeSignIn(){
+ const btn=$('googleWelcomeButton'),label=$('googleWelcomeButtonLabel'),err=$('googleWelcomeError');
+ if(!btn||btn.disabled||!cloudReady||cloudUser||cloudBusy||!cloudProviders?.google)return;
+ btn.disabled=true;label.textContent='Atveram Google…';err.textContent='';
+ await cloudSocialSignIn('google');
+ if(!cloudBusy){btn.disabled=false;label.textContent='Turpināt ar Google';if(!cloudUser)err.textContent='Neizdevās pierakstīties. Mēģini vēlreiz.';}
+}
+$('googleWelcome').addEventListener('cancel',()=>googleWelcomeRemember());
 function cloudSocialView(){
   const icon={google:'<span class="social-google" aria-hidden="true">G</span>',facebook:'<span class="social-facebook" aria-hidden="true">f</span>'};
   return '<div class="social-buttons">'+Object.keys(cloudProviderNames).map(provider=>'<button type="button" class="social-button" '+(!cloudProviders?.[provider]||cloudBusy?'disabled':'')+' onclick="cloudSocialSignIn(\''+provider+'\')">'+icon[provider]+'<span>Turpināt ar '+cloudProviderNames[provider]+'</span></button>').join('')+'</div>'+(!cloudProviders?.google||!cloudProviders?.facebook?'<small class="social-note">'+(cloudProviderError?'Sociālo kontu pieejamību neizdevās pārbaudīt. Pārlādē lapu.':cloudProviders?'Neaktīvās pierakstīšanās iespējas vēl tiek sagatavotas.':'Pārbaudām sociālo kontu pieejamību…')+'</small>':'')+'<div class="social-divider"><span>vai ar e-pastu</span></div>';
@@ -1292,7 +1321,7 @@ function cloudSocialView(){
 async function cloudCheckProviders(){
   try{const response=await fetch(cloudBase+'/auth/v1/settings',{headers:{apikey:cloudPublishable}});if(!response.ok)throw Error('settings');const settings=await response.json();cloudProviders={google:settings.external?.google===true,facebook:settings.external?.facebook===true};}
   catch(e){cloudProviderError=true;cloudProviders={google:false,facebook:false}}
-  const el=$('cloudSocial');if(el)el.innerHTML=cloudSocialView();
+  const el=$('cloudSocial');if(el)el.innerHTML=cloudSocialView();googleWelcomeMaybe();
 }
 async function cloudSocialSignIn(provider){
   if(!cloudClient||cloudBusy||!cloudProviders?.[provider]||!Object.hasOwn(cloudProviderNames,provider))return;
@@ -1518,9 +1547,10 @@ async function cloudLoadProfile(){
 }
 function cloudSetSession(session,event){
   const next=session?.user||null,changed=next?.id!==cloudUser?.id;const wasReady=cloudReady;cloudReady=true;cloudUser=next;
+  if(next||event==='PASSWORD_RECOVERY')googleWelcomeDismiss();
   if(event==='PASSWORD_RECOVERY'){cloudRecovery=true;cloudMessage='Izveido jaunu paroli.';go(4);return;}
   if(changed){resetStripeSandbox();resetCloudAdmin();if(page===5)page=4;resetCloudWatches();resetCloudReviews();resetCloudChat();resetCloudMarket();resetCloudProducts();cloudEpoch++;cloudProfile=null;cloudLoading=false;cloudRecovery=false;if(next){cloudCheckAdminAccess();stripeCheckSandboxAccess();cloudLoadProducts();cloudLoadMarket();cloudLoadReservations();cloudLoadOwnSchedule();cloudChatLoad();cloudLoadReviews();cloudLoadWatches();if(page!==4)render();let oauthPending=false;try{oauthPending=sessionStorage.getItem('laukur-oauth-pending')==='1';sessionStorage.removeItem('laukur-oauth-pending')}catch(e){}if(oauthPending)go(4);cloudLoadProfile();return;}cloudMessage='';cloudMode='login';}
-  if(changed||!wasReady){cloudRefresh();if(page!==4)render();}
+  if(changed||!wasReady){cloudRefresh();if(page!==4)render();}googleWelcomeMaybe();
 }
 function cloudInit(){
   if(!cloudClient){cloudReady=true;cloudMessage='Neizdevās ielādēt konta sistēmu. Pārlādē lapu.';cloudRefresh();if(page!==4)render();return;}

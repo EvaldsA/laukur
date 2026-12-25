@@ -811,7 +811,7 @@ function nearbyOfferActions(p,selectedDetail=false){
  const i=p.i,selected=p.cloud?cloudTrip.has(p.cloudId):db.cart.some(o=>o.i===i);
  const basket=(!p.cloud||precisePickup(p))?'<button type="button" class="nearby-secondary" aria-pressed="'+selected+'" onclick="'+(p.cloud?'cloudToggleTrip':'nearbyDemoToggleBasket')+'('+i+')" '+(p.cloud&&cloudOrderAction?'disabled':'')+'>'+(selected?'✓ Grozā · noņemt':'＋ Pievienot grozam')+'</button>':'';
  const chat='<button type="button" class="nearby-secondary" onclick="'+(p.cloud?'cloudChatProduct':'contactProduct')+'('+i+')">💬 Rakstīt</button>';
- return (basket||selectedDetail?'<div class="nearby-offer-actions">'+basket+(selectedDetail?chat:'')+'</div>':'')+(selectedDetail?(p.cloud?cloudProductWatchButton(p.name):favoriteButton(i)):'');
+ return (basket||selectedDetail?'<div class="nearby-offer-actions">'+basket+(selectedDetail?chat:'')+'</div>':'');
 }
 function nearbyRelatedOffers(p){
  const point=productCoords(p);if(!point)return [];

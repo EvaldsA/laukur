@@ -1394,8 +1394,10 @@ function cloudAdminRefundHTML(r){
  const active=['open','reviewing'].includes(r.status);
  if(!st&&f.eligible&&!active)h+='<small>Atmaksu var apstiprināt pēc pieteikuma atkārtotas atvēršanas.</small>';
  if(!st&&!f.eligible)h+='<small>Atmaksa nav pieejama: nav pabeigta testa maksājuma un pārskaitījuma.</small>';
- const action=(!st&&f.eligible&&active||st==='requested')?'approve':st&&!(st==='succeeded'&&rev==='reversed')&&!['failed','canceled'].includes(st)?'refresh':'';
- if(action)h+='<button type="button" class="wide" data-report="'+esc(r.id)+'" data-amount="'+esc(amount)+'" data-action="'+action+'" onclick="cloudAdminRefund(this)" '+busy+'>'+ (a?.busy?'Apstrādā…':action==='approve'?(st?'Atkārtot testa atmaksu':'Apstiprināt pilnu testa atmaksu'):'Atjaunot atmaksas statusu')+'</button>';
+ const action=(!st&&f.eligible&&active||st==='requested')?'approve':st&&!f.seller_reason?'notify':st&&!(st==='succeeded'&&rev==='reversed')&&!['failed','canceled'].includes(st)?'refresh':'';
+ if(f.seller_reason)h+='<p><b>Pamatojums pārdevējam:</b> '+esc(f.seller_reason)+'</p>';
+ else if(['approve','notify'].includes(action))h+='<label for="refund-reason-'+esc(r.id)+'"><b>Pamatojums pārdevējam (obligāts)</b></label><textarea id="refund-reason-'+esc(r.id)+'" rows="3" maxlength="1000" placeholder="Konkrēti izklāsti situāciju un atmaksas lēmuma iemeslu">'+esc(a?.reason||'')+'</textarea><small>Šo tekstu pārdevējs saņems paziņojumā pēc veiksmīgas atmaksas.</small>';
+ if(action)h+='<button type="button" class="wide" data-report="'+esc(r.id)+'" data-amount="'+esc(amount)+'" data-action="'+action+'" onclick="cloudAdminRefund(this)" '+busy+'>'+ (a?.busy?'Apstrādā…':action==='approve'?(st?'Atkārtot testa atmaksu':'Apstiprināt pilnu testa atmaksu') :action==='notify'?'Saglabāt pamatojumu un informēt pārdevēju':'Atjaunot atmaksas statusu')+'</button>';
  if(st==='failed'||st==='canceled')h+='<small>Jāpārbauda Stripe Sandbox. Automātisks atkārtots maksājums netiks veikts.</small>';
  return h+'</div>';
 }
@@ -1403,16 +1405,19 @@ async function cloudAdminRefund(button){
  if(!cloudUser||!cloudAdminAllowed||cloudAdminSection!=='problems')return;
  const id=button.dataset.report,action=button.dataset.action,amount=Number(button.dataset.amount),uid=cloudUser.id,v=cloudAdminVersion,still=()=>cloudUser?.id===uid&&v===cloudAdminVersion;
  const row=cloudAdminData?.rows?.find(r=>r.id===id);if(!row||row.refund?.amount_cents!==amount||cloudAdminRefundActions.get(id)?.busy)return;
+ const reasonField=$('refund-reason-'+id),reason=reasonField?String(reasonField.value).trim():null;
+ if(reasonField&&(reason.length<10||reason.length>1000)){reasonField.setCustomValidity('Ievadi konkrētu pamatojumu (10–1000 rakstzīmes).');reasonField.reportValidity();reasonField.setCustomValidity('');return}
+ if(action==='notify'&&!confirm('Saglabāt šo pamatojumu? Pēc veiksmīgas testa atmaksas tas tiks nosūtīts pārdevējam.'))return;
  if(action==='approve'&&!confirm('Apstiprināt pilnu Stripe TESTA atmaksu '+cloudAdminMoney(amount)+'? Šī darbība nav pieteikuma statusa maiņa.'))return;
- cloudAdminRefundActions.set(id,{busy:true,message:'Pārbauda Stripe Sandbox…'});cloudAdminProblemOpen.add(id);if(page===5)render();
+ cloudAdminRefundActions.set(id,{busy:true,message:action==='notify'?'Saglabā pamatojumu…':'Pārbauda Stripe Sandbox…',reason});cloudAdminProblemOpen.add(id);if(page===5)render();
  try{
-  const {data,error}=await cloudClient.functions.invoke('stripe-admin-refund',{body:{action,reportId:id,expectedAmountCents:amount,confirmed:action==='approve'}});
+  const {data,error}=await cloudClient.functions.invoke('stripe-admin-refund',{body:{action,reportId:id,expectedAmountCents:amount,confirmed:action==='approve',sellerReason:reason}});
   if(!still())return;
   if(error){let message='Atmaksa neizdevās.';try{const e=await error.context?.json();if(typeof e?.error==='string')message=e.error}catch(e){}throw Error(message)}
   if(data?.testMode!==true)throw Error('Nederīga testa atmaksas atbilde.');
-  const msg=data.status==='succeeded'?(data.reversalStatus==='reversed'?'Testa atmaksa un pārskaitījuma atgriešana pabeigta.':'Atmaksa veikta, pārskaitījuma atgriešana vēl jāpārbauda.'):'Atmaksas statuss atjaunots. Ja nepieciešams, pārbaudi vēlreiz.';
+  const msg=data.notified?'Pamatojums saglabāts. Paziņojums būs pieejams pārdevējam pēc veiksmīgas atmaksas.':data.status==='succeeded'?(data.reversalStatus==='reversed'?'Testa atmaksa un pārskaitījuma atgriešana pabeigta.':'Atmaksa veikta, pārskaitījuma atgriešana vēl jāpārbauda.'):'Atmaksas statuss atjaunots. Ja nepieciešams, pārbaudi vēlreiz.';
   cloudAdminRefundActions.set(id,{message:msg});
- }catch(e){if(still())cloudAdminRefundActions.set(id,{message:String(e?.message||'Atmaksa neizdevās.').slice(0,250)})}
+ }catch(e){if(still())cloudAdminRefundActions.set(id,{message:String(e?.message||'Atmaksa neizdevās.').slice(0,250),reason})}
  finally{if(still()){if(cloudAdminRefundActions.get(id)?.busy)cloudAdminRefundActions.delete(id);if(cloudAdminSection==='problems')await cloudAdminLoad()}}
 }
 function cloudAdminProblemRow(r){
@@ -1952,7 +1957,7 @@ function cloudOrderProgress(status){
 }
 function cloudOrderCard(o,seller){
  const id=esc(o.id),p=cloudBookedProduct(o),isPending=o.status==='pending',isConfirmed=o.status==='confirmed',payment=cloudPaymentTests.get(o.id),canApprove=!payment||payment.status==='authorized'&&Date.parse(payment.capture_before)>Date.now(),canClose=!payment||['cancelled','expired','refunded'].includes(payment.status),canReceive=!payment;
- let h='<div class="reservation-product"'+(!seller?' id="problem-order-'+id+'"':'')+'><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><p>'+esc(o.quantity)+' '+esc(o.unit)+' · €'+(Number(o.quantity)*o.price_cents/100).toFixed(2)+'</p><span class="reservation-status '+(isPending?'waiting':isConfirmed||o.status==='received'?'approved':'closed')+'">'+esc(cloudStatusLabels[o.status]||o.status)+'</span>'+cloudCancellationDetails(o)+cloudOrderProgress(o.status)+cloudPaymentTestHTML(o)+(!seller?stripePaymentCheckHTML(o):'')+(seller&&!isPending&&o.updated_at?'<small>Atjaunots: '+esc(new Date(o.updated_at).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'}))+'</small>':'')+(o.pickup_eta?'<small>Plānotā ierašanās: '+esc(new Date(o.pickup_eta).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'}))+'</small>':'')+'<div class="reservation-product-actions">';
+ let h='<div class="reservation-product"'+(seller?' id="seller-refund-order-'+id+'"':' id="problem-order-'+id+'"')+'><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><p>'+esc(o.quantity)+' '+esc(o.unit)+' · €'+(Number(o.quantity)*o.price_cents/100).toFixed(2)+'</p><span class="reservation-status '+(isPending?'waiting':isConfirmed||o.status==='received'?'approved':'closed')+'">'+esc(cloudStatusLabels[o.status]||o.status)+'</span>'+cloudCancellationDetails(o)+cloudOrderProgress(o.status)+cloudPaymentTestHTML(o)+(!seller?stripePaymentCheckHTML(o):'')+(seller&&!isPending&&o.updated_at?'<small>Atjaunots: '+esc(new Date(o.updated_at).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'}))+'</small>':'')+(o.pickup_eta?'<small>Plānotā ierašanās: '+esc(new Date(o.pickup_eta).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'}))+'</small>':'')+'<div class="reservation-product-actions">';
  if(isPending&&seller){if(canApprove)h+='<button onclick="cloudChangeStatus(\''+id+'\',\'confirmed\')">Apstiprināt</button>';if(canClose)h+='<button onclick="cloudChangeStatus(\''+id+'\',\'rejected\')">Noraidīt</button>';}
  if(canClose&&(isConfirmed||isPending&&!seller))h+='<button class="reservation-cancel" type="button" data-id="'+id+'" onclick="cloudOpenCancel(this.dataset.id)">Atcelt rezervāciju</button>';
  if(canReceive&&isConfirmed&&!seller)h+='<button onclick="cloudChangeStatus(\''+id+'\',\'received\')">Atzīmēt saņemtu</button>';
@@ -1963,7 +1968,7 @@ function cloudOrderCard(o,seller){
   if(!cloudProblemReady)h+='<button type="button" class="problem-report-button" onclick="cloudLoadProblemReports()">Ielādēt problēmu pieteikumus</button>';
   else if(!cloudProblemReports.has(o.id))h+='<button type="button" class="problem-report-button" data-id="'+id+'" onclick="cloudOpenProblem(this.dataset.id)">Ziņot par problēmu</button>';
  }
- return h+'</div>'+(!seller&&o.buyer_id===cloudUser?.id?cloudProblemSummary(o):'')+'</div>';
+ return h+'</div>'+(!seller&&o.buyer_id===cloudUser?.id?cloudProblemSummary(o):seller&&o.seller_id===cloudUser?.id?cloudSellerRefundDetail(o):'')+'</div>';
 }
 function cloudProblemSummary(o){
  const r=cloudProblemReports.get(o.id);if(!r)return '';
@@ -2064,8 +2069,7 @@ async function cloudSyncProblemNoticeReads(){
  try{
   while(still()&&cloudProblemNoticePending.size){
    const ids=[...cloudProblemNoticePending].slice(0,100),now=new Date().toISOString();
-   const {error}=await cloudClient.from('problem_report_notices').update({read_at:now}).in('id',ids).is('read_at',null);
-   if(!still())return;if(error)throw error;
+   for(const table of ['problem_report_notices','seller_refund_notices']){const {error}=await cloudClient.from(table).update({read_at:now}).in('id',ids).is('read_at',null);if(!still())return;if(error)throw error;}
    const set=new Set(ids);cloudProblemNotices=cloudProblemNotices.map(n=>set.has(n.id)?{...n,read_at:n.read_at||now}:n);
    for(const id of ids)cloudProblemNoticePending.delete(id);cloudProblemNoticeStore();
   }
@@ -2081,19 +2085,33 @@ async function cloudLoadProblemNotices(){
    const {data,error}=await cloudClient.from('problem_report_notices').select('id,report_id,reservation_id,status,status_changed,response_changed,created_at,read_at').order('created_at',{ascending:false}).order('id').range(off,off+199);
    if(!still())return;if(error)throw error;rows.push(...(data||[]));if(!data||data.length<200)break;
   }
+  for(let off=0;;off+=200){const {data,error}=await cloudClient.from('seller_refund_notices').select('id,refund_id,reservation_id,kind,product_name,amount_cents,reversal_amount_cents,seller_reason,reversal_status,created_at,read_at').order('created_at',{ascending:false}).order('id').range(off,off+199);if(!still())return;if(error)throw error;rows.push(...(data||[]).map(n=>({...n,notice_source:'seller_refund'})));if(!data||data.length<200)break}
+  rows.sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)||a.id.localeCompare(b.id));
   for(const n of rows)if(n.read_at){cloudProblemNoticeSeen.add(n.id);cloudProblemNoticePending.delete(n.id)}
   cloudProblemNoticeStore();
   const changed=JSON.stringify(rows)!==JSON.stringify(cloudProblemNotices);cloudProblemNotices=rows;
-  if($('inboxDialog').open&&inboxView==='notices'){if(changed)cloudOpenNotices(true);else cloudProblemNoticeMark()}updateInboxBadges();
+  if(changed)cloudPaintOrders();else if($('inboxDialog').open&&inboxView==='notices')cloudProblemNoticeMark();updateInboxBadges();
  }catch(e){if(still())console.warn('Laukur: problēmu paziņojumus neizdevās ielādēt',e?.code||'')}
  finally{if(still()){cloudProblemNoticeLoading=false;cloudSyncProblemNoticeReads()}}
 }
+function cloudSellerRefundText(n){
+ return n.reversal_status==='reversed'?'Pārdevēja testa pārskaitījums '+cloudAdminMoney(n.reversal_amount_cents)+' atgriezts.':n.reversal_status==='retry'?'Pārdevēja testa pārskaitījuma '+cloudAdminMoney(n.reversal_amount_cents)+' atgriešana vēl jāpārbauda.':'Pārdevēja testa pārskaitījuma '+cloudAdminMoney(n.reversal_amount_cents)+' atgriešana tiek apstrādāta.';
+}
+function cloudSellerRefundDetail(o){
+ const n=cloudProblemNotices.find(n=>n.notice_source==='seller_refund'&&n.reservation_id===o.id);if(!n)return '';
+ return '<div class="problem-summary"><b>Laukur lēmums: testa atmaksa pircējam · '+esc(cloudAdminMoney(n.amount_cents))+'</b><p><b>Pamatojums:</b> '+esc(n.seller_reason)+'</p><p>'+esc(cloudSellerRefundText(n))+'</p><small>Stripe testa vide. Ja nepiekrīti lēmumam, sazinies ar Laukur administratoru.</small></div>';
+}
 function cloudProblemNoticeHTML(){
- if(!cloudProblemNotices.length)return '';
- return '<section class="cloud-watch-notice-section"><div class="cloud-watch-notice-heading"><h3>Problēmu pieteikumi</h3></div>'+cloudProblemNotices.map(n=>{
-  const o=cloudOrderById(n.reservation_id),label=cloudProblemLabels[n.status]||n.status,description=n.status_changed?'Pieteikuma statuss: '+label:'Administrators atjaunoja atbildi. ';
+ const seller=cloudProblemNotices.filter(n=>n.notice_source==='seller_refund'),buyer=cloudProblemNotices.filter(n=>n.notice_source!=='seller_refund');
+ let html=seller.length?'<section class="cloud-watch-notice-section"><div class="cloud-watch-notice-heading"><h3>Atmaksu lēmumi</h3></div>'+seller.map(n=>'<button type="button" class="inbox-card notification-row" data-id="'+esc(n.reservation_id)+'" onclick="cloudOpenSellerRefundNotice(this.dataset.id)"><span class="inbox-avatar">⚠️</span><span><strong>Laukur lēmums · '+esc(n.product_name)+'</strong><small>Pircējam atmaksāti '+esc(cloudAdminMoney(n.amount_cents))+' testa vidē.</small><small>Pamatojums: '+esc(n.seller_reason)+'</small><small>'+esc(cloudSellerRefundText(n))+'</small><small>'+esc(timeLabel(n.created_at))+'</small></span></button>').join('')+'</section>':'';
+ if(buyer.length)html+='<section class="cloud-watch-notice-section"><div class="cloud-watch-notice-heading"><h3>Problēmu pieteikumi</h3></div>'+buyer.map(n=>{
+  const o=cloudOrderById(n.reservation_id),label=cloudProblemLabels[n.status]||n.status,description=n.status_changed?'Pieteikuma statuss: '+label:'Administrators atjaunoja atbildi.';
   return '<button type="button" class="inbox-card notification-row" data-id="'+esc(n.reservation_id)+'" onclick="cloudOpenProblemNotice(this.dataset.id)"><span class="inbox-avatar">💬</span><span><strong>'+esc(o?.product_name||'Problēmas pieteikums')+'</strong><small>'+esc(description)+(n.status_changed&&n.response_changed?' · Atjaunota atbilde':'')+'</small><small>'+esc(timeLabel(n.created_at))+'</small></span></button>';
  }).join('')+'</section>';
+ return html;
+}
+function cloudOpenSellerRefundNotice(id){
+ if(!cloudUser)return;closeInbox();cloudSellerHistoryOpen=true;go(3,'requests');requestAnimationFrame(()=>{const card=$('seller-refund-order-'+id);if(card)card.scrollIntoView({block:'center',behavior:'smooth'})});
 }
 function cloudOpenProblemNotice(id){
  if(!cloudUser)return;closeInbox();cloudBuyerHistoryOpen=true;go(2);

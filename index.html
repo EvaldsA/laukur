@@ -805,16 +805,16 @@ function nearbyDemoToggleBasket(i){
  try{save();nearbyDemoFeedback.delete(i)}catch(e){db.cart=prev;nearbyDemoFeedback.set(i,'Neizdevās saglabāt grozu. Mēģini vēlreiz.')}
  render();
 }
-function nearbyOfferActions(p){
+function nearbyOfferActions(p,selectedDetail=false){
  if(myPublication(p))return '';
  const i=p.i,selected=p.cloud?cloudTrip.has(p.cloudId):db.cart.some(o=>o.i===i);
  const basket=(!p.cloud||precisePickup(p))?'<button type="button" class="nearby-secondary" aria-pressed="'+selected+'" onclick="'+(p.cloud?'cloudToggleTrip':'nearbyDemoToggleBasket')+'('+i+')" '+(p.cloud&&cloudOrderAction?'disabled':'')+'>'+(selected?'✓ Grozā · noņemt':'＋ Pievienot grozam')+'</button>':'';
  const chat='<button type="button" class="nearby-secondary" onclick="'+(p.cloud?'cloudChatProduct':'contactProduct')+'('+i+')">💬 Rakstīt</button>';
- return '<div class="nearby-offer-actions">'+basket+chat+'</div>'+(p.cloud?cloudProductWatchButton(p.name):favoriteButton(i));
+ return (basket||selectedDetail?'<div class="nearby-offer-actions">'+basket+(selectedDetail?chat:'')+'</div>':'')+(selectedDetail?(p.cloud?cloudProductWatchButton(p.name):favoriteButton(i)):'');
 }
 function nearbyOfferCard(p,selected=false){
  const dist=p.nearbyKm===undefined?'':(' · '+(p.nearbyKm<1?Math.round(p.nearbyKm*1000)+' m':p.nearbyKm.toFixed(1)+' km')+(p.cloud?'':' (aptuveni)'));
- return '<article class="nearby-offer-item"><div class="nearby-offer-head"><span class="nearby-offer-icon" aria-hidden="true">'+esc(p.icon)+'</span><div class="nearby-offer-title"><b>'+esc(p.name)+'</b>'+sellerProfileLink(p.i)+'<small>📍 '+esc(p.place||'Vieta nav norādīta')+esc(dist)+'</small></div><div class="nearby-offer-price">€'+Number(p.price).toFixed(2)+'<small>/ '+esc(p.unit)+'</small></div></div><div class="nearby-offer-stock"><small>Pieejams: '+available(p.i)+' '+esc(p.unit)+'</small>'+(!selected?'<button type="button" class="nearby-detail-link" onclick="openNearbyOffers(['+p.i+'])">Skatīt ›</button>':'')+'</div>'+(p.cloud?cloudControls(p.i,true):nearbyDemoControls(p.i))+(selected?nearbyOfferActions(p):'')+'</article>';
+ return '<article class="nearby-offer-item"><div class="nearby-offer-head"><span class="nearby-offer-icon" aria-hidden="true">'+esc(p.icon)+'</span><div class="nearby-offer-title"><b>'+esc(p.name)+'</b>'+sellerProfileLink(p.i)+'<small>📍 '+esc(p.place||'Vieta nav norādīta')+esc(dist)+'</small></div><div class="nearby-offer-price">€'+Number(p.price).toFixed(2)+'<small>/ '+esc(p.unit)+'</small></div></div><div class="nearby-offer-stock"><small>Pieejams: '+available(p.i)+' '+esc(p.unit)+'</small>'+(!selected?'<button type="button" class="nearby-detail-link" onclick="openNearbyOffers(['+p.i+'])">Skatīt ›</button>':'')+'</div>'+(p.cloud?cloudControls(p.i,true):nearbyDemoControls(p.i)) +nearbyOfferActions(p,selected)+'</article>';
 }
 function nearbyFilterForm(options,items){
  const waiting=nearbyScope==='near'&&!mapUserPoint,chooseCity=nearbyScope==='city'&&!nearbyCity;

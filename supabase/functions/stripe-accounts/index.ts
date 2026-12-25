@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
     const { data: { user }, error: authError } = await userClient.auth.getUser(auth.slice(7));
     if (authError || !user) throw new SafeError("Nepieciešama autorizācija.", 401);
     const db = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-    const allowed = must(await db.from("stripe_sandbox_testers").select("user_id").eq("user_id", user.id).maybeSingle());
+    const allowed = must(await db.from("stripe_sandbox_testers").select("user_id").eq("user_id", user.id).eq("buyer_only",false).maybeSingle());
     if (!allowed) throw new SafeError("Testa maksājumi šim kontam nav pieejami.", 403);
     const request = await req.json();
     if (!request || !["status","account_session","dashboard"].includes(request.action)) throw new SafeError("Neatļauta darbība.");

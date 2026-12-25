@@ -22,8 +22,16 @@ Deno.serve(async req=>{
   const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   if(!must(await db.from("stripe_sandbox_testers").select("user_id").eq("user_id",user.id).maybeSingle()))throw new SafeError("Stripe tests šim kontam nav pieejams.",403);
   const b=await req.json();
-  if(!["approve","refresh"].includes(b?.action)||typeof b.reportId!=="string"||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.reportId)||!Number.isSafeInteger(b.expectedAmountCents)||b.expectedAmountCents<=0)throw new SafeError("Nederīgi atmaksas dati.");
+  if(!["approve","refresh","notify"].includes(b?.action)||typeof b.reportId!=="string"||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.reportId)||!Number.isSafeInteger(b.expectedAmountCents)||b.expectedAmountCents<=0)throw new SafeError("Nederīgi atmaksas dati.");
   if(b.action==="approve"&&b.confirmed!==true)throw new SafeError("Apstiprini pilnu testa atmaksu.");
+  const reason=typeof b.sellerReason==="string"?b.sellerReason.trim():null;
+  if(reason!==null&&(reason.length<10||reason.length>1000))throw new SafeError("Norādi pamatojumu pārdevējam (10–1000 rakstzīmes).");
+  if(b.action==="notify"){
+   if(!reason)throw new SafeError("Norādi pamatojumu pārdevējam.");
+   const saved=await db.rpc("laukur_stripe_sandbox_claim_refund_with_reason",{p_report:b.reportId,p_admin:user.id,p_expected:b.expectedAmountCents,p_reason:reason,p_existing_only:true});
+   if(saved.error)throw new SafeError("Pamatojumu nevar saglabāt. Pārbaudi esošo testa atmaksu.",409);
+   return reply({testMode:true,notified:true});
+  }
   const key=Deno.env.get("STRIPE_SANDBOX_SECRET_KEY")||"",secret=Deno.env.get("STRIPE_SANDBOX_WEBHOOK_SECRET")||"";
   if(!/^(rk|sk)_test_/.test(key)||!secret.startsWith("whsec_"))throw new SafeError("Stripe Sandbox nav konfigurēts.",503);
   const stripe=new Stripe(key,{apiVersion:"2026-12-16.endive",maxNetworkRetries:2,httpClient:Stripe.createFetchHttpClient()});
@@ -32,8 +40,8 @@ Deno.serve(async req=>{
   let r;
   operation="claim";
   if(b.action==="approve"){
-   const claim=await db.rpc("laukur_stripe_sandbox_claim_refund",{p_report:b.reportId,p_admin:user.id,p_expected:b.expectedAmountCents});
-   if(claim.error)throw new SafeError("Atmaksa nav pieejama. Vajadzīgs aktīvs pieteikums un pabeigts testa pārskaitījums.",409);
+   const claim=await db.rpc("laukur_stripe_sandbox_claim_refund_with_reason",{p_report:b.reportId,p_admin:user.id,p_expected:b.expectedAmountCents,p_reason:reason,p_existing_only:false});
+   if(claim.error)throw new SafeError("Atmaksa nav pieejama. Vajadzīgs pamatojums pārdevējam, aktīvs pieteikums un pabeigts testa pārskaitījums.",409);
    r=Array.isArray(claim.data)?claim.data[0]:claim.data;
   }else r=must(await db.from("stripe_sandbox_refunds").select("*").eq("report_id",b.reportId).maybeSingle());
   if(!r||r.amount_cents!==b.expectedAmountCents)throw new SafeError("Atmaksas summa vai pieteikums neatbilst.",409);

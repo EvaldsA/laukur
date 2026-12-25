@@ -1,0 +1,1 @@
+update laukur_payment_private.google_buyer_test_access set enabled=true where id;

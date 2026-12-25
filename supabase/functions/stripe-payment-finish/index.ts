@@ -26,7 +26,9 @@ Deno.serve(async req=>{
   const order=must(await db.from("reservations").select("id,buyer_id,seller_id,status").eq("id",body.reservationId).eq("buyer_id",user.id).maybeSingle());
   if(!order||!["confirmed","received"].includes(order.status))throw new SafeError("Vispirms pārdevējam jāapstiprina rezervācija.",409);
   const payment=must(await db.from("reservation_payment_tests").select("*").eq("reservation_id",order.id).eq("test_mode",true).maybeSingle());
-  if(!payment||payment.amount_cents!==body.expectedAmountCents||!payment.stripe_payment_intent_id||payment.release_requested_at)throw new SafeError("Testa autorizācija nav pieejama.",409);
+  if(!payment||!Number.isSafeInteger(body.expectedAmountCents)||!payment.stripe_payment_intent_id||payment.release_requested_at)throw new SafeError("Testa autorizācija nav pieejama.",409);
+  const finalAmount=payment.capture_amount_cents??(payment.correction_status==="approved"?payment.correction_amount_cents:payment.amount_cents);
+  if(["pending","rejected"].includes(payment.correction_status)||finalAmount!==body.expectedAmountCents)throw new SafeError("Korekcija nav apstiprināta vai summa mainījusies. Atjauno darījumu.",409);
   const key=Deno.env.get("STRIPE_SANDBOX_SECRET_KEY")||"",secret=Deno.env.get("STRIPE_SANDBOX_WEBHOOK_SECRET")||"";
   if(!/^(rk|sk)_test_/.test(key)||!secret.startsWith("whsec_"))throw new SafeError("Stripe Sandbox nav konfigurēts.",503);
   const stripe=new Stripe(key,{apiVersion:"2026-12-16.endive",maxNetworkRetries:2,httpClient:Stripe.createFetchHttpClient()});
@@ -48,13 +50,13 @@ Deno.serve(async req=>{
   if(pi.status==="succeeded"&&payment.receipt_requested_at)return reply({testMode:true,awaitingWebhook:true});
   if(pi.status!=="requires_capture"||pi.amount_capturable!==payment.amount_cents||!payment.capture_before||Date.parse(payment.capture_before)<=Date.now())throw new SafeError("Testa autorizācija vairs nav pieejama.",409);
   operation="receipt_request";
-  const result=await db.rpc("laukur_stripe_sandbox_request_capture",{p_reservation_id:order.id,p_buyer_id:user.id});
+  const result=await db.rpc("laukur_stripe_sandbox_request_capture_v2",{p_reservation_id:order.id,p_buyer_id:user.id,p_expected:finalAmount});
   if(result.error)throw new SafeError("Saņemšanu nevar apstiprināt. Pārbaudi rezervācijas un maksājuma statusu.",409);
   const claimed=Array.isArray(result.data)?result.data[0]:result.data;
-  if(claimed?.id!==payment.id||claimed.transfer_destination_account_id!==seller.stripe_account_id||claimed.transfer_amount_cents!==payment.amount_cents||!claimed.receipt_requested_at)throw new SafeError("Testa darījuma dati nav derīgi.",409);
+  if(claimed?.id!==payment.id||claimed.transfer_destination_account_id!==seller.stripe_account_id||claimed.transfer_amount_cents!==finalAmount||(claimed.capture_amount_cents??claimed.amount_cents)!==finalAmount||!claimed.receipt_requested_at)throw new SafeError("Testa darījuma dati nav derīgi.",409);
   operation="capture";
-  const captured=await stripe.paymentIntents.capture(pi.id,{amount_to_capture:payment.amount_cents},{idempotencyKey:"laukur-test-capture-"+payment.id});
-  if(captured.livemode||captured.id!==pi.id||captured.currency!=="eur")throw new SafeError("Stripe testa maksājuma atbilde nav derīga.",502);
+  const captured=await stripe.paymentIntents.capture(pi.id,{amount_to_capture:finalAmount},{idempotencyKey:"laukur-test-capture-"+payment.id});
+  if(captured.livemode||captured.id!==pi.id||captured.currency!=="eur"||captured.amount_received!==finalAmount)throw new SafeError("Stripe testa maksājuma atbilde nav derīga.",502);
   return reply({testMode:true,awaitingWebhook:true});
  }catch(e){
   if(e instanceof SafeError)return reply({error:e.message},e.status);

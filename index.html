@@ -1377,10 +1377,10 @@ function cloudAdminParticipant(label,name,stats,filterName=name,detailsOnly=fals
  if(!stats)return '<p>'+esc(title)+'</p>';
  const rating=cloudAdminRatingText(stats);
  const n=Number(stats.complaint_count??0),rate=stats.complaint_rate==null?'—':Number(stats.complaint_rate).toLocaleString('lv-LV',{maximumFractionDigits:1})+'%';
- const rateDetails=Number(stats.completed)>0?esc(stats.complaint_completed??0)+' no '+esc(stats.completed)+' pabeigtiem ('+esc(rate)+')':'Nav pabeigtu darījumu';
+ const rateDetails=Number(stats.completed)>0?esc(stats.complaint_completed??0)+' no '+esc(stats.completed)+' ('+esc(rate)+')':'Nav pabeigtu darījumu';
  const complaintTitle=(label==='Pircējs'?'Iesniegti pieteikumi':'Saņemti pieteikumi')+': '+n,role=label==='Pircējs'?'buyer':'seller';
  const complaintLink=stats.participant_id?'<button type="button" class="admin-complaint-link" data-user="'+esc(stats.participant_id)+'" data-role="'+role+'" data-name="'+esc(filterName||'')+'" onclick="cloudAdminComplaintFilter(this.dataset.user,this.dataset.role,this.dataset.name)"><span>'+esc(complaintTitle)+'</span><span aria-hidden="true">›</span></button>':'<b>'+esc(complaintTitle)+'</b>';
- const complaints=stats.complaint_count==null?'':'<div class="admin-complaint-stats">'+complaintLink+'<span class="admin-complaint-rate">'+rateDetails+'</span><div class="admin-complaint-details"><span>Pēdējās 30 dienās: '+esc(stats.complaint_recent??0)+'</span><span>Izskatāmi: '+esc(stats.complaint_open??0)+'</span></div></div>';
+ const complaints=stats.complaint_count==null?'':'<div class="admin-complaint-stats">'+complaintLink+'<span class="admin-complaint-rate">'+rateDetails+'</span><div class="admin-complaint-details"><span>30 d.: '+esc(stats.complaint_recent??0)+'</span><span>Izskatāmi: '+esc(stats.complaint_open??0)+'</span></div></div>';
  return '<div class="admin-participant"><strong>'+esc(title)+'</strong><div class="admin-person-stats"><span>Pabeigti: '+esc(stats.completed??0)+' · Rezervācijas: '+esc(stats.total??0)+'</span>'+(detailsOnly?'':'<span class="admin-person-rating">'+esc(rating)+cloudAdminComplaintDot(stats)+'</span>')+'</div>'+complaints+'</div>';
 }
 function cloudAdminProblemRow(r){

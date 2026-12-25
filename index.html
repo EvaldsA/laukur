@@ -152,6 +152,7 @@ body.nearby-map-mode>nav{position:relative;flex:0 0 auto;z-index:5}
 .sell-menu .sell-menu-tile small{font-size:clamp(10px,2.7vw,12px);line-height:1.25}
 .sell-menu .sell-menu-tile[aria-expanded=true]{padding:26px 4px 8px}
 .sell-menu .sell-request-badge-slot{position:absolute;top:5px;right:5px}
+nav .sell-nav-icon{position:relative;display:inline-block}nav .sell-nav-dot{position:absolute;top:0;right:-6px;width:11px;height:11px;border:2px solid #fff;border-radius:50%;background:#df3333;pointer-events:none}nav .sell-nav-dot[hidden]{display:none}
 .sell-request-number{display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;background:#28613d;color:#fff;border-radius:20px;font-size:12px;font-weight:700;line-height:1}
 .sell-zero-number{background:#e2e8de;color:#475c49}
 .sell-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
@@ -1054,7 +1055,7 @@ else if(page===0){h=nearbyPage()}else if(page===1){h=marketTabs()+routePage()}
 else if(page===2){h=reservationPage()}
 else if(page===3){h=sellPage()}
 else if(page===5){h=cloudAdminPage()}
-else h=profilePage(); updateInboxBadges();$('main').innerHTML=h;if($('nearbySheetBody'))$('nearbySheetBody').scrollTop=sheetScroll;if(cityFocus&&$('nearbyCity')){const field=$('nearbyCity');field.focus({preventScroll:true});if(citySelection)field.setSelectionRange(...citySelection)}mountMap();mountPickupMap();$('nav').innerHTML=[[0,'🗺️','Karte'],[2,'🧺','Pirkumi'],[4,'👤','Profils'],[3,'➕','Pārdot']].map(([n,icon,label])=>'<button type="button" '+(n===3?'class="sell-nav" ':'')+(page===n||n===0&&page===1||page===5&&n===4?'aria-current="page" ':'')+'onclick="go('+(n===0?marketMode:n)+')"><b aria-hidden="true">'+icon+'</b>'+label+'</button>').join('')}
+else h=profilePage(); updateInboxBadges();$('main').innerHTML=h;if($('nearbySheetBody'))$('nearbySheetBody').scrollTop=sheetScroll;if(cityFocus&&$('nearbyCity')){const field=$('nearbyCity');field.focus({preventScroll:true});if(citySelection)field.setSelectionRange(...citySelection)}mountMap();mountPickupMap();$('nav').innerHTML=[[0,'🗺️','Karte'],[2,'🧺','Pirkumi'],[4,'👤','Profils'],[3,'➕','Pārdot']].map(([n,icon,label])=>'<button type="button" '+(n===3?'class="sell-nav" id="sellNavButton" ':'')+(page===n||n===0&&page===1||page===5&&n===4?'aria-current="page" ':'')+'onclick="go('+(n===0?marketMode:n)+')"><b aria-hidden="true">'+(n===3?'<span class="sell-nav-icon">'+icon+'<span class="sell-nav-dot" id="sellNavDot" hidden></span></span>':icon)+'</b>'+label+'</button>').join('');paintSellNavBadge()}
 function rememberReservationGroup(el){
   const key=el.dataset.group;if(el.open)openReservationGroups.add(key);else openReservationGroups.delete(key)
 }
@@ -1118,7 +1119,8 @@ function sellRequestBadge(){
 function sellRequestSubtitle(){
  const n=sellRequestCount();return n?'Gaida apstiprinājumu':cloudUser&&cloudOrdersError?'Neizdevās ielādēt':cloudUser&&!cloudOrdersReady?'Ielādē…':'Nav jaunu pieprasījumu';
 }
-function paintSellRequestBadge(){const badge=$('sellRequestBadge'),sub=$('sellRequestSubtitle');if(badge)badge.innerHTML=sellRequestBadge();if(sub)sub.textContent=sellRequestSubtitle()}
+function paintSellNavBadge(){const dot=$('sellNavDot'),button=$('sellNavButton');if(!dot||!button)return;const n=sellRequestCount();dot.hidden=!n;button.setAttribute('aria-label','Pārdot'+(n?', gaida apstiprinājumu: '+n:''))}
+function paintSellRequestBadge(){paintSellNavBadge();const badge=$('sellRequestBadge'),sub=$('sellRequestSubtitle');if(badge)badge.innerHTML=sellRequestBadge();if(sub)sub.textContent=sellRequestSubtitle()}
 function sellActiveProductCount(){
  if(cloudUser){if(!cloudProductsReady||!cloudOwnScheduleReady)return null;return cloudProducts.filter(p=>cloudProductVisibility(p).visible).length}
  return db.products.filter((p,i)=>myPublication(p)&&offerVisible(i)).length;

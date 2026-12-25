@@ -42,7 +42,7 @@ Deno.serve(async req=>{
   const amount=amountInCents(order.quantity,order.price_cents);
   const product=must(await db.from("products").select("seller_id,quantity,price_cents,is_active,available_until").eq("id",order.product_id).maybeSingle());
   if(!product||product.seller_id!==order.seller_id||!product.is_active||Number(product.quantity)<Number(order.quantity)||Number(product.price_cents)!==Number(order.price_cents)||(product.available_until&&Date.parse(product.available_until)<=Date.now()))throw new SafeError("Produkts vai tā cena ir mainījusies. Izveido jaunu rezervāciju.",409);
-  if(!must(await db.from("stripe_sandbox_testers").select("user_id").eq("user_id",order.seller_id).maybeSingle()))throw new SafeError("Pārdevējs nepiedalās Stripe testa programmā.",409);
+  if(!must(await db.from("stripe_sandbox_testers").select("user_id").eq("user_id",order.seller_id).eq("buyer_only",false).maybeSingle()))throw new SafeError("Pārdevējs nepiedalās Stripe testa programmā.",409);
   const seller=must(await db.from("stripe_sandbox_sellers").select("stripe_account_id,test_mode").eq("user_id",order.seller_id).maybeSingle());
   if(!seller?.test_mode||!/^acct_[A-Za-z0-9]+$/.test(seller.stripe_account_id||""))throw new SafeError("Pārdevējam jāpabeidz Stripe testa reģistrācija.",409);
   const buyer=must(await db.from("stripe_sandbox_buyers").select("stripe_customer_id,default_payment_method_id,test_mode").eq("user_id",user.id).maybeSingle());

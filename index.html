@@ -1299,16 +1299,16 @@ async function cloudSocialSignIn(provider){
   try{try{sessionStorage.setItem('laukur-oauth-pending','1')}catch(e){}const {error}=await cloudClient.auth.signInWithOAuth({provider,options:{redirectTo:LAUKUR_AUTH_URL}});if(error)throw error;}
   catch(e){try{sessionStorage.removeItem('laukur-oauth-pending')}catch(e){}cloudBusy=false;if(el)el.innerHTML=cloudSocialView();cloudStatus('Neizdevās pierakstīties ar '+cloudProviderNames[provider]+'. Mēģini vēlreiz.');}
 }
-let stripeSandboxAllowed=false,stripeSandboxVersion=0,stripeSandboxChecking=false;
+let stripeSandboxAllowed=false,stripeSandboxSellerAllowed=false,stripeSandboxVersion=0,stripeSandboxChecking=false;
 const stripePaymentChecks=new Map(),stripeAuthorizationActions=new Map();
 let stripeJsPromise=null;
-function resetStripeSandbox(){stripeSandboxAllowed=false;stripeSandboxChecking=false;stripeSandboxVersion++;stripePaymentChecks.clear();stripeAuthorizationActions.clear()}
-function stripeSandboxEntryHTML(){return cloudUser&&stripeSandboxAllowed?'<button type="button" onclick="location.href=\'./stripe-onboarding.html\'"><span>💳 Pārdevēja maksājumi · Stripe tests</span><span aria-hidden="true">›</span></button><button type="button" class="stripe-wallet-entry" onclick="location.href=\'./stripe-wallet.html\'"><span>💳 Maksājumu veidi · Stripe tests</span><span aria-hidden="true">›</span></button>':''}
+function resetStripeSandbox(){stripeSandboxAllowed=false;stripeSandboxSellerAllowed=false;stripeSandboxChecking=false;stripeSandboxVersion++;stripePaymentChecks.clear();stripeAuthorizationActions.clear()}
+function stripeSandboxEntryHTML(){return cloudUser&&stripeSandboxAllowed?(stripeSandboxSellerAllowed?'<button type="button" onclick="location.href=\'./stripe-onboarding.html\'"><span>💳 Pārdevēja maksājumi · Stripe tests</span><span aria-hidden="true">›</span></button>':'')+'<button type="button" class="stripe-wallet-entry" onclick="location.href=\'./stripe-wallet.html\'"><span>💳 Pievienot testa pircēja bankas karti</span><span aria-hidden="true">›</span></button>':''}
 async function stripeCheckSandboxAccess(){
  if(!cloudUser||!cloudClient||stripeSandboxChecking)return;
  const uid=cloudUser.id,v=stripeSandboxVersion;stripeSandboxChecking=true;
- try{const {data,error}=await cloudClient.from('stripe_sandbox_testers').select('user_id').eq('user_id',uid).maybeSingle();if(cloudUser?.id===uid&&v===stripeSandboxVersion)stripeSandboxAllowed=!error&&data?.user_id===uid}
- catch(e){if(cloudUser?.id===uid&&v===stripeSandboxVersion)stripeSandboxAllowed=false}
+ try{const {data,error}=await cloudClient.rpc('laukur_enroll_google_buyer_test');if(cloudUser?.id===uid&&v===stripeSandboxVersion){stripeSandboxAllowed=!error&&data?.buyer===true;stripeSandboxSellerAllowed=!error&&data?.seller===true}}
+ catch(e){if(cloudUser?.id===uid&&v===stripeSandboxVersion){stripeSandboxAllowed=false;stripeSandboxSellerAllowed=false}}
  finally{if(cloudUser?.id===uid&&v===stripeSandboxVersion){stripeSandboxChecking=false;const el=$('stripeSandboxEntry');if(el)el.innerHTML=stripeSandboxEntryHTML();if(page===2)cloudPaintOrders()}}
 }
 let cloudAdminAllowed=false,cloudAdminAccessLoading=false,cloudAdminVersion=0,cloudAdminRequest=0,cloudAdminSection='overview',cloudAdminSearch='',cloudAdminFilter='all',cloudAdminOffset=0,cloudAdminData=null,cloudAdminLoading=false,cloudAdminError='';

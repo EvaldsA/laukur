@@ -31,7 +31,7 @@ Deno.serve(async(req)=>{
    if(pi)await reconcileRefundForPayment(stripe,db,pi);
    if(REFUND_EVENTS.has(event.type))return json({received:true});
   }
-  let paymentId:string|null=null,reservationId:string|null=null,amount:number|null=null,currency:string|null=null,status:string|null=null,deadline:string|null=null;
+  let paymentId:string|null=null,reservationId:string|null=null,amount:number|null=null,currency:string|null=null,status:string|null=null,deadline:string|null=null,received:number|null=null;
   if(PI_EVENTS.has(event.type)){
    const pi=event.data.object as Stripe.PaymentIntent;
    if(pi.metadata?.laukur_sandbox!=="true"||!uuid(pi.metadata?.laukur_payment_id)||!uuid(pi.metadata?.laukur_reservation_id))return json({received:true,ignored:true});
@@ -50,9 +50,9 @@ Deno.serve(async(req)=>{
     if(!before||!Number.isFinite(before))return json({error:"authorization expiry unavailable"},503);
     deadline=new Date(before*1000).toISOString();
    }
-   if(status==="captured"&&pi.amount_received!==pi.amount)return json({error:"unexpected captured amount"},409);
+   if(status==="captured"){if(!Number.isSafeInteger(pi.amount_received)||pi.amount_received<50||pi.amount_received>pi.amount)return json({error:"unexpected captured amount"},409);received=pi.amount_received;}
   }
-  const {error}=await db.rpc("laukur_stripe_sandbox_event",{p_event_id:event.id,p_event_type:event.type,p_object_id:obj.id,p_event_created:event.created,p_payment_id:paymentId,p_reservation_id:reservationId,p_amount_cents:amount,p_currency:currency,p_status:status,p_capture_before:deadline});
+  const {error}=await db.rpc("laukur_stripe_sandbox_event_v2",{p_event_id:event.id,p_event_type:event.type,p_object_id:obj.id,p_event_created:event.created,p_payment_id:paymentId,p_reservation_id:reservationId,p_amount_cents:amount,p_currency:currency,p_status:status,p_capture_before:deadline,p_received_cents:received});
   if(error)throw error;
   // A retry of the signed succeeded event also retries the idempotent transfer.
   if(event.type==="payment_intent.succeeded"&&paymentId&&status==="captured")await finishSandboxTransfer(stripe,db,paymentId);

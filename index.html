@@ -231,6 +231,8 @@ nav .sell-nav-icon{position:relative;display:inline-block}nav .sell-nav-dot{posi
 .laukur-cluster-count.is-selected{outline:2px solid #38834b;outline-offset:1px}
 .laukur-cluster:focus .laukur-cluster-count{outline:2px solid #2164d7;outline-offset:2px}
 .profile-pickup-options .nearby-city-option{white-space:normal;overflow-wrap:anywhere;line-height:1.35}.profile-pickup-options .nearby-city-option small{font-weight:400;color:#647766}.profile-pickup-status,.profile-pickup-note{font-size:12px;color:#617361;margin:5px 0 12px;line-height:1.4}.profile-pickup-note a{color:inherit;text-decoration:underline}#cloud_pickup{margin-bottom:5px}
+.route-fullscreen .route-flow-sheet[data-step="5"]{bottom:16px;max-height:48%;}.route-alternatives{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px}.route-option{display:grid;justify-items:start;text-align:left;background:#f4f6f7;color:#364b58;border:1px solid #d5dfe6;padding:10px;gap:4px;min-width:0}.route-option[aria-pressed=true]{background:#e8f1ff;border-color:#1769d2;color:#144c93;box-shadow:inset 0 0 0 1px #1769d2}.route-option strong{font-size:16px}.route-option small{font-size:12px}.route-option-line{width:26px;height:4px;border-radius:4px;background:#76899a}.route-option[aria-pressed=true] .route-option-line{background:#1769d2}.route-choice-hint{margin:8px 0 0;font-size:12px;color:#51665a}
+.route-option-map-label-wrap{background:transparent;border:0}.route-option-map-label{display:grid;place-items:center;min-height:28px;padding:4px 8px;border-radius:20px;background:#fff;color:#40576a;border:2px solid #76899a;font:700 12px system-ui;white-space:nowrap;box-shadow:0 1px 5px #0002}.route-option-map-label.is-selected{border-color:#1769d2;background:#1769d2;color:white}
 </style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div><div>Atrodi lauku labumus pa ceļam!</div><div class="demo-header">Testa versija · rezervācijas bez priekšapmaksas</div></header><main id="main"></main><nav id="nav"></nav><dialog id="googleWelcome" aria-labelledby="googleWelcomeTitle" aria-describedby="googleWelcomeDescription"><h2 id="googleWelcomeTitle">Laipni lūgti Laukur!</h2><p id="googleWelcomeDescription">Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.</p><button id="googleWelcomeButton" type="button" class="welcome-go" onclick="googleWelcomeSignIn()"><span class="social-google" aria-hidden="true">G</span><span id="googleWelcomeButtonLabel">Turpināt ar Google</span></button><p class="welcome-error" id="googleWelcomeError" role="status"></p><button type="button" class="welcome-skip" onclick="googleWelcomeDismiss()">Turpināt bez konta</button></dialog><dialog id="guestAuthDialog" aria-labelledby="guestAuthTitle" aria-describedby="guestAuthText"><h2 id="guestAuthTitle">Nepieciešams pierakstīties</h2><p id="guestAuthText">Lai turpinātu, pieraksties savā Laukur kontā.</p><button type="button" class="wide" onclick="guestAuthSignIn()">Pierakstīties</button><button type="button" class="welcome-skip" onclick="$('guestAuthDialog').close()">Turpināt bez konta</button></dialog><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><aside id="quickRequest" class="quick-request" hidden role="region" aria-label="Jauns rezervācijas pieprasījums"></aside><dialog id="cloudProblemDialog" class="review-dialog cloud-cancel-dialog" aria-label="Ziņot par problēmu"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initial=[{name:'Zemenes',icon:'🍓',place:'Koknese',price:5,qty:8,unit:'kg',seller:'Ilze',km:3},{name:'Olas',icon:'🥚',place:'Aizkraukle',price:3,qty:6,unit:'10 gab.',seller:'Jānis',km:2},{name:'Medus',icon:'🍯',place:'Lielvārde',price:8,qty:4,unit:'kg',seller:'Anna',km:4}];
@@ -529,6 +531,7 @@ function status(j,s){if(!cloudUser)guestLoginPrompt('Lai apstrādātu rezervāci
 const demoTownCoords={'koknese':[56.650,25.433],'aizkraukle':[56.60108,25.25425],'lielvārde':[56.72066,24.80743]};
 const routePlaces={'Rīga':[56.9496,24.1052],'Jēkabpils':[56.49903,25.85735],'Koknese':demoTownCoords.koknese,'Aizkraukle':demoTownCoords.aizkraukle,'Lielvārde':demoTownCoords['lielvārde'],'Ogre':[56.8162,24.6140],'Pļaviņas':[56.6178,25.7250],'Jelgava':[56.6511,23.7214],'Daugavpils':[55.8833,26.5333],'Rēzekne':[56.5103,27.3409],'Valmiera':[57.5387,25.4264],'Cēsis':[57.3127,25.2749],'Liepāja':[56.5047,21.0108],'Ventspils':[57.3894,21.5606],'Jūrmala':[56.968,23.770]};
 const routeEndpoint='https://router.project-osrm.org/route/v1/driving/';
+let routeAlternatives=[];
 let routePanelCollapsed=false,routeData=null,routeError='',routePending=false,routeSerial=0,routeAbort=null,lastRouteRequest=0,drawnRoute=null,routeLayer=null;
 const routeCache=new Map(),routeAmounts=new Map(),routeDistanceCache=new Map();
 let stopPlan=null,stopPlanPending='',stopPlanError='',stopPlanErrorKey='',stopSerial=0,stopAbort=null,stopDeparture='',stopWait=10,routeAutoTimer=null,routeAutoKey='';const stopPlanCache=new Map();
@@ -538,9 +541,77 @@ function resolveRoutePoint(input){
   if(num){const a=Number(num[1]),b=Number(num[2]);return a>=-90&&a<=90&&b>=-180&&b<=180?[a,b]:null}
   const name=Object.keys(routePlaces).find(n=>normalizePlace(n)===normalizePlace(value));return name?routePlaces[name]:null;
 }
-function clearRoute(){clearStopPlan();routeSerial++;if(routeAbort)routeAbort.abort();routeAbort=null;routeData=null;routePanelCollapsed=false;routeOpenSteps=new Set([1]);routeError='';routePending=false;routeDistanceCache.clear()}
+function clearRoute(){clearStopPlan();routeSerial++;if(routeAbort)routeAbort.abort();routeAbort=null;routeData=null;routeAlternatives=[];routePanelCollapsed=false;routeOpenSteps=new Set([1]);routeError='';routePending=false;routeDistanceCache.clear()}
 function routeTime(seconds){const mins=Math.round(seconds/60);return (mins>=60?Math.floor(mins/60)+' h ':'')+(mins%60)+' min'}
 function routeKm(km){return km.toLocaleString('lv-LV',{maximumFractionDigits:1,minimumFractionDigits:0})+' km'}
+function routePicking(){return routeAlternatives.length>1&&routeOpenSteps.has(5)}
+function routeOptionLabel(r){return routeTime(r.duration)+' · '+routeKm(r.distance/1000)}
+function routeReadAlternatives(json,cacheKey){
+ if(json.code!=='Ok'||!Array.isArray(json.routes))throw Error('No route');
+ const options=[],seen=new Set();
+ for(const r of json.routes){
+  if(!Number.isFinite(r.distance)||!Number.isFinite(r.duration)||r.distance<=0||r.duration<=0||!Array.isArray(r.geometry?.coordinates)||r.geometry.coordinates.length<2)continue;
+  const line=r.geometry.coordinates.map(c=>[c[1],c[0]]);
+  if(!line.every(c=>c.every(Number.isFinite)))continue;
+  const signature=JSON.stringify(line);if(seen.has(signature))continue;seen.add(signature);
+  options.push({line,distance:r.distance,duration:r.duration,start:line[0],end:line.at(-1),key:cacheKey+':'+options.length});
+ }
+ if(!options.length)throw Error('No route');
+ options.sort((a,b)=>a.duration-b.duration);
+ return options.slice(0,3);
+}
+// Preserve the chosen road branch when recalculating the trip with pickup stops.
+// Select up to two shape points on the chosen route far from competing variants.
+function routeOptionAnchors(option,alternatives){
+ const rivals=alternatives.filter(r=>r!==option);if(!rivals.length)return [];
+ const line=option.line,scale=111.32*Math.max(.1,Math.cos((option.start[0]+option.end[0])*Math.PI/360));
+ const cumulative=[0];
+ for(let i=1;i<line.length;i++)cumulative.push(cumulative[i-1]+Math.hypot((line[i][0]-line[i-1][0])*111.32,(line[i][1]-line[i-1][1])*scale));
+ const total=cumulative.at(-1);if(total<4)return [];
+ function distance(p,other){
+  const sx=111.32*Math.cos(p[0]*Math.PI/180);let min=Infinity;
+  for(let i=1;i<other.length;i++){
+   const a=other[i-1],b=other[i],ax=(a[1]-p[1])*sx,ay=(a[0]-p[0])*111.32,bx=(b[1]-p[1])*sx,by=(b[0]-p[0])*111.32,dx=bx-ax,dy=by-ay,d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/d)):0;
+   min=Math.min(min,Math.hypot(ax+t*dx,ay+t*dy));
+  }return min;
+ }
+ const candidates=[];let i=1;
+ for(let f=.15;f<=.86;f+=.1){
+  const at=f*total;while(i<cumulative.length-1&&cumulative[i]<at)i++;
+  const length=cumulative[i]-cumulative[i-1];if(length<=0)continue;
+  const t=(at-cumulative[i-1])/length,a=line[i-1],b=line[i],p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  const separation=Math.min(...rivals.map(r=>distance(p,r.line)));
+  if(separation>=.8)candidates.push({point:p,separation,f});
+ }
+ candidates.sort((a,b)=>b.separation-a.separation);
+ const chosen=[];for(const c of candidates){if(chosen.every(s=>Math.abs(s.f-c.f)>=.25))chosen.push(c);if(chosen.length===2)break}
+ return chosen.map(c=>c.point);
+}
+function routeStopWaypoints(base,stops){
+ const entries=stops.map((s,stopIndex)=>({point:s.point,progress:s.progress,stopIndex}));
+ for(const point of base.anchors||[]){
+  if(stops.some(s=>nearbyDistanceFrom(s.point,point)<.4))continue;
+  entries.push({point,progress:routeProgress(point),stopIndex:-1});
+ }
+ return entries.sort((a,b)=>a.progress-b.progress||((a.stopIndex<0)-(b.stopIndex<0))||a.stopIndex-b.stopIndex);
+}
+function routeStopArrivals(legs,entries,count){
+ let elapsed=0;const arrivals=Array(count);
+ for(let i=0;i<entries.length;i++){elapsed+=legs[i].duration;if(entries[i].stopIndex>=0)arrivals[entries[i].stopIndex]=elapsed}
+ return arrivals;
+}
+function routeLoadAlternatives(options){
+ routeAlternatives=options;for(const option of options)if(!option.anchors)option.anchors=routeOptionAnchors(option,options);routeData=options[0];routePanelCollapsed=true;
+ routeOpenSteps=new Set([options.length>1?5:2]);
+}
+function routeChooseAlternative(index){
+ if(!routePicking()||!routeAlternatives[index]||routeData===routeAlternatives[index])return;
+ clearStopPlan();routeDistanceCache.clear();routeData=routeAlternatives[index];refreshRouteResults();
+}
+function routeConfirmAlternative(){if(!routePicking())return;routeOpenSteps=new Set([2]);refreshRouteResults()}
+function routeAlternativeContent(){
+ return '<div class="route-alternatives" role="group" aria-label="Maršruta varianti">'+routeAlternatives.map((r,i)=>'<button type="button" class="route-option" aria-pressed="'+(r===routeData)+'" onclick="routeChooseAlternative('+i+')"><span class="route-option-line"></span><strong>'+esc(routeTime(r.duration))+'</strong><small>'+esc(routeKm(r.distance/1000))+(i===0?' · Ātrākais':'')+'</small></button>').join('')+'</div><p class="route-choice-hint">Pieskaries maršrutam kartē vai izvēlies variantu šeit.</p>';
+}
 async function calculateRoute(){
   if(!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}if(routePending)return;
   if(!reservationWithinLimit(stopDeparture)){routeError=reservationLimitMessage;refreshRouteResults();return}
@@ -548,16 +619,14 @@ async function calculateRoute(){
   if(!start||!end){routeError='Izvēlies pilsētu no saraksta vai ievadi koordinātas (platums, garums). Adrešu meklētājs vēl nav pieslēgts.';refreshRouteResults();return}
   if(start[0]===end[0]&&start[1]===end[1]){routeError='Sākumpunktam un galamērķim jāatšķiras.';refreshRouteResults();return}
   if(!stopDeparture)stopDeparture=defaultDeparture();clearRoute();const cacheKey=JSON.stringify([start,end]),id=routeSerial;const cached=routeCache.get(cacheKey);
-  if(cached){routeData=cached;routePanelCollapsed=true;routeOpenSteps=new Set([2]);refreshRouteResults();if(page===1&&detail<0&&publicSeller===null){fitMapOffers();window.scrollTo(0,0);}return}
+  if(cached){routeLoadAlternatives(cached);refreshRouteResults();if(page===1&&detail<0&&publicSeller===null){fitMapOffers();window.scrollTo(0,0);}return}
   routePending=true;refreshRouteResults();const controller=new AbortController();routeAbort=controller;
   try{
     const wait=Math.max(0,1000-(Date.now()-lastRouteRequest));if(wait)await new Promise(r=>setTimeout(r,wait));if(id!==routeSerial)return;
     lastRouteRequest=Date.now();const timeout=setTimeout(()=>controller.abort(),15000);
-    let response;try{response=await fetch(routeEndpoint+start[1]+','+start[0]+';'+end[1]+','+end[0]+'?overview=full&geometries=geojson&steps=false&generate_hints=false',{signal:controller.signal})}finally{clearTimeout(timeout)}
-    if(!response.ok)throw Error('HTTP '+response.status);const json=await response.json();const r=json.routes&&json.routes[0];
-    if(json.code!=='Ok'||!r||!Number.isFinite(r.distance)||!Number.isFinite(r.duration)||!Array.isArray(r.geometry?.coordinates)||r.geometry.coordinates.length<2)throw Error('No route');
-    const line=r.geometry.coordinates.map(c=>[c[1],c[0]]);if(!line.every(c=>c.every(Number.isFinite)))throw Error('Bad geometry');
-    if(id!==routeSerial)return;routeData={line,distance:r.distance,duration:r.duration,start:line[0],end:line.at(-1),key:cacheKey};routePanelCollapsed=true;routeOpenSteps=new Set([2]);routeCache.set(cacheKey,routeData);
+    let response;try{response=await fetch(routeEndpoint+start[1]+','+start[0]+';'+end[1]+','+end[0]+'?alternatives=true&overview=full&geometries=geojson&steps=false&generate_hints=false',{signal:controller.signal})}finally{clearTimeout(timeout)}
+    if(!response.ok)throw Error('HTTP '+response.status);const json=await response.json(),options=routeReadAlternatives(json,cacheKey);
+    if(id!==routeSerial)return;routeLoadAlternatives(options);routeCache.set(cacheKey,options);if(routeCache.size>20)routeCache.delete(routeCache.keys().next().value);
   }catch(e){if(id===routeSerial)routeError='Maršrutu pašlaik nevar aprēķināt. Pārbaudi internetu un mēģini vēlreiz.'}
   finally{if(id===routeSerial){routePending=false;routeAbort=null;refreshRouteResults();if(routeData&&page===1&&detail<0&&publicSeller===null){fitMapOffers();window.scrollTo(0,0);}}}
 }
@@ -666,19 +735,19 @@ function pickupEtaLabel(eta){const d=new Date(eta);return Number.isFinite(d.getT
 function orderArrivalNote(o){return o.pickupEta?'<small class="stop-schedule">Plānotā ierašanās: '+esc(pickupEtaLabel(o.pickupEta))+(o.pickupAvailability==='unavailable'?' · Laiks jāsaskaņo':o.pickupAvailability==='unknown'?' · Pēc vienošanās':'')+'</small>':''}
 
 async function calculateStops(){
-  if(!routeData)return;const selection=selectedStops(),{stops,key}=selection;if(!stops.length||stops.length>10||stopPlanPending===key)return;
+  if(!routeData||routePicking())return;const selection=selectedStops(),{stops,key}=selection;if(!stops.length||stops.length>10||stopPlanPending===key)return;
   if(!stopDeparture)stopDeparture=defaultDeparture();
   clearStopPlan();const id=stopSerial,base=routeData,cached=stopPlanCache.get(key);
   if(cached){stopPlan=cached;refreshRouteResults();if(page===1&&detail<0&&publicSeller===null)fitMapOffers();return}
   stopPlanPending=key;refreshRouteResults();const controller=new AbortController();stopAbort=controller;
   try{
     const wait=Math.max(0,1000-(Date.now()-lastRouteRequest));if(wait)await new Promise(r=>setTimeout(r,wait));if(id!==stopSerial)return;
-    const points=[base.start,...stops.map(s=>s.point),base.end],coords=points.map(p=>p[1]+','+p[0]).join(';');lastRouteRequest=Date.now();
+    const entries=routeStopWaypoints(base,stops),points=[base.start,...entries.map(s=>s.point),base.end],coords=points.map(p=>p[1]+','+p[0]).join(';');lastRouteRequest=Date.now();
     const timeout=setTimeout(()=>controller.abort(),15000);let json;
     try{const response=await fetch(routeEndpoint+coords+'?overview=full&geometries=geojson&steps=false&generate_hints=false',{signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status);json=await response.json()}finally{clearTimeout(timeout)}
-    const r=json.routes&&json.routes[0];if(json.code!=='Ok'||!r||!Number.isFinite(r.distance)||!Number.isFinite(r.duration)||!Array.isArray(r.geometry?.coordinates)||r.geometry.coordinates.length<2||!Array.isArray(r.legs)||r.legs.length!==stops.length+1||!r.legs.every(l=>Number.isFinite(l.duration)&&l.duration>=0))throw Error('No route');
+    const r=json.routes&&json.routes[0];if(json.code!=='Ok'||!r||!Number.isFinite(r.distance)||!Number.isFinite(r.duration)||!Array.isArray(r.geometry?.coordinates)||r.geometry.coordinates.length<2||!Array.isArray(r.legs)||r.legs.length!==entries.length+1||!r.legs.every(l=>Number.isFinite(l.duration)&&l.duration>=0))throw Error('No route');
     const line=r.geometry.coordinates.map(c=>[c[1],c[0]]);if(!line.every(c=>c.every(Number.isFinite)))throw Error('Bad geometry');
-    if(id!==stopSerial)return;let elapsed=0;const arrivals=r.legs.slice(0,stops.length).map(l=>(elapsed+=l.duration));
+    if(id!==stopSerial)return;const arrivals=routeStopArrivals(r.legs,entries,stops.length);
     const result={key,line,distance:r.distance,duration:r.duration,start:line[0],end:line.at(-1),stops:stops.map(g=>({point:g.point,seller:g.seller,place:g.place})),arrivals};
     stopPlanCache.set(key,result);if(stopPlanCache.size>20)stopPlanCache.delete(stopPlanCache.keys().next().value);if(selectedStops().key===key)stopPlan=result;
   }catch(e){if(id===stopSerial){stopPlanError='Braucienu ar pieturām neizdevās aprēķināt. Mēģini vēlreiz.';stopPlanErrorKey=key}}
@@ -707,7 +776,7 @@ function groupMapItems(items){
   return [...groups.values()];
 }
 function map(items=matches(),fullscreen=false){
-  mapRequest={mode:page,items,route:page===1?displayedRoute():null};
+  mapRequest={mode:page,items,route:page===1?(routePicking()?routeData:displayedRoute()):null,alternatives:page===1&&routePicking()?routeAlternatives:[]};
   const unknown=items.filter(p=>!productCoords(p)).length;
   const canvas='<div id="laukurMap" class="laukur-map" role="region" aria-label="Interaktīva Latvijas karte"><div class="map-error">Ielādē karti…</div></div>';if(fullscreen)return canvas;
   return canvas+'<div class="map-actions"><button type="button" onclick="fitMapOffers()">'+(page===1?'Rādīt visu maršrutu':'Rādīt visus kartes piedāvājumus')+'</button>'+(page===0?'<button type="button" onclick="locateOnMap()" id="mapLocate" '+(mapLocating?'disabled':'')+'>'+(mapLocating?'Nosakām atrašanās vietu…':'📍 Mana atrašanās vieta')+'</button>':'')+'</div><small class="map-message" id="mapStatus" role="status">'+esc(page===0?mapLocationStatus:'')+'</small><small class="map-message" id="mapTileStatus" role="status"></small><small class="map-note">Pārdevēja izvēlētās atzīmes norāda saņemšanas punktu. '+(unknown?' '+unknown+' piedāvājumiem vēl nav kartes koordinātu; tie redzami sarakstā.':'')+' <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Ziņot par kartes kļūdu</a></small>';
@@ -719,8 +788,8 @@ function removeActiveMap(){
 }
 function fitMapOffers(){
   if(!activeMap||!mapRequest)return;
-  const pts=groupMapItems(mapRequest.items).map(g=>g.point);if(mapRequest.route)pts.push(...mapRequest.route.line);if(activeMapMode===1&&routeRadiusLayer){const b=routeRadiusLayer.getBounds();if(b.isValid())pts.push(b.getSouthWest(),b.getNorthEast())}
-  if(!pts.length)activeMap.setView([56.88,24.6],7);else if(pts.length===1)activeMap.setView(pts[0],13);else activeMap.fitBounds(pts,activeMapMode===0&&activeMap.getSize().y>220?{paddingTopLeft:[55,85],paddingBottomRight:[60,65],maxZoom:13}:{padding:[40,45],maxZoom:13});
+  const pts=groupMapItems(mapRequest.items).map(g=>g.point);if(mapRequest.route)pts.push(...mapRequest.route.line);for(const option of mapRequest.alternatives||[])if(option!==mapRequest.route)pts.push(...option.line);if(activeMapMode===1&&routeRadiusLayer){const b=routeRadiusLayer.getBounds();if(b.isValid())pts.push(b.getSouthWest(),b.getNorthEast())}
+  if(!pts.length)activeMap.setView([56.88,24.6],7);else if(pts.length===1)activeMap.setView(pts[0],13);else activeMap.fitBounds(pts,activeMapMode===1&&mapRequest.alternatives?.length>1?{paddingTopLeft:[26,112],paddingBottomRight:[26,Math.min(215,activeMap.getSize().y*.38)],maxZoom:13}:activeMapMode===0&&activeMap.getSize().y>220?{paddingTopLeft:[55,85],paddingBottomRight:[60,65],maxZoom:13}:{padding:[40,45],maxZoom:13});
 }
 function mapMarkerPopup(group){
   const items=group.items;
@@ -900,7 +969,7 @@ function routeRadiusOutline(line,r){
 function drawRouteRadius(){
  if(!activeMap||activeMapMode!==1)return;
  // The offer filter measures distance against the original route, even after adding stops.
- const source=mapRequest?.route?routeData:null,km=Number(radius);
+ const source=mapRequest?.route&&!routePicking()?routeData:null,km=Number(radius);
  if(source===routeRadiusSource&&km===routeRadiusValue)return;
  if(routeRadiusLayer){routeRadiusLayer.remove();routeRadiusLayer=null}
  routeRadiusSource=source;routeRadiusValue=km;
@@ -960,10 +1029,22 @@ function openMapProduct(i){
   openProduct(i);
 }
 function updateMapRoute(){
-  if(!activeMap||!routeLayer||!mapRequest)return;drawRouteRadius();const route=mapRequest.route;if(drawnRoute===route)return;
-  routeLayer.clearLayers();drawnRoute=route;if(!route)return;
+  if(!activeMap||!routeLayer||!mapRequest)return;drawRouteRadius();const route=mapRequest.route,alternatives=mapRequest.alternatives||[],picking=alternatives.length>1;
+  if(drawnRoute===route&&!picking&&!routeLayer._laukurPicking)return;
+  routeLayer.clearLayers();drawnRoute=route;routeLayer._laukurPicking=picking;if(!route)return;
+  if(picking)for(const [i,option] of alternatives.entries()){
+   if(option===route)continue;
+   L.polyline(option.line,{color:'#fff',weight:11,opacity:.85,interactive:false}).addTo(routeLayer);
+   L.polyline(option.line,{color:'#76899a',weight:7,opacity:.92,lineCap:'round',lineJoin:'round',bubblingMouseEvents:false}).addTo(routeLayer).on('click',()=>routeChooseAlternative(i));
+   L.polyline(option.line,{color:'#76899a',weight:18,opacity:0,bubblingMouseEvents:false}).addTo(routeLayer).on('click',()=>routeChooseAlternative(i));
+  }
   L.polyline(route.line,{color:'#fff',weight:10,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(routeLayer);
   L.polyline(route.line,{color:'#1769d2',weight:6,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(routeLayer);
+  if(picking)for(const [i,option] of alternatives.entries()){
+   const point=option.anchors?.[0];if(!point)continue;
+   const icon=L.divIcon({className:'route-option-map-label-wrap',html:'<span class="route-option-map-label'+(option===route?' is-selected':'')+'">'+esc(routeTime(option.duration))+'</span>',iconSize:[78,30],iconAnchor:[39,15]});
+   L.marker(point,{icon,title:routeOptionLabel(option),keyboard:true,zIndexOffset:200}).addTo(routeLayer).on('click',()=>routeChooseAlternative(i));
+  }
   for(const [i,stop] of (route.stops||[]).entries()){const icon=L.divIcon({className:'laukur-pin',html:'<div class="stop-map-pin">'+(i+1)+'</div>',iconSize:[29,29],iconAnchor:[15,15]});const marker=L.marker(stop.point,{icon,title:'Pietura '+(i+1)+' · '+stop.seller,zIndexOffset:1000,keyboard:true}).addTo(routeLayer);marker.bindPopup(()=>routeStopPopup(route,i))}
   for(const [point,type,label] of [[route.start,'start','A'],[route.end,'end','B']]){const icon=L.divIcon({className:'laukur-pin',html:'<div class="route-endpoint route-endpoint-'+type+'">'+label+'</div>',iconSize:[25,25],iconAnchor:[12,12]});L.marker(point,{icon,title:type==='start'?'Sākumpunkts':'Galamērķis',keyboard:true}).addTo(routeLayer)}
 }
@@ -1176,7 +1257,7 @@ function refreshRouteResults(){
  const panel=$('routeFlowSheet'),body=$('routeFlowBody'),old=Number(panel.dataset.step),scroll=body.scrollTop;
  panel.hidden=!n;panel.dataset.step=String(n);
  $('routeFlowTitle').textContent=routeStepTitles[n]||'';
- $('routeFlowClose').hidden=!d.ready;
+ $('routeFlowClose').hidden=!d.ready||routePicking();
  const active=document.activeElement,activeId=active?.id,action=body.contains(active)?active.getAttribute('onclick'):null;
  if(old!==n||n>=3){body.innerHTML=routeFlowContent(n,d);body.scrollTop=old===n?scroll:0;if(old===n&&activeId)$(activeId)?.focus({preventScroll:true});else if(old===n&&action){const btn=[...body.querySelectorAll('button')].find(b=>b.getAttribute('onclick')===action);btn?.focus({preventScroll:true})}}
  $('routeFlowFooter').innerHTML=routeFlowFooter(n,d);
@@ -1198,7 +1279,7 @@ function routeOfferCard(p){
 
 function cancelAutomaticStops(){if(routeAutoTimer!==null)clearTimeout(routeAutoTimer);routeAutoTimer=null;routeAutoKey=''}
 function syncAutomaticStops(){
- if(page!==1||detail>=0||publicSeller!==null||!routeData){cancelAutomaticStops();return}
+ if(page!==1||detail>=0||publicSeller!==null||!routeData||routePicking()){cancelAutomaticStops();return}
  const selection=selectedStops(),{stops,key}=selection;
  if(!stops.length||stops.length>10){
   if(routeAutoTimer!==null||stopPlan||stopPlanPending||stopPlanError)clearStopPlan();
@@ -1211,7 +1292,7 @@ function syncAutomaticStops(){
  routeAutoKey=key;
  routeAutoTimer=setTimeout(()=>{
   routeAutoTimer=null;routeAutoKey='';
-  if(page!==1||detail>=0||publicSeller!==null||!routeData)return;
+  if(page!==1||detail>=0||publicSeller!==null||!routeData||routePicking())return;
   if(selectedStops().key!==key){refreshRouteResults();return}
   calculateStops();
  },400);
@@ -1240,11 +1321,11 @@ function routeStopPopup(route,index){
  return '<h3>'+esc('Pietura '+(index+1)+' · '+(g?.seller||point.seller))+'</h3><p>'+esc(point.place||'')+'</p><strong>Ierašanās ap '+esc(stopArrival(route.arrivals[index],index))+'</strong><p>'+stopWait+' min saņemšanai</p>'+(g?g.items.map(o=>'<small>'+esc(o.icon)+' '+esc(o.name)+' · '+o.amount+' '+esc(o.unit)+'</small>').join(''):'');
 }
 
-const routeStepTitles=['','Maršruts','Filtri','Piedāvājumi pa ceļam','Rezervācijas un pieturas'];
+const routeStepTitles=['','Maršruts','Filtri','Piedāvājumi pa ceļam','Rezervācijas un pieturas','Izvēlies maršrutu'];
 let routeOpenSteps=new Set([1]),routeFilterOpen=false;
 function routeDashboard(){
- const ready=!!routeData,items=ready?routeMatches():[],shown=ready?displayedRoute():null,selection=ready?selectedStops():null,plan=ready?activeStopPlan(selection):null;
- return {ready,items,shown,selection,plan,selected:cloudUser?cloudTrip.size:db.cart.length,hidden:ready?routeCandidates().length-items.length:0};
+ const ready=!!routeData,picking=routePicking(),items=ready&&!picking?routeMatches():[],shown=ready?(picking?routeData:displayedRoute()):null,selection=ready?selectedStops():null,plan=ready&&!picking?activeStopPlan(selection):null;
+ return {ready,items,shown,selection,plan,selected:cloudUser?cloudTrip.size:db.cart.length,hidden:ready&&!picking?routeCandidates().length-items.length:0};
 }
 function routeStepSubtitle(n,d){
  if(n===1){const a=from.trim(),b=to.trim();return a||b?(a||'Sākumpunkts')+' → '+(b||'Galamērķis'):'Norādi sākumpunktu un galamērķi'}
@@ -1318,17 +1399,19 @@ function routeResults(d=routeDashboard()){
 }
 function routeCurrentStep(){return routeData?([...routeOpenSteps][0]||0):1}
 function routeTopSummary(d){
- return d.ready?'<button type="button" class="route-full-summary" onclick="routeToggleStep(1)" aria-label="Rediģēt maršrutu"><span><strong>'+esc(from)+' → '+esc(to)+'</strong><small>'+esc(routeStepSubtitle(2,d))+'</small></span><span class="route-edit-label">Mainīt ›</span></button>':'';
+ return d.ready?'<button type="button" class="route-full-summary" onclick="'+(routeAlternatives.length>1&&!routePicking()?'routeReopenAlternatives()':'routeToggleStep(1)')+'" aria-label="Rediģēt maršrutu"><span><strong>'+esc(from)+' → '+esc(to)+'</strong><small>'+esc(routePicking()?routeOptionLabel(routeData):routeStepSubtitle(2,d))+'</small></span><span class="route-edit-label">Mainīt ›</span></button>':'';
 }
+function routeReopenAlternatives(){if(routeAlternatives.length<2)return;clearStopPlan();routeOpenSteps=new Set([5]);refreshRouteResults();fitMapOffers()}
 function routePanelTools(d,n){
- if(!d.ready)return '';
+ if(!d.ready||routePicking())return '';
  return '<div class="route-flow-actions">'+[[2,'filter','Filtri',''],[3,'list','Piedāvājumi',d.items.length],[4,'route','Pieturas',d.selected]].map(([step,icon,label,count])=>'<button type="button" class="route-flow-tool" aria-pressed="'+(step===n)+'" onclick="routeToggleStep('+step+')">'+mapIcon(icon)+'<span>'+label+'</span>'+(count!==''?'<b>'+count+'</b>':'')+'</button>').join('')+'</div>';
 }
 function routeFlowContent(n,d){
- return n===1?routeInputContent():n===2?routeFilters():n===3?routeProductsContent(d):n===4?routeReserveContent(d):'';
+ return n===5?routeAlternativeContent():n===1?routeInputContent():n===2?routeFilters():n===3?routeProductsContent(d):n===4?routeReserveContent(d):'';
 }
-function routeViewFinalMap(){routeOpenSteps.clear();refreshRouteResults();fitMapOffers()}
+function routeViewFinalMap(){if(routePicking()){routeConfirmAlternative();return}routeOpenSteps.clear();refreshRouteResults();fitMapOffers()}
 function routeFlowFooter(n,d){
+ if(n===5)return '<button type="button" class="route-step-secondary" onclick="routeNavigateStep(1)">Mainīt A/B</button><button type="button" onclick="routeConfirmAlternative()">Turpināt</button>';
  if(n===2)return '<button type="button" class="wide" onclick="routeNavigateStep(3)">Skatīt piedāvājumus (<span id="routeFilteredCount">'+d.items.length+'</span>)</button>';
  if(n===3)return '<button type="button" class="route-step-secondary" onclick="routeNavigateStep(2)">‹ Filtri</button><button type="button" onclick="routeNavigateStep(4)" '+(!d.selected?'disabled':'')+'>Turpināt · '+d.selected+' atzīmēti</button>';
  if(n===4)return '<button type="button" class="route-step-secondary" onclick="routeNavigateStep(3)">‹ Produkti</button><button type="button" onclick="routeViewFinalMap()" '+(d.selection?.stops.length&&!d.plan?'disabled':'')+'>'+(d.plan?'Rādīt maršrutu ar pieturām':'Atvērt karti')+'</button>';
@@ -1336,7 +1419,7 @@ function routeFlowFooter(n,d){
 }
 function routePage(){
  syncAutomaticStops();const d=routeDashboard(),n=routeCurrentStep();
- return '<div class="nearby-stage route-fullscreen'+(d.ready?' route-ready':'')+'" id="routeFullscreen"><div id="routeMapArea" '+(d.ready?'':'hidden')+'>'+(d.ready?map(d.items,true):'')+'</div><div class="nearby-mode">'+marketTabs()+'</div><div id="routeTopSummary">'+routeTopSummary(d)+'</div><div id="routePanelTools">'+routePanelTools(d,n)+'</div><section class="nearby-sheet route-flow-sheet" id="routeFlowSheet" data-step="'+n+'" '+(n?'':'hidden')+' aria-label="Maršruta plānošana"><div class="nearby-sheet-head"><h2 id="routeFlowTitle">'+esc(routeStepTitles[n]||'')+'</h2>'+nearbyTool('close','Aizvērt paneli','routeViewFinalMap()','id="routeFlowClose" '+(d.ready?'':'hidden'))+'</div><div class="nearby-sheet-body" id="routeFlowBody">'+routeFlowContent(n,d)+'</div><div class="route-flow-footer" id="routeFlowFooter">'+routeFlowFooter(n,d)+'</div></section><small class="route-map-message" id="mapTileStatus" role="status"></small></div>';
+ return '<div class="nearby-stage route-fullscreen'+(d.ready?' route-ready':'')+'" id="routeFullscreen"><div id="routeMapArea" '+(d.ready?'':'hidden')+'>'+(d.ready?map(d.items,true):'')+'</div><div class="nearby-mode">'+marketTabs()+'</div><div id="routeTopSummary">'+routeTopSummary(d)+'</div><div id="routePanelTools">'+routePanelTools(d,n)+'</div><section class="nearby-sheet route-flow-sheet" id="routeFlowSheet" data-step="'+n+'" '+(n?'':'hidden')+' aria-label="Maršruta plānošana"><div class="nearby-sheet-head"><h2 id="routeFlowTitle">'+esc(routeStepTitles[n]||'')+'</h2>'+nearbyTool('close','Aizvērt paneli','routeViewFinalMap()','id="routeFlowClose" '+(d.ready&&!routePicking()?'':'hidden'))+'</div><div class="nearby-sheet-body" id="routeFlowBody">'+routeFlowContent(n,d)+'</div><div class="route-flow-footer" id="routeFlowFooter">'+routeFlowFooter(n,d)+'</div></section><small class="route-map-message" id="mapTileStatus" role="status"></small></div>';
 }
 function routeToggleStep(n){
  if(!routeStepTitles[n]||!routeData&&n!==1)return;

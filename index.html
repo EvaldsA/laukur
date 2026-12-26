@@ -857,7 +857,7 @@ function map(items=matches(),fullscreen=false){
 function removeActiveMap(){
   if(!activeMap)return;
   try{const c=activeMap.getCenter();mapViewport[activeMapMode]={center:[c.lat,c.lng],zoom:activeMap.getZoom()};activeMap.remove()}catch(e){}
-  activeMap=null;activeMapElement=null;activeMapMode=null;markerLayer=null;mapUserMarker=null;nearbyRadiusLayer=null;routeRadiusLayer=null;routeRadiusSource=null;routeRadiusValue=0;routeLayer=null;drawnRoute=null;visibleMapIndexes='';
+  activeMap=null;activeMapElement=null;activeMapMode=null;markerLayer=null;mapUserMarker=null;nearbyRadiusLayer=null;routeRadiusLayer=null;routeRadiusSource=null;routeRadiusValue=0;routeRadiusSources=[];routeRadiusPreview=false;routeLayer=null;drawnRoute=null;visibleMapIndexes='';
 }
 function fitMapOffers(){
   if(!activeMap||!mapRequest)return;
@@ -939,7 +939,8 @@ function updateMapMarkers(){
 }
 // Shared subtle search-zone appearance. Non-interactive so map pins remain tappable.
 const mapSearchZoneStyle={pane:'nearbyRadiusPane',color:'#28613d',opacity:.48,weight:1.5,dashArray:'6 5',fillColor:'#48965b',fillOpacity:.07,interactive:false};
-let routeRadiusLayer=null,routeRadiusSource=null,routeRadiusValue=0;
+let routeRadiusLayer=null,routeRadiusSource=null,routeRadiusValue=0,routeRadiusSources=[],routeRadiusPreview=false;
+const routeRadiusOutlineCache=new WeakMap();
 function mapSearchZonePane(){
  const pane=activeMap.getPane('nearbyRadiusPane')||activeMap.createPane('nearbyRadiusPane');pane.style.zIndex='350';pane.style.pointerEvents='none';
 }
@@ -1041,15 +1042,27 @@ function routeRadiusOutline(line,r){
 }
 function drawRouteRadius(){
  if(!activeMap||activeMapMode!==1)return;
- // The offer filter measures distance against the original route, even after adding stops.
- const source=mapRequest?.route&&!routePicking()?routeData:null,km=Number(radius);
- if(source===routeRadiusSource&&km===routeRadiusValue)return;
+ // In comparison show all search corridors; after selection show the chosen base route only.
+ // Product distance is measured against that base route, even after adding pickup stops.
+ const source=mapRequest?.route?routeData:null,km=Number(radius);
+ const picking=routePicking(),options=source&&picking?(mapRequest.alternatives||[]):[];
+ const sources=source?[...options.filter(option=>option!==source),source]:[];
+ if(source===routeRadiusSource&&km===routeRadiusValue&&picking===routeRadiusPreview&&sources.length===routeRadiusSources.length&&sources.every((option,i)=>option===routeRadiusSources[i]))return;
  if(routeRadiusLayer){routeRadiusLayer.remove();routeRadiusLayer=null}
- routeRadiusSource=source;routeRadiusValue=km;
+ routeRadiusSource=source;routeRadiusValue=km;routeRadiusSources=sources;routeRadiusPreview=picking;
  if(!source?.line||!Number.isFinite(km)||km<=0)return;
- const outline=routeRadiusOutline(source.line,km);if(!outline.length)return;
  mapSearchZonePane();
- routeRadiusLayer=L.polyline(outline,{...mapSearchZoneStyle,fill:false,weight:1.5,smoothFactor:.25,lineJoin:'round',lineCap:'round'}).addTo(activeMap);
+ const layers=[];
+ for(const option of sources){
+  if(!option?.line)continue;
+  let cache=routeRadiusOutlineCache.get(option);if(!cache){cache=new Map();routeRadiusOutlineCache.set(option,cache)}
+  if(!cache.has(km))cache.set(km,routeRadiusOutline(option.line,km));
+  const outline=cache.get(km);if(!outline.length)continue;
+  const chosen=option===source;
+  const previewStyle=picking?(chosen?{color:'#28613d',opacity:.72,weight:1.8}:{color:'#76899a',opacity:.5,weight:1.5}):{};
+  layers.push(L.polyline(outline,{...mapSearchZoneStyle,fill:false,weight:1.5,smoothFactor:.25,lineJoin:'round',lineCap:'round',...previewStyle}));
+ }
+ if(layers.length)routeRadiusLayer=L.featureGroup(layers).addTo(activeMap);
 }
 function drawNearbyRadius(){
  if(!activeMap||activeMapMode!==0)return;

@@ -233,6 +233,7 @@ nav .sell-nav-icon{position:relative;display:inline-block}nav .sell-nav-dot{posi
 .profile-pickup-options .nearby-city-option{white-space:normal;overflow-wrap:anywhere;line-height:1.35}.profile-pickup-options .nearby-city-option small{font-weight:400;color:#647766}.profile-pickup-status,.profile-pickup-note{font-size:12px;color:#617361;margin:5px 0 12px;line-height:1.4}.profile-pickup-note a{color:inherit;text-decoration:underline}#cloud_pickup{margin-bottom:5px}
 .route-fullscreen .route-flow-sheet[data-step="5"]{bottom:16px;max-height:48%;}.route-alternatives{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px}.route-option{display:grid;justify-items:start;text-align:left;background:#f4f6f7;color:#364b58;border:1px solid #d5dfe6;padding:10px;gap:4px;min-width:0}.route-option[aria-pressed=true]{background:#e8f1ff;border-color:#1769d2;color:#144c93;box-shadow:inset 0 0 0 1px #1769d2}.route-option strong{font-size:16px}.route-option small{font-size:12px}.route-option-line{width:26px;height:4px;border-radius:4px;background:#76899a}.route-option[aria-pressed=true] .route-option-line{background:#1769d2}.route-choice-hint{margin:8px 0 0;font-size:12px;color:#51665a}
 .route-option-map-label-wrap{background:transparent;border:0}.route-option-map-label{display:grid;place-items:center;min-height:28px;padding:4px 8px;border-radius:20px;background:#fff;color:#40576a;border:2px solid #76899a;font:700 12px system-ui;white-space:nowrap;box-shadow:0 1px 5px #0002}.route-option-map-label.is-selected{border-color:#1769d2;background:#1769d2;color:white}
+.route-compare-radius{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:13px;font-weight:600}.route-compare-radius select{width:98px;margin:0;padding:7px 9px;font-size:13px}.route-fullscreen .route-flow-sheet[data-step="5"]{max-height:54%}
 </style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div><div>Atrodi lauku labumus pa ceļam!</div><div class="demo-header">Testa versija · rezervācijas bez priekšapmaksas</div></header><main id="main"></main><nav id="nav"></nav><dialog id="googleWelcome" aria-labelledby="googleWelcomeTitle" aria-describedby="googleWelcomeDescription"><h2 id="googleWelcomeTitle">Laipni lūgti Laukur!</h2><p id="googleWelcomeDescription">Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.</p><button id="googleWelcomeButton" type="button" class="welcome-go" onclick="googleWelcomeSignIn()"><span class="social-google" aria-hidden="true">G</span><span id="googleWelcomeButtonLabel">Turpināt ar Google</span></button><p class="welcome-error" id="googleWelcomeError" role="status"></p><button type="button" class="welcome-skip" onclick="googleWelcomeDismiss()">Turpināt bez konta</button></dialog><dialog id="guestAuthDialog" aria-labelledby="guestAuthTitle" aria-describedby="guestAuthText"><h2 id="guestAuthTitle">Nepieciešams pierakstīties</h2><p id="guestAuthText">Lai turpinātu, pieraksties savā Laukur kontā.</p><button type="button" class="wide" onclick="guestAuthSignIn()">Pierakstīties</button><button type="button" class="welcome-skip" onclick="$('guestAuthDialog').close()">Turpināt bez konta</button></dialog><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><aside id="quickRequest" class="quick-request" hidden role="region" aria-label="Jauns rezervācijas pieprasījums"></aside><dialog id="cloudProblemDialog" class="review-dialog cloud-cancel-dialog" aria-label="Ziņot par problēmu"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initial=[{name:'Zemenes',icon:'🍓',place:'Koknese',price:5,qty:8,unit:'kg',seller:'Ilze',km:3},{name:'Olas',icon:'🥚',place:'Aizkraukle',price:3,qty:6,unit:'10 gab.',seller:'Jānis',km:2},{name:'Medus',icon:'🍯',place:'Lielvārde',price:8,qty:4,unit:'kg',seller:'Anna',km:4}];
@@ -531,7 +532,7 @@ function status(j,s){if(!cloudUser)guestLoginPrompt('Lai apstrādātu rezervāci
 const demoTownCoords={'koknese':[56.650,25.433],'aizkraukle':[56.60108,25.25425],'lielvārde':[56.72066,24.80743]};
 const routePlaces={'Rīga':[56.9496,24.1052],'Jēkabpils':[56.49903,25.85735],'Koknese':demoTownCoords.koknese,'Aizkraukle':demoTownCoords.aizkraukle,'Lielvārde':demoTownCoords['lielvārde'],'Ogre':[56.8162,24.6140],'Pļaviņas':[56.6178,25.7250],'Jelgava':[56.6511,23.7214],'Daugavpils':[55.8833,26.5333],'Rēzekne':[56.5103,27.3409],'Valmiera':[57.5387,25.4264],'Cēsis':[57.3127,25.2749],'Liepāja':[56.5047,21.0108],'Ventspils':[57.3894,21.5606],'Jūrmala':[56.968,23.770]};
 const routeEndpoint='https://router.project-osrm.org/route/v1/driving/';
-let routeAlternatives=[];
+let routeAlternatives=[],routeAllOptions=[];
 let routePanelCollapsed=false,routeData=null,routeError='',routePending=false,routeSerial=0,routeAbort=null,lastRouteRequest=0,drawnRoute=null,routeLayer=null;
 const routeCache=new Map(),routeAmounts=new Map(),routeDistanceCache=new Map();
 let stopPlan=null,stopPlanPending='',stopPlanError='',stopPlanErrorKey='',stopSerial=0,stopAbort=null,stopDeparture='',stopWait=10,routeAutoTimer=null,routeAutoKey='';const stopPlanCache=new Map();
@@ -541,10 +542,10 @@ function resolveRoutePoint(input){
   if(num){const a=Number(num[1]),b=Number(num[2]);return a>=-90&&a<=90&&b>=-180&&b<=180?[a,b]:null}
   const name=Object.keys(routePlaces).find(n=>normalizePlace(n)===normalizePlace(value));return name?routePlaces[name]:null;
 }
-function clearRoute(){clearStopPlan();routeSerial++;if(routeAbort)routeAbort.abort();routeAbort=null;routeData=null;routeAlternatives=[];routePanelCollapsed=false;routeOpenSteps=new Set([1]);routeError='';routePending=false;routeDistanceCache.clear()}
+function clearRoute(){clearStopPlan();routeSerial++;if(routeAbort)routeAbort.abort();routeAbort=null;routeData=null;routeAlternatives=[];routeAllOptions=[];routePanelCollapsed=false;routeOpenSteps=new Set([1]);routeError='';routePending=false;routeDistanceCache.clear()}
 function routeTime(seconds){const mins=Math.round(seconds/60);return (mins>=60?Math.floor(mins/60)+' h ':'')+(mins%60)+' min'}
 function routeKm(km){return km.toLocaleString('lv-LV',{maximumFractionDigits:1,minimumFractionDigits:0})+' km'}
-function routePicking(){return routeAlternatives.length>1&&routeOpenSteps.has(5)}
+function routePicking(){return routeAlternatives.length>0&&routeOpenSteps.has(5)}
 function routeOptionLabel(r){return routeTime(r.duration)+' · '+routeKm(r.distance/1000)}
 function routeReadAlternatives(json,cacheKey){
  if(json.code!=='Ok'||!Array.isArray(json.routes))throw Error('No route');
@@ -558,7 +559,66 @@ function routeReadAlternatives(json,cacheKey){
  }
  if(!options.length)throw Error('No route');
  options.sort((a,b)=>a.duration-b.duration);
- return options.slice(0,3);
+ return options.slice(0,4);
+}
+// Only offer reasonably quick routes whose product-search corridors actually separate.
+// Distance is measured from a sample point to the entire competing polyline, not just its waypoints.
+const ROUTE_MAX_TIME_FACTOR=1.30;
+function routeTimeEligible(options){
+ if(!options.length)return [];
+ const fastest=options[0].duration;
+ return options.filter(option=>option.duration<=fastest*ROUTE_MAX_TIME_FACTOR+1e-6);
+}
+function routeRadiusIndex(line,threshold){
+ const grid=new Map(),long=[],size=threshold;
+ const key=(x,y)=>x+','+y;
+ for(let i=1;i<line.length;i++){
+  const a=line[i-1],b=line[i],seg=[a,b],x0=Math.floor(Math.min(a[0],b[0])/size),x1=Math.floor(Math.max(a[0],b[0])/size),y0=Math.floor(Math.min(a[1],b[1])/size),y1=Math.floor(Math.max(a[1],b[1])/size);
+  if((x1-x0+1)*(y1-y0+1)>256){long.push(seg);continue}
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=key(x,y);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(seg)}
+ }
+ const limit=threshold*threshold;
+ function touches(p,[a,b]){
+  const dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/d)):0;
+  return (p[0]-a[0]-t*dx)**2+(p[1]-a[1]-t*dy)**2<=limit;
+ }
+ return p=>{
+  if(long.some(s=>touches(p,s)))return true;
+  const cx=Math.floor(p[0]/size),cy=Math.floor(p[1]/size);
+  for(let x=cx-1;x<=cx+1;x++)for(let y=cy-1;y<=cy+1;y++)for(const seg of grid.get(key(x,y))||[])if(touches(p,seg))return true;
+  return false;
+ };
+}
+function routeDistinctCorridor(line,indexes,r){
+ const step=Math.min(1,Math.max(.25,r/2)),separate=p=>indexes.every(near=>!near(p));
+ for(let i=1;i<line.length;i++){
+  const a=line[i-1],b=line[i],dx=b[0]-a[0],dy=b[1]-a[1],n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/step));
+  for(let k=0;k<n;k++){const t=k/n;if(separate([a[0]+dx*t,a[1]+dy*t]))return true}
+ }
+ return separate(line.at(-1));
+}
+function routeOptionsForRadius(options,km){
+ const candidates=routeTimeEligible(options);if(candidates.length<2)return candidates;
+ const r=Number(km);if(!Number.isFinite(r)||r<=0)return candidates.slice(0,1);
+ const first=candidates[0],lat=first.start[0],lng=first.start[1],sx=111.32*Math.max(.1,Math.cos((lat+first.end[0])*Math.PI/360));
+ const project=p=>[(p[1]-lng)*sx,(p[0]-lat)*111.32];
+ const accepted=[first],indexes=[routeRadiusIndex(first.line.map(project),r*2)];
+ for(const option of candidates.slice(1)){
+  const line=option.line.map(project);
+  if(routeDistinctCorridor(line,indexes,r)){accepted.push(option);indexes.push(routeRadiusIndex(line,r*2))}
+  if(accepted.length===3)break;
+ }
+ return accepted;
+}
+function routeRefreshCriteria(){routeAlternatives=routeOptionsForRadius(routeAllOptions,radius)}
+function routeSetRadius(value){
+ const n=Number(value);if(![1,5,10,20].includes(n))return;
+ const picking=routePicking();radius=n;routeRefreshCriteria();
+ // Do not change a confirmed route simply because its product filter has changed.
+ // In the comparison screen only, highlight the fastest eligible option if the old preview is filtered out.
+ if(picking&&!routeAlternatives.includes(routeData)&&routeAlternatives.length){clearStopPlan();routeDistanceCache.clear();routeData=routeAlternatives[0]}
+ refreshRouteResults();
+ if(picking)fitMapOffers();
 }
 // Preserve the chosen road branch when recalculating the trip with pickup stops.
 // Select up to two shape points on the chosen route far from competing variants.
@@ -601,8 +661,8 @@ function routeStopArrivals(legs,entries,count){
  return arrivals;
 }
 function routeLoadAlternatives(options){
- routeAlternatives=options;for(const option of options)if(!option.anchors)option.anchors=routeOptionAnchors(option,options);routeData=options[0];routePanelCollapsed=true;
- routeOpenSteps=new Set([options.length>1?5:2]);
+ routeAllOptions=routeTimeEligible(options);for(const option of routeAllOptions)if(!option.anchors)option.anchors=routeOptionAnchors(option,routeAllOptions);routeRefreshCriteria();routeData=routeAlternatives[0];routePanelCollapsed=true;
+ routeOpenSteps=new Set([routeAlternatives.length>1?5:2]);
 }
 function routeChooseAlternative(index){
  if(!routePicking()||!routeAlternatives[index]||routeData===routeAlternatives[index])return;
@@ -610,7 +670,7 @@ function routeChooseAlternative(index){
 }
 function routeConfirmAlternative(){if(!routePicking())return;routeOpenSteps=new Set([2]);refreshRouteResults()}
 function routeAlternativeContent(){
- return '<div class="route-alternatives" role="group" aria-label="Maršruta varianti">'+routeAlternatives.map((r,i)=>'<button type="button" class="route-option" aria-pressed="'+(r===routeData)+'" onclick="routeChooseAlternative('+i+')"><span class="route-option-line"></span><strong>'+esc(routeTime(r.duration))+'</strong><small>'+esc(routeKm(r.distance/1000))+(i===0?' · Ātrākais':'')+'</small></button>').join('')+'</div><p class="route-choice-hint">Pieskaries maršrutam kartē vai izvēlies variantu šeit.</p>';
+ return '<div class="route-alternatives" role="group" aria-label="Maršruta varianti">'+routeAlternatives.map((r,i)=>'<button type="button" class="route-option" aria-pressed="'+(r===routeData)+'" onclick="routeChooseAlternative('+i+')"><span class="route-option-line"></span><strong>'+esc(routeTime(r.duration))+'</strong><small>'+esc(routeKm(r.distance/1000))+(i===0?' · Ātrākais':'')+'</small></button>').join('')+ '</div><div class="route-compare-radius"><label for="routeCompareRadius">Meklēšanas rādiuss</label><select id="routeCompareRadius" onchange="routeSetRadius(this.value)">'+[1,5,10,20].map(n=>'<option value="'+n+'" '+(radius===n?'selected':'')+'>'+n+' km</option>').join('')+'</select></div><p class="route-choice-hint">'+(routeAlternatives.length>1?'Pieskaries maršrutam kartē vai izvēlies variantu šeit.':'Pie šī rādiusa nav pietiekami atšķirīgu alternatīvu.')+'</p>';
 }
 async function calculateRoute(){
   if(!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}if(routePending)return;
@@ -624,7 +684,18 @@ async function calculateRoute(){
   try{
     const wait=Math.max(0,1000-(Date.now()-lastRouteRequest));if(wait)await new Promise(r=>setTimeout(r,wait));if(id!==routeSerial)return;
     lastRouteRequest=Date.now();const timeout=setTimeout(()=>controller.abort(),15000);
-    let response;try{response=await fetch(routeEndpoint+start[1]+','+start[0]+';'+end[1]+','+end[0]+'?alternatives=true&overview=full&geometries=geojson&steps=false&generate_hints=false',{signal:controller.signal})}finally{clearTimeout(timeout)}
+    let response;try{
+      const url=routeEndpoint+start[1]+','+start[0]+';'+end[1]+','+end[0]+'?alternatives=3&overview=full&geometries=geojson&steps=false&generate_hints=false';
+      response=await fetch(url,{signal:controller.signal});
+      // Some OSRM deployments only permit a single alternative. Retry only on an explicit unsupported/invalid request.
+      if(response.status===400){
+        const issue=await response.clone().json().catch(()=>null);
+        if(['TooBig','InvalidOptions','InvalidQuery','InvalidValue','NotImplemented'].includes(issue?.code)){
+          await new Promise(r=>setTimeout(r,Math.max(0,1000-(Date.now()-lastRouteRequest))));if(id!==routeSerial)return;
+          lastRouteRequest=Date.now();response=await fetch(url.replace('alternatives=3','alternatives=true'),{signal:controller.signal});
+        }
+      }
+    }finally{clearTimeout(timeout)}
     if(!response.ok)throw Error('HTTP '+response.status);const json=await response.json(),options=routeReadAlternatives(json,cacheKey);
     if(id!==routeSerial)return;routeLoadAlternatives(options);routeCache.set(cacheKey,options);if(routeCache.size>20)routeCache.delete(routeCache.keys().next().value);
   }catch(e){if(id===routeSerial)routeError='Maršrutu pašlaik nevar aprēķināt. Pārbaudi internetu un mēģini vēlreiz.'}
@@ -1374,9 +1445,9 @@ function routeToggleCategory(key){
 }
 function routeFilterSummary(){return radius+' km · '+(routeCategorySet.size?routeCategoryGroups.filter(g=>routeCategorySet.has(g[0])).map(g=>g[2]).join(', '):'Visi produkti')+(query.trim()?' · '+query.trim():'')+' · '+stopWait+' min/pietura'}
 function routeFilters(){
- return '<div class="route-filter-fields"><label for="routeRadius">Attālums no maršruta</label><select id="routeRadius" onchange="radius=+this.value;refreshRouteResults()">'+[1,5,10,20].map(n=>'<option value="'+n+'" '+(radius===n?'selected':'')+'>'+n+' km</option>').join('')+'</select><label>Produktu kategorijas</label>'+routeCategoryButtons()+'<label for="routeQuery">Meklēt produktu (pēc izvēles)</label><input id="routeQuery" placeholder="Zemenes, olas, medus..." value="'+esc(query)+'" oninput="query=this.value;refreshRouteResults()"><label for="routeStopWait">Laiks katrā pieturā</label><select id="routeStopWait" onchange="changeStopWait(this.value)">'+[5,10].map(n=>'<option value="'+n+'" '+(n===stopWait?'selected':'')+'>'+n+' min</option>').join('')+'</select><button type="button" class="wide route-filter-clear" onclick="routeClearFilters()">Notīrīt filtrus</button></div><p class="route-summary-info">Attālums mērīts taisnā līnijā līdz maršrutam.</p>';
+ return '<div class="route-filter-fields"><label for="routeRadius">Attālums no maršruta</label><select id="routeRadius" onchange="routeSetRadius(this.value)">'+[1,5,10,20].map(n=>'<option value="'+n+'" '+(radius===n?'selected':'')+'>'+n+' km</option>').join('')+'</select>'+(routeAllOptions.length>1?'<button type="button" class="wide route-filter-clear" onclick="routeReopenAlternatives()">Salīdzināt maršrutus</button>':'')+'<label>Produktu kategorijas</label>'+routeCategoryButtons()+'<label for="routeQuery">Meklēt produktu (pēc izvēles)</label><input id="routeQuery" placeholder="Zemenes, olas, medus..." value="'+esc(query)+'" oninput="query=this.value;refreshRouteResults()"><label for="routeStopWait">Laiks katrā pieturā</label><select id="routeStopWait" onchange="changeStopWait(this.value)">'+[5,10].map(n=>'<option value="'+n+'" '+(n===stopWait?'selected':'')+'>'+n+' min</option>').join('')+'</select><button type="button" class="wide route-filter-clear" onclick="routeClearFilters()">Notīrīt filtrus</button></div><p class="route-summary-info">Attālums mērīts taisnā līnijā līdz maršrutam.</p>';
 }
-function routeClearFilters(){radius=5;query='';stopWait=10;routeCategorySet.clear();const r=$('routeRadius'),q=$('routeQuery'),w=$('routeStopWait');if(r)r.value=5;if(q)q.value='';if(w)w.value='10';routePaintCategories();refreshRouteResults()}
+function routeClearFilters(){query='';stopWait=10;routeCategorySet.clear();const r=$('routeRadius'),q=$('routeQuery'),w=$('routeStopWait');if(r)r.value=5;if(q)q.value='';if(w)w.value='10';routePaintCategories();routeSetRadius(5)}
 function routeUnavailableNote(){return '<p class="route-screen-note">Vispirms norādi sākumpunktu un galamērķi un aprēķini maršrutu.</p><button type="button" class="wide route-step-secondary" onclick="routeNavigateStep(1)">Atvērt maršrutu</button>'}
 function routeMapContent(d){
  if(!d.ready)return routeUnavailableNote();
@@ -1399,9 +1470,9 @@ function routeResults(d=routeDashboard()){
 }
 function routeCurrentStep(){return routeData?([...routeOpenSteps][0]||0):1}
 function routeTopSummary(d){
- return d.ready?'<button type="button" class="route-full-summary" onclick="'+(routeAlternatives.length>1&&!routePicking()?'routeReopenAlternatives()':'routeToggleStep(1)')+'" aria-label="Rediģēt maršrutu"><span><strong>'+esc(from)+' → '+esc(to)+'</strong><small>'+esc(routePicking()?routeOptionLabel(routeData):routeStepSubtitle(2,d))+'</small></span><span class="route-edit-label">Mainīt ›</span></button>':'';
+ return d.ready?'<button type="button" class="route-full-summary" onclick="'+(routeAllOptions.length>1&&!routePicking()?'routeReopenAlternatives()':'routeToggleStep(1)')+'" aria-label="Rediģēt maršrutu"><span><strong>'+esc(from)+' → '+esc(to)+'</strong><small>'+esc(routePicking()?routeOptionLabel(routeData):routeStepSubtitle(2,d))+'</small></span><span class="route-edit-label">Mainīt ›</span></button>':'';
 }
-function routeReopenAlternatives(){if(routeAlternatives.length<2)return;clearStopPlan();routeOpenSteps=new Set([5]);refreshRouteResults();fitMapOffers()}
+function routeReopenAlternatives(){if(routeAllOptions.length<2)return;clearStopPlan();routeRefreshCriteria();if(!routeAlternatives.includes(routeData)){routeDistanceCache.clear();routeData=routeAlternatives[0]}routeOpenSteps=new Set([5]);refreshRouteResults();fitMapOffers()}
 function routePanelTools(d,n){
  if(!d.ready||routePicking())return '';
  return '<div class="route-flow-actions">'+[[2,'filter','Filtri',''],[3,'list','Piedāvājumi',d.items.length],[4,'route','Pieturas',d.selected]].map(([step,icon,label,count])=>'<button type="button" class="route-flow-tool" aria-pressed="'+(step===n)+'" onclick="routeToggleStep('+step+')">'+mapIcon(icon)+'<span>'+label+'</span>'+(count!==''?'<b>'+count+'</b>':'')+'</button>').join('')+'</div>';

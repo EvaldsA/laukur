@@ -1484,7 +1484,7 @@ function routeFlowContent(n,d){
 }
 function routeViewFinalMap(){if(routePicking()){routeConfirmAlternative();return}routeOpenSteps.clear();refreshRouteResults();fitMapOffers()}
 function routeFlowFooter(n,d){
- if(n===5)return '<button type="button" class="route-step-secondary" onclick="routeNavigateStep(1)">Mainīt A/B</button><button type="button" onclick="routeConfirmAlternative()">Turpināt</button>';
+ if(n===5)return '<button type="button" class="wide" onclick="routeConfirmAlternative()">Turpināt</button>';
  if(n===2)return '<button type="button" class="wide" onclick="routeNavigateStep(3)">Skatīt piedāvājumus (<span id="routeFilteredCount">'+d.items.length+'</span>)</button>';
  if(n===3)return '<button type="button" class="route-step-secondary" onclick="routeNavigateStep(2)">‹ Filtri</button><button type="button" onclick="routeNavigateStep(4)" '+(!d.selected?'disabled':'')+'>Turpināt · '+d.selected+' atzīmēti</button>';
  if(n===4)return '<button type="button" class="route-step-secondary" onclick="routeNavigateStep(3)">‹ Produkti</button><button type="button" onclick="routeViewFinalMap()" '+(d.selection?.stops.length&&!d.plan?'disabled':'')+'>'+(d.plan?'Rādīt maršrutu ar pieturām':'Atvērt karti')+'</button>';

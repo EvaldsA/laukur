@@ -1550,7 +1550,7 @@ function nearbyPaintCitySuggestions(){
  if(nearbyCityOpen&&nearbyCityActive>=0)input.setAttribute('aria-activedescendant','nearbyCityOption'+nearbyCityActive);else input.removeAttribute('aria-activedescendant');
  if(note){note.hidden=!nearbyCity||nearbyCityKey(nearbyCityQuery)===nearbyCityKey(nearbyCity);note.textContent=nearbyCity?'Atlasītā vieta: '+nearbyCity:''}
 }
-function nearbySearchCity(value){nearbyCityQuery=value;nearbyCityOpen=true;nearbyCityActive=-1;nearbyPaintCitySuggestions()}
+function nearbySearchCity(value){if(!value.trim()&&nearbyCity){nearbyClearCity();return}nearbyCityQuery=value;nearbyCityOpen=true;nearbyCityActive=-1;nearbyPaintCitySuggestions()}
 function nearbyOpenCity(){nearbyCityOpen=true;nearbyCityActive=-1;nearbyPaintCitySuggestions()}
 function nearbyCityKeys(event){
  if(event.key==='Escape'){nearbyCityOpen=false;nearbyCityActive=-1;nearbyPaintCitySuggestions();event.preventDefault();return}
@@ -1561,7 +1561,7 @@ function nearbyCityKeys(event){
 function nearbySetCity(value){const city=nearbyCityNames().find(name=>nearbyCityKey(name)===nearbyCityKey(value));if(!city)return;if(nearbyCity!==city)nearbyCityRadius=city==='Rīga'||city==='Jūrmala'?15:5;nearbyCity=city;nearbyCityQuery=city;nearbyCityOpen=false;nearbyCityActive=-1;render();nearbyFocusCity()}
 function nearbyClearCity(){nearbyCity='';nearbyCityQuery='';nearbyCityOpen=true;nearbyCityActive=-1;render();$('nearbyCity')?.focus()}
 function nearbyCityInput(){
- return '<label for="nearbyCity">Pilsēta</label><div class="nearby-city-field"><input type="text" id="nearbyCity" role="combobox" aria-autocomplete="list" aria-controls="nearbyCitySuggestions" aria-expanded="'+nearbyCityOpen+'" '+(nearbyCityOpen&&nearbyCityActive>=0?'aria-activedescendant="nearbyCityOption'+nearbyCityActive+'" ':'')+'value="'+esc(nearbyCityQuery)+'" placeholder="Ieraksti pilsētas nosaukumu" autocomplete="off" autocorrect="off" spellcheck="false" onfocus="nearbyOpenCity()" oninput="nearbySearchCity(this.value)" onkeydown="nearbyCityKeys(event)"><button type="button" class="nearby-city-clear" aria-label="Notīrīt pilsētu" onclick="nearbyClearCity()">'+mapIcon('close')+'</button></div><div class="nearby-city-options" id="nearbyCitySuggestions" role="listbox" aria-label="Pilsētu ieteikumi" '+(nearbyCityOpen?'':'hidden')+'>'+(nearbyCityOpen?nearbyCitySuggestionHTML():'')+'</div><small id="nearbyCitySelected" '+(!nearbyCity||nearbyCityKey(nearbyCityQuery)===nearbyCityKey(nearbyCity)?'hidden':'')+'>'+ (nearbyCity?'Atlasītā vieta: '+esc(nearbyCity):'')+'</small>';
+ return '<label for="nearbyCity">Pilsēta</label><div class="nearby-city-field"><input type="text" id="nearbyCity" role="combobox" aria-autocomplete="list" aria-controls="nearbyCitySuggestions" aria-expanded="'+nearbyCityOpen+'" '+(nearbyCityOpen&&nearbyCityActive>=0?'aria-activedescendant="nearbyCityOption'+nearbyCityActive+'" ':'')+'value="'+esc(nearbyCityQuery)+'" placeholder="Ieraksti pilsētas nosaukumu" autocomplete="off" autocorrect="off" spellcheck="false" onfocus="nearbyOpenCity()" oninput="nearbySearchCity(this.value)" onkeydown="nearbyCityKeys(event)"></div><div class="nearby-city-options" id="nearbyCitySuggestions" role="listbox" aria-label="Pilsētu ieteikumi" '+(nearbyCityOpen?'':'hidden')+'>'+(nearbyCityOpen?nearbyCitySuggestionHTML():'')+'</div><small id="nearbyCitySelected" '+(!nearbyCity||nearbyCityKey(nearbyCityQuery)===nearbyCityKey(nearbyCity)?'hidden':'')+'>'+ (nearbyCity?'Atlasītā vieta: '+esc(nearbyCity):'')+'</small>';
 }
 function nearbySetRadius(value){const n=Number(value);if(![5,20,50].includes(n))return;nearbyRadius=n;render();if(nearbyScope==='near')focusMapAround(mapUserPoint,n)}
 function nearbyResetFilters(){nearbyScope='all';nearbyCity='';nearbyCityQuery='';nearbyCityOpen=false;nearbyCityActive=-1;nearbyCityRadius=5;nearbyProduct='';nearbyRadius=20}
@@ -2004,7 +2004,7 @@ function mountPickupMap(){}
 function pickupSelected(d){const loc=d?.pickupLocation;return !!(loc&&loc.address===d.place&&precisePickup(d)&&loc.lat===d.lat&&loc.lng===d.lng)}
 function pickupStatusText(d){return pickupMessage||(pickupGeoPending?'Meklējam tuvākās adreses…':pickupSelected(d)?'✓ Saņemšanas adrese izvēlēta.':'Izvēlies adresi no piedāvātā saraksta.')}
 function pickupForm(d){
- return '<div class="pickup-details"><small id="pickupPointStatus" class="pickup-status" role="status">'+esc(pickupStatusText(d))+'</small><small class="pickup-help">GPS palīdz atrast reģistrētu adresi tuvumā. Izvēlētā adrese un tās koordinātas būs redzamas pircējiem. Adrešu avots: <a href="https://data.gov.lv/dati/lv/dataset/varis-atvertie-dati/resource/a510737a-18ce-400f-ad4b-04fce5228272" target="_blank" rel="noopener">Valsts adrešu reģistrs</a>.</small></div>';
+ return '<div class="pickup-details"><small id="pickupPointStatus" class="pickup-status" role="status">'+esc(pickupStatusText(d))+'</small><small class="pickup-help">Izvēlētā adrese un tās koordinātas būs redzamas pircējiem. Adrešu avots: <a href="https://data.gov.lv/dati/lv/dataset/varis-atvertie-dati/resource/a510737a-18ce-400f-ad4b-04fce5228272" target="_blank" rel="noopener">Valsts adrešu reģistrs</a>.</small></div>';
 }
 function updatePickupControls(){
  const status=$('pickupPointStatus'),locate=$('pickupLocate'),submit=$('cloudPublishButton');
@@ -2013,10 +2013,14 @@ function updatePickupControls(){
  if(submit)submit.disabled=cloudPublishing||pickupGeoPending||productPhotoBusy||!pickupSelected(sellDraft);
 }
 function pickupCityInput(d){
- return '<label for="pl">Saņemšanas vieta <span aria-hidden="true">*</span></label><div class="nearby-city-field pickup-city-field"><input type="text" id="pl" maxlength="200" value="'+esc(d.place||'')+'" placeholder="Iela, mājas numurs vai lauku māja" required role="combobox" aria-autocomplete="list" aria-controls="pickupCitySuggestions" aria-expanded="'+pickupCityOpen+'" autocomplete="off" autocorrect="off" spellcheck="false" onfocus="pickupOpenCities()" oninput="pickupSearchCity(this.value)" onkeydown="pickupCityKeys(event)" onblur="pickupCityBlur()"><button type="button" class="nearby-city-clear" aria-label="Notīrīt saņemšanas vietu" onclick="pickupClearCity()">'+mapIcon('close')+'</button>'+locationFieldButton('pickupLocate','locatePickup()',pickupGeoPending,cloudPublishing)+'</div><div class="nearby-city-options pickup-city-options" id="pickupCitySuggestions" role="listbox" aria-label="Reģistrētās adreses" '+(pickupCityOpen?'':'hidden')+'>'+(pickupCityOpen?pickupCitySuggestionHTML():'')+'</div>';
+ if(!pickupGeoPending&&d.pickupAutoCandidate&&d.pickupAutoCandidate.address===d.place&&!pickupSelected(d)){
+  if(!pickupRows.some(loc=>loc.id===d.pickupAutoCandidate.id))pickupRows=[d.pickupAutoCandidate];
+  pickupCityOpen=true;if(pickupCityActive<0)pickupCityActive=pickupRows.findIndex(loc=>loc.id===d.pickupAutoCandidate.id);
+ }
+ return '<label for="pl">Saņemšanas vieta <span aria-hidden="true">*</span></label><div class="nearby-city-field pickup-city-field"><input type="text" id="pl" maxlength="200" value="'+esc(d.place||'')+'" placeholder="Iela, mājas numurs vai lauku māja" required role="combobox" aria-autocomplete="list" aria-controls="pickupCitySuggestions" aria-expanded="'+pickupCityOpen+'" autocomplete="off" autocorrect="off" spellcheck="false" onfocus="pickupOpenCities()" oninput="pickupSearchCity(this.value)" onkeydown="pickupCityKeys(event)" onblur="pickupCityBlur()">'+locationFieldButton('pickupLocate','locatePickup()',pickupGeoPending,cloudPublishing)+'</div><div class="nearby-city-options pickup-city-options" id="pickupCitySuggestions" role="listbox" aria-label="Reģistrētās adreses" '+(pickupCityOpen?'':'hidden')+'>'+(pickupCityOpen?pickupCitySuggestionHTML():'')+'</div>';
 }
 function pickupCitySuggestionHTML(){
- return pickupRows.length?pickupRows.map((loc,i)=>'<button type="button" class="nearby-city-option" role="option" id="pickupCityOption'+i+'" aria-selected="'+(i===pickupCityActive)+'" onpointerdown="event.preventDefault()" onclick="pickupSelectCity('+i+')">'+esc(loc.address)+(Number.isFinite(loc.distance)?' · '+loc.distance+' m':'')+'</button>').join(''):'<p class="nearby-city-no-match" role="status">'+esc(pickupSearchPending?'Meklējam adreses…':pickupMessage||'Ieraksti vismaz 3 simbolus, lai meklētu adresi.')+'</p>';
+ return pickupRows.length?pickupRows.map((loc,i)=>'<button type="button" class="nearby-city-option" role="option" id="pickupCityOption'+i+'" aria-selected="'+(i===pickupCityActive)+'" onpointerdown="event.preventDefault()" onclick="pickupSelectCity('+i+')" aria-label="'+esc(loc.address)+'">'+(sellDraft?.pickupAutoCandidate?.id===loc.id?'✓ Apstiprināt atrasto adresi':esc(loc.address))+(Number.isFinite(loc.distance)?' · '+loc.distance+' m':'')+'</button>').join(''):'<p class="nearby-city-no-match" role="status">'+esc(pickupSearchPending?'Meklējam adreses…':pickupMessage||'Ieraksti vismaz 3 simbolus, lai meklētu adresi.')+'</p>';
 }
 function pickupPaintCities(){
  const field=$('pl'),list=$('pickupCitySuggestions');if(!field||!list)return;
@@ -2038,16 +2042,15 @@ function pickupFind(value){
   if(pickupCurrent(id)){pickupSearchPending=false;pickupPaintCities();updatePickupControls()}
  },500);
 }
-function pickupOpenCities(){if(pickupGeoPending||pickupSelected(sellDraft))return;pickupFind($('pl').value)}
-function pickupCityBlur(){setTimeout(()=>{if(document.activeElement?.id!=='pl'&&document.activeElement?.id!=='pickupLocate'&&!$('pickupCitySuggestions')?.contains(document.activeElement)&&!pickupGeoPending){pickupCityOpen=false;pickupCityActive=-1;pickupPaintCities()}},130)}
+function pickupOpenCities(){if(pickupGeoPending||pickupSelected(sellDraft))return;if(sellDraft?.pickupAutoCandidate?.address===$('pl').value&&pickupRows.length){pickupCityOpen=true;pickupPaintCities();return}pickupFind($('pl').value)}
+function pickupCityBlur(){setTimeout(()=>{if(document.activeElement?.id!=='pl'&&document.activeElement?.id!=='pickupLocate'&&!$('pickupCitySuggestions')?.contains(document.activeElement)&&!pickupGeoPending&&!sellDraft?.pickupAutoCandidate){pickupCityOpen=false;pickupCityActive=-1;pickupPaintCities()}},130)}
 function pickupSearchCity(value){
  if(!$('pn'))return;rememberSellDraft();sellDraft.place=value;sellDraft.pickupEdited=true;
- delete sellDraft.lat;delete sellDraft.lng;delete sellDraft.pickupLocation;pickupFind(value);
+ delete sellDraft.lat;delete sellDraft.lng;delete sellDraft.pickupLocation;delete sellDraft.pickupAutoCandidate;pickupFind(value);
 }
-function pickupClearCity(){const field=$('pl');if(!field)return;field.value='';pickupSearchCity('');field.focus()}
 function pickupSelectCity(i){
  const loc=pickupRows[i];if(!loc||!$('pn'))return;
- clearTimeout(pickupTimer);pickupRequest++;pickupGeoPending=false;pickupSearchPending=false;$('pl').value=loc.address;rememberSellDraft();sellDraft.pickupEdited=true;sellDraft.pickupLocation=loc;sellDraft.lat=loc.lat;sellDraft.lng=loc.lng;
+ clearTimeout(pickupTimer);pickupRequest++;pickupGeoPending=false;pickupSearchPending=false;$('pl').value=loc.address;rememberSellDraft();sellDraft.pickupEdited=true;delete sellDraft.pickupAutoCandidate;sellDraft.pickupLocation=loc;sellDraft.lat=loc.lat;sellDraft.lng=loc.lng;
  pickupMessage='✓ Saņemšanas adrese izvēlēta.';pickupCityOpen=false;pickupCityActive=-1;pickupRows=[];pickupPaintCities();updatePickupControls();
 }
 function pickupCityKeys(event){
@@ -2061,9 +2064,15 @@ function maybeAutoPickup(){
  rememberSellDraft();if(sellDraft.repeat||sellDraft.pickupEdited||sellDraft.pickupAutoAttempted||pickupSelected(sellDraft))return;
  sellDraft.pickupAutoAttempted=true;locatePickup();
 }
+function pickupPrefillNearest(rows){
+ if(!rows.length||!$('pl'))return false;
+ const nearest=rows[0];$('pl').value=nearest.address;rememberSellDraft();
+ sellDraft.pickupAutoCandidate=nearest;delete sellDraft.pickupLocation;delete sellDraft.lat;delete sellDraft.lng;
+ pickupCityActive=0;return true;
+}
 function locatePickup(){
  if(pickupGeoPending||cloudPublishing||!cloudUser||page!==3||sellPanel!=='new'||!$('pn'))return;
- clearTimeout(pickupTimer);const id=++pickupRequest;pickupSearchPending=false;pickupRows=[];pickupCityOpen=true;pickupCityActive=-1;
+ rememberSellDraft();delete sellDraft.pickupAutoCandidate;clearTimeout(pickupTimer);const id=++pickupRequest;pickupSearchPending=false;pickupRows=[];pickupCityOpen=true;pickupCityActive=-1;
  if(!navigator.geolocation){pickupMessage='GPS nav pieejams. Meklē adresi pēc nosaukuma.';pickupPaintCities();updatePickupControls();return}
  pickupGeoPending=true;pickupMessage='Nosakām atrašanās vietu…';pickupPaintCities();updatePickupControls();
  const finish=message=>{if(!pickupCurrent(id))return;pickupGeoPending=false;pickupCityOpen=true;pickupMessage=message;pickupPaintCities();updatePickupControls()};
@@ -2074,7 +2083,7 @@ function locatePickup(){
   try{
    const {data,error}=await cloudClient.functions.invoke('address-search',{body:{mode:'nearby',lat:Number(lat.toFixed(4)),lng:Number(lng.toFixed(4))}});
    if(!pickupCurrent(id))return;if(error||!Array.isArray(data?.locations))throw Error('lookup');
-   pickupRows=pickupValidRows(data);finish(pickupRows.length?'Izvēlies saņemšanas adresi tuvumā.':'150 m attālumā nav reģistrētu adrešu. Meklē adresi pēc nosaukuma.');
+   pickupRows=pickupValidRows(data).filter(loc=>Number.isFinite(loc.distance)).sort((a,b)=>a.distance-b.distance);if(pickupPrefillNearest(pickupRows))finish('Pārbaudi un apstiprini atrasto adresi vai izvēlies citu.');else finish('150 m attālumā nav reģistrētu adrešu. Meklē adresi pēc nosaukuma.');
   }catch(e){finish('Tuvākās adreses neizdevās atrast. Meklē adresi pēc nosaukuma.')}
  },()=>finish('Neizdevās noteikt atrašanās vietu. Meklē adresi pēc nosaukuma.'),{enableHighAccuracy:true,timeout:15000,maximumAge:0})}catch(e){finish('GPS nav pieejams. Meklē adresi pēc nosaukuma.')}
 }

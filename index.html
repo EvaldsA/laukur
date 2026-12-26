@@ -1298,14 +1298,21 @@ function mapSparseView(map,zoom){
  const width=map.distance([c.lat,b.getWest()],[c.lat,b.getEast()]),height=map.distance([b.getSouth(),c.lng],[b.getNorth(),c.lng]);
  return width>=220000||height>=155000;
 }
+// At a full-country view, omit individual pins and keep only larger clusters.
+function mapNationalView(map,zoom){
+ if(zoom<=7)return true;
+ const b=map.getBounds(),c=map.getCenter();
+ return map.distance([c.lat,b.getWest()],[c.lat,b.getEast()])>=400000||map.distance([b.getSouth(),c.lng],[b.getNorth(),c.lng])>=270000;
+}
 function mapSparseShapes(pt,selected){const pad=selected?3:0;return [{l:pt.x-31-pad,h:pt.x+31+pad,t:pt.y-27-pad,b:pt.y+pad}]}
 function mapCompactSize(count,zoom){return count===1?22:count<10?(zoom<=7?24:28):count<100?30:36}
 function mapVisualGroups(items,map,zoom,dimensions=null){
- if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom);
+ if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom).filter(g=>g.items.length>=9);
  const size=map.getSize(),inside=(pt,pad=0)=>pt.x>=-pad&&pt.x<=size.x+pad&&pt.y>=-pad&&pt.y<=size.y+pad;
  const visible=items.filter(p=>{const c=productCoords(p);return c&&inside(map.latLngToContainerPoint(c))});
  const sparse=mapSparseView(map,zoom),base=clusterMapItems(visible,map,zoom,sparse),wide=sparse||zoom<MAP_DETAIL_CLUSTER_ZOOM;
  if(!base.length)return [];
+ if(mapNationalView(map,zoom))return base.filter(g=>g.items.length>=9).map(g=>({...g,compact:true}));
  const singles=visible.map(p=>({point:productCoords(p),items:[p],points:[productCoords(p)]}));
  const dims=sparse?null:dimensions||mapPinDimensions(singles,map);
  const candidates=singles.map(g=>{const p=g.items[0],pt=map.latLngToContainerPoint(g.point),shapes=sparse?mapSparseShapes(pt,mapGroupSelected(g)):mapMarkerShapes(g,pt,dims);return {p,g,pt,shapes,key:String(p.cloudId||p.testId||p.i),type:String(p.name||p.icon).toLocaleLowerCase('lv')}});
@@ -1352,8 +1359,8 @@ function mapVisualGroups(items,map,zoom,dimensions=null){
 }
 // Pre-render a small reserve of compact markers outside the visible viewport.
 function mapBufferedGroups(items,map,zoom,dimensions=null){
- if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom);
- const sparse=mapSparseView(map,zoom),visible=mapVisualGroups(items,map,zoom,dimensions),size=map.getSize(),buckets=new Map();
+ if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom).filter(g=>g.items.length>=9);
+ const sparse=mapSparseView(map,zoom),national=mapNationalView(map,zoom),visible=mapVisualGroups(items,map,zoom,dimensions),size=map.getSize(),buckets=new Map();
  for(const p of items){
   const point=productCoords(p);if(!point)continue;const q=map.latLngToContainerPoint(point);
   if(q.x>=0&&q.x<=size.x&&q.y>=0&&q.y<=size.y)continue;
@@ -1362,7 +1369,7 @@ function mapBufferedGroups(items,map,zoom,dimensions=null){
   const side=q.x<0?'left':q.x>size.x?'right':q.y<0?'top':'bottom';
   if(!buckets.has(side))buckets.set(side,[]);buckets.get(side).push(p)
  }
- const buffered=[];for(const outside of buckets.values())for(const g of clusterMapItems(outside,map,zoom,sparse))if(!sparse||g.items.length>=6)buffered.push({...g,compact:true,buffered:true});
+ const buffered=[];for(const outside of buckets.values())for(const g of clusterMapItems(outside,map,zoom,sparse))if(national?g.items.length>=9:!sparse||g.items.length>=6)buffered.push({...g,compact:true,buffered:true});
  return [...buffered,...visible];
 }
 function mapClusterOpacity(count,zoom,selected=false){

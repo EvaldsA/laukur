@@ -81,7 +81,7 @@ async function boot(){
  if(!app){$('status').textContent='Konta sistēma nav pieejama.';updateButtons();return}
  const {data:{user},error}=await app.auth.getUser();
  if(error||!user){clearSession();return}
- uid=user.id;
+ const {data:terms,error:termsError}=await app.from('laukur_terms_acceptances').select('version').eq('user_id',user.id).eq('version','beta-0.1-2026-12-25').maybeSingle();if(termsError){clearSession();$('status').textContent='Neizdevās pārbaudīt lietošanas noteikumus. Atgriezies profilā un mēģini vēlreiz.';return}if(!terms){location.replace('./#profile');return}uid=user.id;
  app.auth.onAuthStateChange((_event,session)=>{if(session?.user?.id!==uid&&uid)setTimeout(clearSession,0)});
  const {data,error:permissionError}=await app.from('stripe_sandbox_testers').select('user_id').eq('user_id',uid).maybeSingle();
  if(permissionError||data?.user_id!==uid){clearSession();$('status').textContent='Stripe testi šim Laukur kontam nav pieejami.';return}

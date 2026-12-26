@@ -803,6 +803,30 @@ function mapSearchZonePane(){
 }
 // Approximate a kilometre corridor using overlapping circles at regular intervals.
 // Only the uncovered arcs are retained, so there are no internal circle outlines.
+// Round sharp joins between exposed circle arcs without changing the route filter.
+// Keep ordinary circular arc samples unchanged; replace sharp vertices with short quadratic fillets.
+function roundRouteRadiusJoins(path,r){
+ if(path.length<3)return path;
+ const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const closed=gap(path[0],path[path.length-1])<=r*2e-5;
+ const pts=closed?path.slice(0,-1):path,output=[],count=pts.length;
+ for(let i=0;i<count;i++){
+  const p=pts[i];
+  if(!closed&&(i===0||i===count-1)){output.push(p);continue}
+  const a=pts[(i+count-1)%count],b=pts[(i+1)%count],before=gap(a,p),after=gap(p,b);
+  if(before<r*1e-7||after<r*1e-7){output.push(p);continue}
+  const ux=(p[0]-a[0])/before,uy=(p[1]-a[1])/before,vx=(b[0]-p[0])/after,vy=(b[1]-p[1])/after;
+  // Arc samples turn by at most 7.5 degrees. Only sharper transitions need a fillet.
+  if(ux*vx+uy*vy>Math.cos(11*Math.PI/180)){output.push(p);continue}
+  const cut=Math.min(r*.12,before*.46,after*.46);
+  const start=[p[0]-ux*cut,p[1]-uy*cut],end=[p[0]+vx*cut,p[1]+vy*cut];
+  for(let k=0;k<=6;k++){
+   const t=k/6,s=1-t;output.push([s*s*start[0]+2*s*t*p[0]+t*t*end[0],s*s*start[1]+2*s*t*p[1]+t*t*end[1]]);
+  }
+ }
+ if(closed&&output.length)output.push(output[0]);
+ return output;
+}
 function routeRadiusOutline(line,r){
  if(!Array.isArray(line)||!line.length||!Number.isFinite(r)||r<=0)return [];
  const first=line[0],last=line[line.length-1],lat0=first[0],lng0=first[1];
@@ -869,7 +893,7 @@ function routeRadiusOutline(line,r){
    }
    if(next<0)break;used.add(next);path.push(...arcs[next].slice(1));
   }
-  lines.push(path.map(unproject));
+  lines.push(roundRouteRadiusJoins(path,r).map(unproject));
  }
  return lines;
 }

@@ -561,9 +561,9 @@ function routeReadAlternatives(json,cacheKey){
  options.sort((a,b)=>a.duration-b.duration);
  return options.slice(0,4);
 }
-// Only offer reasonably quick routes whose product-search corridors actually separate.
+// Only offer reasonably quick routes with a meaningfully distinct product-search corridor.
 // Distance is measured from a sample point to the entire competing polyline, not just its waypoints.
-const ROUTE_MAX_TIME_FACTOR=1.30;
+const ROUTE_MAX_TIME_FACTOR=1.30,ROUTE_MAX_CORRIDOR_OVERLAP=.50;
 function routeTimeEligible(options){
  if(!options.length)return [];
  const fastest=options[0].duration;
@@ -580,7 +580,7 @@ function routeRadiusIndex(line,threshold){
  const limit=threshold*threshold;
  function touches(p,[a,b]){
   const dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/d)):0;
-  return (p[0]-a[0]-t*dx)**2+(p[1]-a[1]-t*dy)**2<=limit;
+  return (p[0]-a[0]-t*dx)**2+(p[1]-a[1]-t*dy)**2<limit;
  }
  return p=>{
   if(long.some(s=>touches(p,s)))return true;
@@ -602,10 +602,12 @@ function routeOptionsForRadius(options,km){
  const r=Number(km);if(!Number.isFinite(r)||r<=0)return candidates.slice(0,1);
  const first=candidates[0],lat=first.start[0],lng=first.start[1],sx=111.32*Math.max(.1,Math.cos((lat+first.end[0])*Math.PI/360));
  const project=p=>[(p[1]-lng)*sx,(p[0]-lat)*111.32];
- const accepted=[first],indexes=[routeRadiusIndex(first.line.map(project),r*2)];
+ // Allow up to 50% overlap across the corridor width (diameter = 2r) at a distinct section.
+ const separation=2*r*(1-ROUTE_MAX_CORRIDOR_OVERLAP);
+ const accepted=[first],indexes=[routeRadiusIndex(first.line.map(project),separation)];
  for(const option of candidates.slice(1)){
   const line=option.line.map(project);
-  if(routeDistinctCorridor(line,indexes,r)){accepted.push(option);indexes.push(routeRadiusIndex(line,r*2))}
+  if(routeDistinctCorridor(line,indexes,r)){accepted.push(option);indexes.push(routeRadiusIndex(line,separation))}
   if(accepted.length===3)break;
  }
  return accepted;

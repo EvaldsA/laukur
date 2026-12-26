@@ -436,6 +436,67 @@ body.nearby-map-mode #main .nearby-mode>.market-tabs>button[aria-pressed="false"
 .sell-wizard h4{margin:0 0 14px;font-size:19px;line-height:1.3}.sell-wizard h4:focus{outline:none}.sell-wizard [hidden]{display:none!important}.sell-wizard-actions{display:flex;gap:8px;margin-top:12px}.sell-wizard-actions button{flex:1;font-size:15px;min-height:44px}.sell-wizard-error:empty{display:none}.sell-wizard-error{color:var(--app-night-red,#9e3029);font-size:13px;margin:6px 0}
 .sell-wizard .product-photo-preview{width:auto;max-width:100%;height:auto;max-height:120px}.sell-wizard .product-photo-picker{margin-bottom:10px}.sell-wizard .product-description-tip{margin-bottom:3px}
 .sell-summary-product,.sell-summary-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--app-night-line,#dfe6dc)}.sell-summary-product{padding-top:0}.sell-summary-product>div,.sell-summary-row>div{flex:1;min-width:0}.sell-summary-product strong,.sell-summary-row strong{display:block;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}.sell-summary-product small,.sell-summary-row small{display:block;font-size:12px;margin-bottom:3px}.sell-summary-product img{width:64px;height:48px;object-fit:cover;border-radius:9px}.sell-summary-emoji{font-size:32px}.sell-summary-edit{color:var(--app-night-green,#245c3b);background:transparent;border:0;padding:7px 4px;font-size:12px;flex-shrink:0}
+
+/* Responsive map workspace. Preserve the phone-size navigation and readable non-map forms. */
+body>header{max-width:none;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body.nearby-map-mode>main{max-width:none;width:100%;margin-inline:0}
+body.nearby-map-mode>nav{max-width:680px;margin-inline:auto}
+@media(min-width:600px){
+ body.nearby-map-mode .nearby-stage{
+  --map-edge-left:max(10px,env(safe-area-inset-left,0px));
+  --map-edge-right:max(10px,env(safe-area-inset-right,0px));
+  --map-side-top:78px;--map-side-size:46px;--map-panel-gap:10px;
+ }
+ body.nearby-map-mode .nearby-stage.guest-map{--map-side-top:10px}
+ body.nearby-map-mode .nearby-tools-top-left{left:var(--map-edge-left);top:var(--map-side-top)}
+ body.nearby-map-mode .nearby-tools-top{right:var(--map-edge-right);top:var(--map-side-top)}
+ body.nearby-map-mode .nearby-tools-bottom{right:var(--map-edge-right)}
+ body.nearby-map-mode .nearby-tools-left{left:var(--map-edge-left)}
+ body.nearby-map-mode #nearbySheet:not([hidden]){
+  top:var(--map-side-top);bottom:auto;left:calc(var(--map-edge-left) + var(--map-side-size) + var(--map-panel-gap));right:auto;
+  width:min(420px,65%,calc(100% - var(--map-edge-left) - var(--map-edge-right) - var(--map-side-size) - var(--map-side-size) - var(--map-panel-gap) - var(--map-panel-gap)));
+  max-height:min(700px,calc(100% - var(--map-side-top) - 16px));margin:0;
+ }
+ body.nearby-map-mode #nearbySheet[data-panel="trip"]{
+  left:auto;right:calc(var(--map-edge-right) + var(--map-side-size) + var(--map-panel-gap));
+ }
+ /* A map sheet scrolls on its own; its toolbar remains usable. */
+ body.nearby-map-mode #nearbySheet .nearby-sheet-body{flex:0 1 auto;min-height:0;overscroll-behavior:contain}
+ /* Keep short, landscape windows usable with the route toolbar along the bottom. */
+ body.nearby-map-mode .route-fullscreen #routeFlowSheet{
+  width:min(420px,calc(100% - 24px));left:auto;right:var(--map-edge-right);margin-inline:0;
+ }
+ body.nearby-map-mode .route-fullscreen:not(.route-ready) #routeFlowSheet{
+  left:50%;right:auto;transform:translateX(-50%);
+ }
+}
+@media(min-width:600px) and (max-height:520px){
+ body.nearby-map-mode .nearby-stage{--map-side-top:60px;--map-side-size:40px}
+ body.nearby-map-mode .nearby-stage.guest-map{--map-side-top:10px}
+}
+@media(min-width:700px) and (min-height:560px){
+ body.nearby-map-mode .route-fullscreen{--route-toolbar-width:108px;--route-panel-top:136px}
+ body.nearby-map-mode .route-fullscreen #routePanelTools{
+  top:var(--route-panel-top);bottom:auto;left:auto;right:var(--map-edge-right);
+  width:var(--route-toolbar-width);max-width:none;margin:0;
+ }
+ body.nearby-map-mode .route-fullscreen .route-flow-actions{grid-template-columns:1fr}
+ body.nearby-map-mode .route-fullscreen .route-flow-tool{min-height:54px}
+ body.nearby-map-mode .route-fullscreen.route-ready #routeFlowSheet{
+  top:var(--route-panel-top);bottom:auto;left:auto;
+  right:calc(var(--map-edge-right) + var(--route-toolbar-width) + var(--map-panel-gap));
+  width:min(420px,62%,calc(100% - var(--map-edge-right) - var(--map-edge-left) - var(--route-toolbar-width) - var(--map-panel-gap)));
+  max-height:min(700px,calc(100% - var(--route-panel-top) - 16px));margin:0;
+ }
+ /* Route input and alternatives are activated from the top-centre summary rather than the side toolbar. */
+ body.nearby-map-mode .route-fullscreen #routeFlowSheet[data-step="1"],
+ body.nearby-map-mode .route-fullscreen #routeFlowSheet[data-step="5"]{
+  left:50%;right:auto;transform:translateX(-50%);width:min(440px,calc(100% - 24px));margin:0;
+ }
+ body.nearby-map-mode .route-fullscreen:not(.route-ready) #routeFlowSheet{
+  top:66px;bottom:auto;max-height:min(700px,calc(100% - 82px));
+ }
+}
 </style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste" data-ui-title="header.chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi" data-ui-title="header.notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div></header><main id="main"></main><nav id="nav"></nav><dialog id="welcomeIntro" aria-labelledby="welcomeIntroTitle" aria-describedby="welcomeIntroDescription"><button type="button" class="welcome-close" onclick="welcomeIntroDecline()" aria-label="Izlaist pamācību" data-ui-label="welcome.skipGuide">×</button><h2 id="welcomeIntroTitle" data-ui-text="welcome.title">Esi sveicināts Laukur!</h2><p id="welcomeIntroDescription" data-ui-text="welcome.tagline" class="welcome-tagline">Atrodi lauku labumus apkārtnē vai dodoties ceļā!</p><button type="button" class="wide" onclick="startWelcomeGuide()" data-ui-text="profile.guide">Iepazīt Laukur · pamācība</button><button type="button" class="welcome-skip" onclick="welcomeIntroDecline()" data-ui-text="welcome.skip">Izlaist</button></dialog><dialog id="googleWelcome" aria-labelledby="googleWelcomeTitle" aria-describedby="googleWelcomeHint"><h2 id="googleWelcomeTitle" data-ui-text="welcome.signIn">Pieraksties Laukur!</h2><p id="googleWelcomeHint" data-ui-text="welcome.signInText">Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.</p><button id="googleWelcomeButton" type="button" class="welcome-go" onclick="googleWelcomeSignIn()"><span id="googleWelcomeIcon" class="social-google" aria-hidden="true">G</span><span id="googleWelcomeButtonLabel">Turpināt ar Google</span></button><p class="welcome-error" id="googleWelcomeError" role="status"></p><button type="button" class="welcome-skip" onclick="googleWelcomeSkip()" data-ui-text="welcome.guest">Turpināt bez konta</button></dialog><dialog id="laukurGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription"><div class="guide-spotlight" id="guideSpotlight" aria-hidden="true"></div><section class="guide-card" id="guideCard"><div class="guide-card-top"><span class="guide-progress" id="guideProgress"></span><button type="button" class="guide-skip" onclick="finishLaukurGuide()">Izlaist</button></div><div class="guide-progress-track" aria-hidden="true"><span id="guideProgressBar"></span></div><h2 id="guideTitle"></h2><p id="guideDescription" aria-live="polite"></p><div class="guide-actions"><button type="button" class="guide-previous" id="guidePrevious" onclick="moveLaukurGuide(-1)">Atpakaļ</button><button type="button" class="guide-next" id="guideNext" onclick="moveLaukurGuide(1)">Tālāk</button></div></section></dialog><dialog id="productPhotoDialog" aria-label="Produkta foto"><button type="button" class="photo-close" aria-label="Aizvērt foto" onclick="closeProductPhoto()">×</button><img id="productPhotoLarge" alt="Produkta foto"></dialog><dialog id="termsWelcome" aria-labelledby="termsWelcomeTitle" aria-describedby="termsWelcomeDescription"><h2 id="termsWelcomeTitle">Laukur lietošanas noteikumi</h2><p id="termsWelcomeDescription">Pirms turpini, iepazīsties ar Beta 0.1 noteikumu projektu. Laukur šobrīd darbojas testa vidē.</p><a class="terms-link" href="./terms.html" target="_blank" rel="noopener noreferrer">Lietošanas noteikumi · Beta 0.1 ↗</a><small class="terms-version">25.12.2026. · reāli maksājumi nav aktivizēti</small><label class="terms-agreement"><input id="termsAgreement" type="checkbox" onchange="termsPaint()"><span>Esmu iepazinies ar noteikumu projektu un piekrītu dalībai Laukur testa vidē.</span></label><p class="welcome-error" id="termsWelcomeError" role="status"></p><button id="termsConfirm" type="button" class="wide" onclick="termsConfirm()" disabled>Apstiprināt un turpināt</button><button id="termsRetry" type="button" class="wide" onclick="termsCheck()" hidden>Mēģināt vēlreiz</button><button id="termsDecline" type="button" class="welcome-skip" onclick="termsDecline()">Turpināt bez konta</button></dialog><dialog id="walletWelcome" aria-labelledby="walletWelcomeTitle" aria-describedby="walletWelcomeDescription"><h2 id="walletWelcomeTitle">Pievieno maksājumu karti</h2><p id="walletWelcomeDescription">Pievieno testa bankas karti, lai izmēģinātu produktu rezervēšanu ar maksājumu. Reāla nauda netiks iekasēta.</p><button type="button" class="wide" onclick="walletWelcomeAccept()">💳 Pievienot testa karti</button><button type="button" class="welcome-skip" onclick="walletWelcomeDecline()">Vēlāk</button></dialog><dialog id="guestAuthDialog" aria-labelledby="guestAuthTitle" aria-describedby="guestAuthText"><h2 id="guestAuthTitle">Nepieciešams pierakstīties</h2><p id="guestAuthText">Lai turpinātu, pieraksties savā Laukur kontā.</p><button type="button" class="wide" onclick="guestAuthSignIn()">Pierakstīties</button><button type="button" class="welcome-skip" onclick="$('guestAuthDialog').close()">Turpināt bez konta</button></dialog><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><aside id="quickRequest" class="quick-request" hidden role="region" aria-label="Jauns rezervācijas pieprasījums"></aside><dialog id="cloudProblemDialog" class="review-dialog cloud-cancel-dialog" aria-label="Ziņot par problēmu"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -4796,5 +4857,14 @@ async function cloudOpenWatchNotice(id){
 }
 
 function syncMapNavHeight(){const nav=$('nav');if(!nav||!document.body.classList.contains('nearby-map-mode'))return;const height=nav.getBoundingClientRect().height;if(height<=0)return;const value=Math.ceil(height)+'px';if(document.body.style.getPropertyValue('--map-nav-height')===value)return;document.body.style.setProperty('--map-nav-height',value);if(activeMap)activeMap.invalidateSize({pan:false})}
-refreshDemoPublications();applyLaukurTheme();if(location.hash==='#profile')page=4;render();syncMapNavHeight();if(typeof ResizeObserver!=='undefined'){const navSizeObserver=new ResizeObserver(syncMapNavHeight);navSizeObserver.observe($('nav'))}else window.addEventListener('resize',syncMapNavHeight);cloudInit();setInterval(applyLaukurTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyLaukurTheme()});setInterval(()=>{cloudQuickTick();paintApprovalDeadlines()},250);setInterval(cloudQuickCheckNew,5000);setInterval(syncSellerAvailability,15000);setInterval(cloudPresenceHeartbeat,25000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadWatches()},15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPresenceHeartbeat();if(!cloudUser&&cloudReady&&!document.hidden&&page===0)cloudLoadMarket();if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();cloudLoadWatches();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudReady&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);
+let responsiveMapFrame=0;
+function syncResponsiveMapSize(){
+ if(responsiveMapFrame)return;
+ responsiveMapFrame=requestAnimationFrame(()=>{
+  responsiveMapFrame=0;if(!activeMap||!activeMapElement||!document.body.classList.contains('nearby-map-mode'))return;
+  const w=activeMapElement.clientWidth,h=activeMapElement.clientHeight,size=activeMap.getSize();
+  if(w>0&&h>0&&(w!==size.x||h!==size.y))activeMap.invalidateSize({pan:false,debounceMoveend:true});
+ });
+}
+refreshDemoPublications();applyLaukurTheme();if(location.hash==='#profile')page=4;render();syncMapNavHeight();if(typeof ResizeObserver!=='undefined'){const navSizeObserver=new ResizeObserver(syncMapNavHeight);navSizeObserver.observe($('nav'));const mapSizeObserver=new ResizeObserver(syncResponsiveMapSize);mapSizeObserver.observe($('main'))}window.addEventListener('resize',()=>{syncMapNavHeight();syncResponsiveMapSize()});cloudInit();setInterval(applyLaukurTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyLaukurTheme()});setInterval(()=>{cloudQuickTick();paintApprovalDeadlines()},250);setInterval(cloudQuickCheckNew,5000);setInterval(syncSellerAvailability,15000);setInterval(cloudPresenceHeartbeat,25000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadWatches()},15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPresenceHeartbeat();if(!cloudUser&&cloudReady&&!document.hidden&&page===0)cloudLoadMarket();if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();cloudLoadWatches();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudReady&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);
 </script></html>

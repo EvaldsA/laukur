@@ -690,7 +690,7 @@ function savedTripView(){
 }
 function changeDestination(value){to=value;clearRoute();refreshRouteResults()}
 const mapTileUrl='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-let activeMap=null,activeMapMode=null,activeMapElement=null,markerLayer=null,mapRequest=null,visibleMapIndexes='',mapViewport={},mapUserPoint=null,mapUserMarker=null,mapLocating=false,mapLocationStatus='',mapInitialLocationRequested=false,mapInitialViewportChanged=false;
+let activeMap=null,activeMapMode=null,activeMapElement=null,markerLayer=null,mapRequest=null,visibleMapIndexes='',mapViewport={},mapUserPoint=null,mapUserMarker=null,nearbyRadiusLayer=null,mapLocating=false,mapLocationStatus='',mapInitialLocationRequested=false,mapInitialViewportChanged=false;
 function precisePickup(p){return !!p&&typeof p.lat==='number'&&typeof p.lng==='number'&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180}
 function productCoords(p){
   if(precisePickup(p))return [p.lat,p.lng];
@@ -711,7 +711,7 @@ function map(items=matches(),fullscreen=false){
 function removeActiveMap(){
   if(!activeMap)return;
   try{const c=activeMap.getCenter();mapViewport[activeMapMode]={center:[c.lat,c.lng],zoom:activeMap.getZoom()};activeMap.remove()}catch(e){}
-  activeMap=null;activeMapElement=null;activeMapMode=null;markerLayer=null;mapUserMarker=null;routeLayer=null;drawnRoute=null;visibleMapIndexes='';
+  activeMap=null;activeMapElement=null;activeMapMode=null;markerLayer=null;mapUserMarker=null;nearbyRadiusLayer=null;routeLayer=null;drawnRoute=null;visibleMapIndexes='';
 }
 function fitMapOffers(){
   if(!activeMap||!mapRequest)return;
@@ -736,7 +736,17 @@ function updateMapMarkers(){
     if(single)marker.on('click',()=>openMapProduct(first.i));else if(mapRequest.mode===0)marker.on('click',()=>openNearbyOffers(g.items.map(p=>p.i)));else marker.bindPopup(mapMarkerPopup(g));
   }
 }
+function drawNearbyRadius(){
+ if(!activeMap||activeMapMode!==0)return;
+ const center=nearbyScope==='near'?mapUserPoint:nearbyScope==='city'&&nearbyCity?nearbyCityCenter():null;
+ const radius=nearbyScope==='near'?nearbyRadius:nearbyCityRadius;
+ if(!center||!Number.isFinite(radius)||radius<=0){if(nearbyRadiusLayer){nearbyRadiusLayer.remove();nearbyRadiusLayer=null}return}
+ if(nearbyRadiusLayer){nearbyRadiusLayer.setLatLng(center);nearbyRadiusLayer.setRadius(radius*1000);return}
+ const pane=activeMap.getPane('nearbyRadiusPane')||activeMap.createPane('nearbyRadiusPane');pane.style.zIndex='350';pane.style.pointerEvents='none';
+ nearbyRadiusLayer=L.circle(center,{pane:'nearbyRadiusPane',radius:radius*1000,color:'#28613d',opacity:.48,weight:1.5,dashArray:'6 5',fillColor:'#48965b',fillOpacity:.07,interactive:false}).addTo(activeMap);
+}
 function drawMapUser(){
+  drawNearbyRadius();
   if(!activeMap||activeMapMode!==0||!mapUserPoint)return;
   if(mapUserMarker)mapUserMarker.setLatLng(mapUserPoint);
   else mapUserMarker=L.circleMarker(mapUserPoint,{radius:8,color:'white',weight:3,fillColor:'#287ad1',fillOpacity:1}).addTo(activeMap).bindTooltip('Tava atrašanās vieta');

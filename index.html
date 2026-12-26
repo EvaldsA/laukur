@@ -358,6 +358,8 @@ html[data-laukur-theme=dark].nearby-map-mode #welcomeIntro .welcome-close{backgr
 .location-field-icon{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;background:var(--app-night-card,white);color:var(--app-night-green,#245c3b);border:1px solid var(--app-night-line,#d5dfd1);border-radius:11px;cursor:pointer}.location-field-icon svg{width:21px;height:21px;flex-shrink:0}.location-field-icon[aria-busy=true] svg{opacity:.55}.location-field-icon:focus-visible{outline:2px solid var(--app-night-greenBorder,#245c3b);outline-offset:2px}.nearby-distance-row>div{flex:1;min-width:0}.nearby-distance-row>.location-field-icon{display:grid;flex:0 0 44px;min-height:44px;padding:0}.pickup-details{margin:0 0 15px}.pickup-details .pickup-status{margin:7px 0 3px}.pickup-details .pickup-help{display:block;font-size:12px;line-height:1.45;margin:4px 0 0}.pickup-details .pickup-help a{color:inherit;text-decoration:underline}.route-start-field{margin:5px 0 4px}html[data-laukur-theme=dark].nearby-map-mode .location-field-icon{background:var(--night-control);color:var(--night-text);border-color:var(--night-line)}
 
 .laukur-cluster-count.map-compact-count{border:1px solid #85a18b;background:#e5eee4;color:#345a40;box-shadow:0 1px 3px #183a2620;font:650 12px system-ui;line-height:1}.laukur-cluster-count.map-compact-faded{background:#edf1e9;color:#526b55;border-color:#b6c3b0;box-shadow:none}.laukur-cluster-count.map-compact-dot{border:0;background:transparent;box-shadow:none!important}.map-compact-dot span{width:7px;height:7px;background:#769680;border:1px solid #fff;border-radius:50%}.laukur-cluster-count.map-compact-count.test-map-cluster{box-shadow:0 0 0 1px #c5aa6d!important}.laukur-cluster-count.map-compact-count.is-selected{border-color:#28613d;background:#cbe1cd;color:#23482c}.laukur-compact-pin:focus .map-compact-count,.laukur-compact-pin:hover .map-compact-count{outline:2px solid #28613d;outline-offset:1px}html[data-laukur-theme=dark] .laukur-cluster-count.map-compact-count{background:#344a3c;border-color:#627c67;color:#e1eee0;box-shadow:none}html[data-laukur-theme=dark] .laukur-cluster-count.map-compact-faded{background:#293c30;color:#b1c5b2;border-color:#536957}html[data-laukur-theme=dark] .laukur-cluster-count.map-compact-dot{background:transparent;border:0}html[data-laukur-theme=dark] .map-compact-dot span{background:#8aa993;border-color:#35483a}
+
+.laukur-cluster-count.map-buffer-product{font-size:13px;font-weight:400;background:var(--app-night-card,#f7faf4);border:1px solid #a5bba4;box-shadow:none}
 </style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div></header><main id="main"></main><nav id="nav"></nav><dialog id="welcomeIntro" aria-labelledby="welcomeIntroTitle" aria-describedby="welcomeIntroDescription"><button type="button" class="welcome-close" onclick="welcomeIntroDecline()" aria-label="Izlaist pamācību">×</button><h2 id="welcomeIntroTitle">Esi sveicināts Laukur!</h2><p id="welcomeIntroDescription" class="welcome-tagline">Atrodi lauku labumus apkārtnē vai dodoties ceļā!</p><button type="button" class="wide" onclick="startWelcomeGuide()">Iepazīt Laukur · pamācība</button><button type="button" class="welcome-skip" onclick="welcomeIntroDecline()">Izlaist</button></dialog><dialog id="googleWelcome" aria-labelledby="googleWelcomeTitle" aria-describedby="googleWelcomeHint"><h2 id="googleWelcomeTitle">Pieraksties Laukur!</h2><p id="googleWelcomeHint">Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.</p><button id="googleWelcomeButton" type="button" class="welcome-go" onclick="googleWelcomeSignIn()"><span id="googleWelcomeIcon" class="social-google" aria-hidden="true">G</span><span id="googleWelcomeButtonLabel">Turpināt ar Google</span></button><p class="welcome-error" id="googleWelcomeError" role="status"></p><button type="button" class="welcome-skip" onclick="googleWelcomeSkip()">Turpināt bez konta</button></dialog><dialog id="laukurGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription"><div class="guide-spotlight" id="guideSpotlight" aria-hidden="true"></div><section class="guide-card" id="guideCard"><div class="guide-card-top"><span class="guide-progress" id="guideProgress"></span><button type="button" class="guide-skip" onclick="finishLaukurGuide()">Izlaist</button></div><div class="guide-progress-track" aria-hidden="true"><span id="guideProgressBar"></span></div><h2 id="guideTitle"></h2><p id="guideDescription" aria-live="polite"></p><div class="guide-actions"><button type="button" class="guide-previous" id="guidePrevious" onclick="moveLaukurGuide(-1)">Atpakaļ</button><button type="button" class="guide-next" id="guideNext" onclick="moveLaukurGuide(1)">Tālāk</button></div></section></dialog><dialog id="productPhotoDialog" aria-label="Produkta foto"><button type="button" class="photo-close" aria-label="Aizvērt foto" onclick="closeProductPhoto()">×</button><img id="productPhotoLarge" alt="Produkta foto"></dialog><dialog id="termsWelcome" aria-labelledby="termsWelcomeTitle" aria-describedby="termsWelcomeDescription"><h2 id="termsWelcomeTitle">Laukur lietošanas noteikumi</h2><p id="termsWelcomeDescription">Pirms turpini, iepazīsties ar Beta 0.1 noteikumu projektu. Laukur šobrīd darbojas testa vidē.</p><a class="terms-link" href="./terms.html" target="_blank" rel="noopener noreferrer">Lietošanas noteikumi · Beta 0.1 ↗</a><small class="terms-version">25.12.2026. · reāli maksājumi nav aktivizēti</small><label class="terms-agreement"><input id="termsAgreement" type="checkbox" onchange="termsPaint()"><span>Esmu iepazinies ar noteikumu projektu un piekrītu dalībai Laukur testa vidē.</span></label><p class="welcome-error" id="termsWelcomeError" role="status"></p><button id="termsConfirm" type="button" class="wide" onclick="termsConfirm()" disabled>Apstiprināt un turpināt</button><button id="termsRetry" type="button" class="wide" onclick="termsCheck()" hidden>Mēģināt vēlreiz</button><button id="termsDecline" type="button" class="welcome-skip" onclick="termsDecline()">Turpināt bez konta</button></dialog><dialog id="walletWelcome" aria-labelledby="walletWelcomeTitle" aria-describedby="walletWelcomeDescription"><h2 id="walletWelcomeTitle">Pievieno maksājumu karti</h2><p id="walletWelcomeDescription">Pievieno testa bankas karti, lai izmēģinātu produktu rezervēšanu ar maksājumu. Reāla nauda netiks iekasēta.</p><button type="button" class="wide" onclick="walletWelcomeAccept()">💳 Pievienot testa karti</button><button type="button" class="welcome-skip" onclick="walletWelcomeDecline()">Vēlāk</button></dialog><dialog id="guestAuthDialog" aria-labelledby="guestAuthTitle" aria-describedby="guestAuthText"><h2 id="guestAuthTitle">Nepieciešams pierakstīties</h2><p id="guestAuthText">Lai turpinātu, pieraksties savā Laukur kontā.</p><button type="button" class="wide" onclick="guestAuthSignIn()">Pierakstīties</button><button type="button" class="welcome-skip" onclick="$('guestAuthDialog').close()">Turpināt bez konta</button></dialog><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><aside id="quickRequest" class="quick-request" hidden role="region" aria-label="Jauns rezervācijas pieprasījums"></aside><dialog id="cloudProblemDialog" class="review-dialog cloud-cancel-dialog" aria-label="Ziņot par problēmu"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initial=[{name:'Zemenes',icon:'🍓',place:'Koknese',price:5,qty:8,unit:'kg',seller:'Ilze',km:3},{name:'Olas',icon:'🥚',place:'Aizkraukle',price:3,qty:6,unit:'10 gab.',seller:'Jānis',km:2},{name:'Medus',icon:'🍯',place:'Lielvārde',price:8,qty:4,unit:'kg',seller:'Anna',km:4}];
@@ -1286,11 +1288,25 @@ function mapVisualGroups(items,map,zoom,dimensions=null){
  }
  return [...remaining,...primary];
 }
+// Pre-render a small reserve of compact markers outside the visible viewport.
+function mapBufferedGroups(items,map,zoom,dimensions=null){
+ const visible=mapVisualGroups(items,map,zoom,dimensions),size=map.getSize(),buckets=new Map();
+ for(const p of items){
+  const point=productCoords(p);if(!point)continue;const q=map.latLngToContainerPoint(point);
+  if(q.x>=0&&q.x<=size.x&&q.y>=0&&q.y<=size.y)continue;
+  if(q.x< -size.x*MARKET_PRELOAD_X||q.x>size.x*(1+MARKET_PRELOAD_X)||q.y< -size.y*MARKET_PRELOAD_Y||q.y>size.y*(1+MARKET_PRELOAD_Y))continue;
+  // Keep each group's center outside the viewport. This avoids counting offscreen items in an on-screen bubble.
+  const side=q.x<0?'left':q.x>size.x?'right':q.y<0?'top':'bottom';
+  if(!buckets.has(side))buckets.set(side,[]);buckets.get(side).push(p)
+ }
+ const buffered=[];for(const outside of buckets.values())for(const g of clusterMapItems(outside,map,zoom))buffered.push({...g,compact:true,buffered:true});
+ return [...buffered,...visible];
+}
 function updateMapMarkers(){
   if(!activeMap||!markerLayer||!mapRequest)return;
   const zoom=activeMap.getZoom(),center=activeMap.getCenter(),size=activeMap.getSize(),key=zoom+'|'+center.lat.toFixed(5)+','+center.lng.toFixed(5)+'|'+size.x+','+size.y+'|'+mapRequest.items.map(p=>p.i+':'+p.name+':'+p.price+':'+p.qty+':'+p.icon+':'+p.seller+':'+(p.cloud&&cloudTrip.has(p.cloudId)?'selected':'')+':'+String(productCoords(p))).join('|');
   if(key===visibleMapIndexes)return;visibleMapIndexes=key;markerLayer.clearLayers();
-  for(const g of mapVisualGroups(mapRequest.items,activeMap,zoom)){
+  for(const g of mapBufferedGroups(mapRequest.items,activeMap,zoom)){
     const first=g.items[0],single=g.items.length===1,selected=mapGroupSelected(g),compact=!!g.compact;
     let icon,title;
     if(single&&!compact){
@@ -1300,10 +1316,10 @@ function updateMapMarkers(){
     }else{
       const count=g.items.length,n=mapCompactSize(count,zoom),[dx,dy]=g.offset||[0,0];
       title=single?first.name+' · '+first.place+(first.testOffer?' · TESTA PIEDĀVĀJUMS':''):count+' piedāvājumi · '+(g.national?'Latvijā':g.points.length===1?first.place:'tuvumā')+(g.items.some(p=>p.testOffer)?' · ietver testa datus':'');
-      const html='<div class="laukur-cluster-count map-compact-count'+(count===1?' map-compact-dot':'')+(selected?' is-selected':'')+(g.items.some(p=>p.testOffer)?' test-map-cluster':'')+(zoom<=7&&count<10?' map-compact-faded':'')+'">'+(count===1?'<span></span>':count)+'</div>';
+      const html='<div class="laukur-cluster-count map-compact-count'+(count===1?(g.buffered?' map-buffer-product':' map-compact-dot'):'')+(selected?' is-selected':'')+(g.items.some(p=>p.testOffer)?' test-map-cluster':'')+(zoom<=7&&count<10?' map-compact-faded':'')+'">'+(count===1?(g.buffered?esc(first.icon||'🌱'):'<span></span>'):count)+'</div>';
       icon=L.divIcon({className:'laukur-pin laukur-cluster laukur-compact-pin',html,iconSize:[n,n],iconAnchor:[n/2-dx,n/2-dy],popupAnchor:[dx,dy-n/2]});
     }
-    const marker=L.marker(g.point,{icon,title,alt:title,keyboard:true,riseOnHover:true,zIndexOffset:compact?0:1000}).addTo(markerLayer);
+    const marker=L.marker(g.point,{icon,title,alt:title,keyboard:!g.buffered,riseOnHover:true,zIndexOffset:compact?0:1000}).addTo(markerLayer);
     marker.getElement()?.setAttribute('aria-label',title);marker.on('click',()=>single?openMapProduct(first.i):openMapCluster(g,marker));
   }
 }
@@ -1513,7 +1529,7 @@ function mountMap(){
   if(typeof L==='undefined'){el.innerHTML='<div class="map-error">Karti nevar ielādēt. Piedāvājumus vari apskatīt sarakstā.</div>';return}
   try{
     el.innerHTML='';activeMapElement=el;activeMapMode=mapRequest.mode;activeMap=L.map(el,{scrollWheelZoom:activeMapMode===0,zoomControl:false,attributionControl:true,maxZoom:19,preferCanvas:true});
-    const tile=L.tileLayer(mapTileUrl,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+    const tile=L.tileLayer(mapTileUrl,{maxZoom:19,updateWhenIdle:false,updateInterval:150,keepBuffer:3,updateWhenZooming:true,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
     tile.on('tileerror',()=>{const st=$('mapTileStatus');if(st)st.textContent='Daļa kartes fona nav ielādēta. Pārbaudi interneta savienojumu.'});tile.on('tileload',()=>{const st=$('mapTileStatus');if(st)st.textContent=''});tile.addTo(activeMap);
     routeLayer=L.layerGroup().addTo(activeMap);markerLayer=L.layerGroup().addTo(activeMap);visibleMapIndexes='';const view=mapViewport[activeMapMode];
     if(view)activeMap.setView(view.center,view.zoom);else if(activeMapMode===0&&mapUserPoint&&nearbyScope!=='city')focusMapAround(mapUserPoint,nearbyScope==='near'?nearbyRadius:15);else fitMapOffers();
@@ -2940,8 +2956,12 @@ function marketBoundsOf(points,km=0){
 }
 function marketContains(outer,inner){return inner.every(b=>outer.some(a=>a[0]<=b[0]+1e-8&&a[1]<=b[1]+1e-8&&a[2]>=b[2]-1e-8&&a[3]>=b[3]-1e-8))}
 function marketPointIn(boxes,p){return precisePickup(p)&&boxes.some(b=>p.lat>=b[0]&&p.lat<=b[2]&&p.lng>=b[1]&&p.lng<=b[3])}
-function marketViewport(pad=.2){
- if(activeMap&&activeMapMode===0){const bounds=activeMap.getBounds().pad(pad);return marketBox(bounds.getSouth(),bounds.getWest(),bounds.getNorth(),bounds.getEast())}
+const MARKET_PRELOAD_X=.60,MARKET_PRELOAD_Y=.35;
+function marketViewport(horizontal=MARKET_PRELOAD_X,vertical=horizontal===0?0:MARKET_PRELOAD_Y){
+ if(activeMap&&activeMapMode===0){
+  const b=activeMap.getBounds(),w=b.getWest(),e=b.getEast(),s=b.getSouth(),n=b.getNorth(),dx=(e-w)*horizontal,dy=(n-s)*vertical;
+  return marketBox(s-dy,w-dx,n+dy,e+dx)
+ }
  return [[55.6,20.8,58.2,28.4]]
 }
 function marketScope(){
@@ -2957,8 +2977,9 @@ function marketScope(){
   if(nearbyScope==='near')return {...meta,kind:'radius',boxes:mapUserPoint?marketBoundsOf([mapUserPoint],nearbyRadius):[]};
   if(nearbyScope==='city')return {...meta,kind:'city',boxes:nearbyCityCenter()?marketBoundsOf([nearbyCityCenter()],nearbyCityRadius):[]};
   if(nearbyScopeChosen&&nearbyPanel==='offers')return {...meta,kind:'country',boxes:[[55.6,20.8,58.2,28.4]],name:nearbyProduct||''};
-  const inner=marketViewport(0),old=marketCurrent?.scope;
-  const boxes=old?.kind==='viewport'&&old.full===meta.full&&old.demo===meta.demo&&marketContains(old.boxes,inner)&&old.boxes.reduce((n,b)=>n+(b[2]-b[0])*(b[3]-b[1]),0)<=Math.max(.0000001,inner.reduce((n,b)=>n+(b[2]-b[0])*(b[3]-b[1]),0))*3?old.boxes:marketViewport(.2);
+  const inner=marketViewport(0),guard=marketViewport(.18,.12),old=marketCurrent?.scope;
+  // Refresh while the current view still has a margin left, rather than only when its edge arrives.
+  const boxes=!marketTruncated&&old?.kind==='viewport'&&old.full===meta.full&&old.demo===meta.demo&&marketContains(old.boxes,guard)&&old.boxes.reduce((n,b)=>n+(b[2]-b[0])*(b[3]-b[1]),0)<=Math.max(.0000001,inner.reduce((n,b)=>n+(b[2]-b[0])*(b[3]-b[1]),0))*5.2?old.boxes:marketViewport();
   return {...meta,kind:'viewport',boxes,inner};
  }
  if(page===4&&cloudUser)return {...meta,kind:'context',sellers:[...new Set([cloudUser.id,...cloudFollows.map(x=>x.seller_id)])],full:true};
@@ -3036,7 +3057,14 @@ async function cloudLoadMarket(force=true){
  try{
   let data=force?null:marketCache.get(key);
   if(!data||Date.now()-data.time>=MARKET_CACHE_MS){
-   const raw=await marketRead(scope,uid,controller.signal,still);if(!still())return;
+   let raw=await marketRead(scope,uid,controller.signal,still);if(!still())return;
+   // If the wider zone hits the cap, prioritize the actual viewport over the surrounding reserve.
+   if(scope.kind==='viewport'&&raw.truncated&&scope.inner?.length){
+    const focus=await marketRead({...scope,boxes:scope.inner},uid,controller.signal,still);if(!still())return;
+    const merged=new Map(focus.rows.map(p=>[p.id,p]));
+    for(const p of raw.rows){if(merged.size>=MARKET_LIMIT)break;if(!merged.has(p.id))merged.set(p.id,p)}
+    raw={rows:[...merged.values()],truncated:true}
+   }
    const enriched=await marketHydrate(raw.rows,uid,controller.signal,still);if(!still()||!enriched)return;
    data={...enriched,truncated:raw.truncated,time:Date.now()};
    marketCache.delete(key);marketCache.set(key,data);while(marketCache.size>8)marketCache.delete(marketCache.keys().next().value)

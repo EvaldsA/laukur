@@ -728,7 +728,10 @@ function mapMarkerPopup(group){
 const MAP_CLUSTER_X=94,MAP_CLUSTER_Y=44,MAP_CLUSTER_MAX_SPAN=25000;
 function mapClusterThreshold(zoom){return zoom<=8?[44,30]:zoom<=9?[68,38]:[MAP_CLUSTER_X,MAP_CLUSTER_Y]}
 function clusterMapItems(items,map,zoom=map.getZoom()){
- const locations=groupMapItems(items),grid=new Map(),parent=locations.map((_,i)=>i),pixels=locations.map(g=>map.project(g.point,zoom));
+ const locations=groupMapItems(items);
+ // At continental scale show one total for the currently visible offer selection.
+ if(zoom<=5&&locations.length){const points=locations.map(g=>g.point);return [{points,items:locations.flatMap(g=>g.items),point:[points.reduce((n,p)=>n+p[0],0)/points.length,points.reduce((n,p)=>n+p[1],0)/points.length],national:true}]}
+ const grid=new Map(),parent=locations.map((_,i)=>i),pixels=locations.map(g=>map.project(g.point,zoom));
  const [thresholdX,thresholdY]=mapClusterThreshold(zoom);
  const ranges=locations.map(g=>[g.point[0],g.point[1],g.point[0],g.point[1]]);
  const root=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i};
@@ -783,7 +786,7 @@ function updateMapMarkers(){
       icon=L.divIcon({className:'laukur-pin',html,iconSize:[76,36],iconAnchor:[38,36],popupAnchor:[0,-35]});
     }else{
       const count=g.items.length,size=count<10?40:count<100?46:count<1000?50:58;
-      title=count+' piedāvājumi · '+(g.points.length===1?first.place:'tuvumā');
+      title=count+' piedāvājumi · '+(g.national?'Latvijā':g.points.length===1?first.place:'tuvumā');
       const html='<div class="laukur-cluster-count'+(selected?' is-selected':'')+'">'+count+'</div>';
       icon=L.divIcon({className:'laukur-pin laukur-cluster',html,iconSize:[size,size],iconAnchor:[size/2,size/2],popupAnchor:[0,-size/2]});
     }

@@ -1,0 +1,2 @@
+alter table public.seller_availability add column session_bound boolean generated always as (online_session is not null) stored;
+grant select(session_bound) on public.seller_availability to anon,authenticated;

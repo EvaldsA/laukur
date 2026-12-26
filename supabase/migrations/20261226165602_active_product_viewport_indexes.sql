@@ -1,0 +1,2 @@
+create index if not exists products_active_latitude_idx on public.products(latitude) where is_active and quantity>0;
+create index if not exists products_active_longitude_idx on public.products(longitude) where is_active and quantity>0;

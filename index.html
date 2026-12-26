@@ -1106,14 +1106,71 @@ function mapMarkerPopup(group){
   const items=group.items;
   return '<h3>'+esc(group.points?.length>1?items.length+' piedāvājumi tuvumā':items[0].place||'Saņemšanas vieta')+'</h3>'+items.map(p=>'<button type="button" onclick="openMapProduct('+p.i+')">'+esc(p.icon)+' '+esc(p.name)+' · €'+Number(p.price).toFixed(2)+' / '+esc(p.unit)+'</button><small>'+esc(p.seller)+(group.points?.length>1?' · '+esc(p.place||''):'')+'</small>').join('');
 }
-const MAP_CLUSTER_X=94,MAP_CLUSTER_Y=44,MAP_CLUSTER_MAX_SPAN=25000;
-function mapClusterThreshold(zoom){return zoom<=8?[44,30]:zoom<=9?[68,38]:[MAP_CLUSTER_X,MAP_CLUSTER_Y]}
+const MAP_CLUSTER_MAX_SPAN=25000,MAP_DETAIL_CLUSTER_ZOOM=9;
+function mapClusterSize(count){return count<10?40:count<100?46:count<1000?50:58}
+function mapGroupSelected(g){return g.items.some(p=>p.cloud&&cloudTrip.has(p.cloudId))}
+function mapSinglePinHTML(p,selected){
+ const label=(selected?'✓ ':'')+'€'+Number(p.price).toFixed(2);
+ return '<div class="laukur-pin-content'+(p.testOffer?' test-map-pin':'')+'" '+(selected?'style="outline:3px solid #38834b"':'')+'><span class="pin-emoji">'+esc(p.icon)+'</span><span>'+label+'</span></div>';
+}
+function mapPinDimensions(locations,map){
+ const dimensions=new Map(),samples=new Map(),holder=document.createElement('div');
+ holder.style.cssText='position:absolute;left:-10000px;top:0;width:76px;height:36px;visibility:hidden;pointer-events:none';
+ for(const g of locations){if(g.items.length!==1)continue;const p=g.items[0],selected=mapGroupSelected(g),html=mapSinglePinHTML(p,selected);
+  if(!samples.has(html)){const sample=document.createElement('div');sample.className='laukur-pin leaflet-marker-icon';sample.style.cssText='position:absolute;top:0;left:0;width:76px;height:36px';sample.innerHTML=html;holder.appendChild(sample);samples.set(html,sample.firstElementChild)}
+  dimensions.set(p,samples.get(html));
+ }
+ if(!dimensions.size)return dimensions;
+ map.getContainer().appendChild(holder);
+ try{const measured=new Map();for(const [p,el] of dimensions){if(!measured.has(el)){const r=el.getBoundingClientRect();measured.set(el,{w:r.width||76,h:r.height||34})}dimensions.set(p,measured.get(el))}}finally{holder.remove()}
+ return dimensions;
+}
+function mapMarkerShapes(g,p,dimensions){
+ const selected=mapGroupSelected(g),pad=selected?3:0;
+ if(g.items.length>1){const r=mapClusterSize(g.items.length)/2+pad;return [{x:p.x,y:p.y,r,l:p.x-r,t:p.y-r,b:p.y+r,h:p.x+r}]}
+ const size=dimensions.get(g.items[0])||{w:76,h:34},bottom=p.y-36+size.h;
+ return [{l:p.x-size.w/2-pad,h:p.x+size.w/2+pad,t:p.y-36-pad,b:bottom+pad},{l:p.x-7,h:p.x+7,t:bottom-3,b:bottom+8}];
+}
+function mapShapesOverlap(a,b){
+ if(a.h<=b.l||b.h<=a.l||a.b<=b.t||b.b<=a.t)return false;
+ if(a.r&&b.r)return Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r;
+ if(a.r||b.r){const c=a.r?a:b,q=a.r?b:a;return Math.hypot(c.x-Math.max(q.l,Math.min(q.h,c.x)),c.y-Math.max(q.t,Math.min(q.b,c.y)))<c.r}
+ return true;
+}
+function mapGroupCenter(points){return [points.reduce((n,p)=>n+p[0],0)/points.length,points.reduce((n,p)=>n+p[1],0)/points.length]}
+function clusterDetailedMapItems(locations,map,zoom,dimensions=mapPinDimensions(locations,map)){
+ let groups=locations.map(g=>({...g,points:[g.point]}));
+ // Recheck the smaller, centered cluster bubbles after merging overlapping markers.
+ while(groups.length>1){
+  const grid=new Map(),parent=groups.map((_,i)=>i),shapes=groups.map(g=>mapMarkerShapes(g,map.project(g.point,zoom),dimensions));
+  const ranges=groups.map(g=>g.points.reduce((r,p)=>[Math.min(r[0],p[0]),Math.min(r[1],p[1]),Math.max(r[2],p[0]),Math.max(r[3],p[1])],[Infinity,Infinity,-Infinity,-Infinity]));
+  const root=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i};
+  let changed=false;
+  for(let i=0;i<groups.length;i++){
+   const keys=new Set(),candidates=new Set();
+   for(const s of shapes[i])for(let x=Math.floor(s.l/100);x<=Math.floor(s.h/100);x++)for(let y=Math.floor(s.t/60);y<=Math.floor(s.b/60);y++)keys.add(x+':'+y);
+   for(const k of keys)for(const j of grid.get(k)||[])candidates.add(j);
+   for(const j of candidates){
+    let a=root(i),b=root(j);if(a===b||!shapes[i].some(s=>shapes[j].some(q=>mapShapesOverlap(s,q))))continue;
+    const x=ranges[a],y=ranges[b],merged=[Math.min(x[0],y[0]),Math.min(x[1],y[1]),Math.max(x[2],y[2]),Math.max(x[3],y[3])];
+    if(map.distance([merged[0],merged[1]],[merged[2],merged[3]])>MAP_CLUSTER_MAX_SPAN)continue;
+    parent[b]=a;ranges[a]=merged;changed=true;
+   }
+   for(const k of keys){if(!grid.has(k))grid.set(k,[]);grid.get(k).push(i)}
+  }
+  if(!changed)break;
+  const merged=new Map();for(let i=0;i<groups.length;i++){const k=root(i),g=groups[i];if(!merged.has(k))merged.set(k,{points:[],items:[]});const v=merged.get(k);v.points.push(...g.points);v.items.push(...g.items)}
+  groups=[...merged.values()].map(g=>({...g,point:mapGroupCenter(g.points)}));
+ }
+ return groups;
+}
 function clusterMapItems(items,map,zoom=map.getZoom()){
  const locations=groupMapItems(items);
  // At continental scale show one total for the currently visible offer selection.
  if(zoom<=5&&locations.length){const points=locations.map(g=>g.point);return [{points,items:locations.flatMap(g=>g.items),point:[points.reduce((n,p)=>n+p[0],0)/points.length,points.reduce((n,p)=>n+p[1],0)/points.length],national:true}]}
+ if(zoom>=MAP_DETAIL_CLUSTER_ZOOM)return clusterDetailedMapItems(locations,map,zoom);
  const grid=new Map(),parent=locations.map((_,i)=>i),pixels=locations.map(g=>map.project(g.point,zoom));
- const [thresholdX,thresholdY]=mapClusterThreshold(zoom);
+ const [thresholdX,thresholdY]=[44,30];
  const ranges=locations.map(g=>[g.point[0],g.point[1],g.point[0],g.point[1]]);
  const root=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i]}return i};
  const unite=(a,b)=>{
@@ -1143,9 +1200,7 @@ function openMapCluster(group,marker){
  if(!activeMap||!mapRequest)return;
  const zoom=activeMap.getZoom(),maxZoom=activeMap.getMaxZoom()||19;
  if(group.points.length>1&&zoom<maxZoom){
-  const pixels=group.points.map(p=>activeMap.project(p,maxZoom)),xs=pixels.map(p=>p.x),ys=pixels.map(p=>p.y);
-  const xSpan=Math.max(...xs)-Math.min(...xs),ySpan=Math.max(...ys)-Math.min(...ys);
-  if(xSpan>=MAP_CLUSTER_X||ySpan>=MAP_CLUSTER_Y){
+  if(clusterMapItems(group.items,activeMap,maxZoom).length>1){
    const bounds=L.latLngBounds(group.points),target=activeMap.getBoundsZoom(bounds,false,L.point(64,64));
    activeMap.closePopup();activeMap.setView(bounds.getCenter(),Math.min(maxZoom,Math.max(zoom+1,Math.min(zoom+3,target))),{animate:true});return;
   }
@@ -1161,12 +1216,11 @@ function updateMapMarkers(){
     const first=g.items[0],single=g.items.length===1,selected=g.items.some(p=>p.cloud&&cloudTrip.has(p.cloudId));
     let icon,title;
     if(single){
-      const label=(selected?'✓ ':'')+'€'+Number(first.price).toFixed(2);
-      const html='<div class="laukur-pin-content'+(first.testOffer?' test-map-pin':'')+'" '+(selected?'style="outline:3px solid #38834b"':'')+'><span class="pin-emoji">'+esc(first.icon)+'</span><span>'+label+'</span></div>';
+      const html=mapSinglePinHTML(first,selected);
       title=first.name+' · '+first.place+(first.testOffer?' · TESTA PIEDĀVĀJUMS':'');
       icon=L.divIcon({className:'laukur-pin',html,iconSize:[76,36],iconAnchor:[38,36],popupAnchor:[0,-35]});
     }else{
-      const count=g.items.length,size=count<10?40:count<100?46:count<1000?50:58;
+      const count=g.items.length,size=mapClusterSize(count);
       title=count+' piedāvājumi · '+(g.national?'Latvijā':g.points.length===1?first.place:'tuvumā')+(g.items.some(p=>p.testOffer)?' · ietver testa datus':'');
       const html='<div class="laukur-cluster-count'+(selected?' is-selected':'')+(g.items.some(p=>p.testOffer)?' test-map-cluster':'')+'">'+count+'</div>';
       icon=L.divIcon({className:'laukur-pin laukur-cluster',html,iconSize:[size,size],iconAnchor:[size/2,size/2],popupAnchor:[0,-size/2]});

@@ -715,11 +715,11 @@ function map(items=matches(),fullscreen=false){
 function removeActiveMap(){
   if(!activeMap)return;
   try{const c=activeMap.getCenter();mapViewport[activeMapMode]={center:[c.lat,c.lng],zoom:activeMap.getZoom()};activeMap.remove()}catch(e){}
-  activeMap=null;activeMapElement=null;activeMapMode=null;markerLayer=null;mapUserMarker=null;nearbyRadiusLayer=null;routeLayer=null;drawnRoute=null;visibleMapIndexes='';
+  activeMap=null;activeMapElement=null;activeMapMode=null;markerLayer=null;mapUserMarker=null;nearbyRadiusLayer=null;routeRadiusLayer=null;routeRadiusSource=null;routeRadiusValue=0;routeLayer=null;drawnRoute=null;visibleMapIndexes='';
 }
 function fitMapOffers(){
   if(!activeMap||!mapRequest)return;
-  const pts=groupMapItems(mapRequest.items).map(g=>g.point);if(mapRequest.route)pts.push(...mapRequest.route.line);
+  const pts=groupMapItems(mapRequest.items).map(g=>g.point);if(mapRequest.route)pts.push(...mapRequest.route.line);if(activeMapMode===1&&routeRadiusLayer){const b=routeRadiusLayer.getBounds();if(b.isValid())pts.push(b.getSouthWest(),b.getNorthEast())}
   if(!pts.length)activeMap.setView([56.88,24.6],7);else if(pts.length===1)activeMap.setView(pts[0],13);else activeMap.fitBounds(pts,activeMapMode===0&&activeMap.getSize().y>220?{paddingTopLeft:[55,85],paddingBottomRight:[60,65],maxZoom:13}:{padding:[40,45],maxZoom:13});
 }
 function mapMarkerPopup(group){
@@ -795,14 +795,104 @@ function updateMapMarkers(){
     marker.getElement()?.setAttribute('aria-label',title);marker.on('click',()=>single?openMapProduct(first.i):openMapCluster(g,marker));
   }
 }
+// Shared subtle search-zone appearance. Non-interactive so map pins remain tappable.
+const mapSearchZoneStyle={pane:'nearbyRadiusPane',color:'#28613d',opacity:.48,weight:1.5,dashArray:'6 5',fillColor:'#48965b',fillOpacity:.07,interactive:false};
+let routeRadiusLayer=null,routeRadiusSource=null,routeRadiusValue=0;
+function mapSearchZonePane(){
+ const pane=activeMap.getPane('nearbyRadiusPane')||activeMap.createPane('nearbyRadiusPane');pane.style.zIndex='350';pane.style.pointerEvents='none';
+}
+// Approximate a kilometre corridor using overlapping circles at regular intervals.
+// Only the uncovered arcs are retained, so there are no internal circle outlines.
+function routeRadiusOutline(line,r){
+ if(!Array.isArray(line)||!line.length||!Number.isFinite(r)||r<=0)return [];
+ const first=line[0],last=line[line.length-1],lat0=first[0],lng0=first[1];
+ const sx=111.32*Math.max(.1,Math.cos((lat0+last[0])*Math.PI/360)),sy=111.32;
+ const project=p=>[(p[1]-lng0)*sx,(p[0]-lat0)*sy],unproject=p=>[lat0+p[1]/sy,lng0+p[0]/sx];
+ const pts=line.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])).map(project);
+ if(!pts.length)return [];
+ const step=r*.75,eps=r*1e-7,centres=[pts[0]],dedup=new Set();
+ const unique=p=>Math.round(p[0]/eps)+','+Math.round(p[1]/eps);
+ dedup.add(unique(pts[0]));
+ const add=p=>{const key=unique(p);if(!dedup.has(key)){dedup.add(key);centres.push(p)}};
+ let remaining=step;
+ for(let i=1;i<pts.length;i++){
+  const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
+  if(d<=eps)continue;
+  let at=remaining;
+  while(at<=d){add([a[0]+dx*at/d,a[1]+dy*at/d]);if(centres.length>10000)return [];at+=step}
+  remaining=at-d;
+ }
+ add(pts[pts.length-1]);
+ // Grid lookup limits overlap checks to neighbouring circles.
+ const cell=2*r,grid=new Map(),cellKey=(x,y)=>x+','+y;
+ for(let i=0;i<centres.length;i++){
+  const p=centres[i],key=cellKey(Math.floor(p[0]/cell),Math.floor(p[1]/cell));
+  if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i);
+ }
+ const tau=2*Math.PI,arcs=[];
+ function arc(p,start,end){
+  if(end-start<1e-7)return;
+  const n=Math.max(2,Math.ceil((end-start)/(Math.PI/24))),points=[];
+  for(let k=0;k<=n;k++){const a=start+(end-start)*k/n;points.push([p[0]+r*Math.cos(a),p[1]+r*Math.sin(a)])}
+  arcs.push(points);
+ }
+ for(let i=0;i<centres.length;i++){
+  const p=centres[i],cx=Math.floor(p[0]/cell),cy=Math.floor(p[1]/cell),covered=[];
+  let duplicate=false;
+  for(let x=cx-1;x<=cx+1;x++)for(let y=cy-1;y<=cy+1;y++)for(const j of grid.get(cellKey(x,y))||[]){
+   if(j===i)continue;
+   const q=centres[j],dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy);
+   if(d<eps){if(j<i)duplicate=true;continue}
+   if(d>=2*r)continue;
+   const mid=(Math.atan2(dy,dx)+tau)%tau,half=Math.acos(Math.min(1,d/(2*r))),a=mid-half,b=mid+half;
+   if(a<0){covered.push([0,b],[a+tau,tau])}else if(b>tau){covered.push([a,tau],[0,b-tau])}else covered.push([a,b]);
+  }
+  if(duplicate)continue;
+  covered.sort((a,b)=>a[0]-b[0]);let end=0;
+  for(const [a,b] of covered){if(a>end)arc(p,end,a);end=Math.max(end,b)}
+  if(end<tau)arc(p,end,tau);
+ }
+ // Join adjacent boundary arcs into clean continuous outlines; dashed lines don't restart at each circle.
+ const snap=r*1e-5,ends=new Map(),used=new Set();
+ const bucket=p=>[Math.floor(p[0]/snap),Math.floor(p[1]/snap)];
+ for(let i=0;i<arcs.length;i++){
+  const [x,y]=bucket(arcs[i][0]),key=cellKey(x,y);if(!ends.has(key))ends.set(key,[]);ends.get(key).push(i);
+ }
+ const lines=[];
+ for(let i=0;i<arcs.length;i++){
+  if(used.has(i))continue;
+  const path=arcs[i].slice();used.add(i);
+  while(true){
+   const p=path[path.length-1],[x,y]=bucket(p);let next=-1,best=snap*2;
+   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(const j of ends.get(cellKey(x+dx,y+dy))||[]){
+    if(used.has(j))continue;const q=arcs[j][0],dist=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dist<best){best=dist;next=j}
+   }
+   if(next<0)break;used.add(next);path.push(...arcs[next].slice(1));
+  }
+  lines.push(path.map(unproject));
+ }
+ return lines;
+}
+function drawRouteRadius(){
+ if(!activeMap||activeMapMode!==1)return;
+ // The offer filter measures distance against the original route, even after adding stops.
+ const source=mapRequest?.route?routeData:null,km=Number(radius);
+ if(source===routeRadiusSource&&km===routeRadiusValue)return;
+ if(routeRadiusLayer){routeRadiusLayer.remove();routeRadiusLayer=null}
+ routeRadiusSource=source;routeRadiusValue=km;
+ if(!source?.line||!Number.isFinite(km)||km<=0)return;
+ const outline=routeRadiusOutline(source.line,km);if(!outline.length)return;
+ mapSearchZonePane();
+ routeRadiusLayer=L.polyline(outline,{...mapSearchZoneStyle,fill:false,weight:1.5,smoothFactor:.25,lineJoin:'round',lineCap:'round'}).addTo(activeMap);
+}
 function drawNearbyRadius(){
  if(!activeMap||activeMapMode!==0)return;
  const center=nearbyScope==='near'?mapUserPoint:nearbyScope==='city'&&nearbyCity?nearbyCityCenter():null;
  const radius=nearbyScope==='near'?nearbyRadius:nearbyCityRadius;
  if(!center||!Number.isFinite(radius)||radius<=0){if(nearbyRadiusLayer){nearbyRadiusLayer.remove();nearbyRadiusLayer=null}return}
  if(nearbyRadiusLayer){nearbyRadiusLayer.setLatLng(center);nearbyRadiusLayer.setRadius(radius*1000);return}
- const pane=activeMap.getPane('nearbyRadiusPane')||activeMap.createPane('nearbyRadiusPane');pane.style.zIndex='350';pane.style.pointerEvents='none';
- nearbyRadiusLayer=L.circle(center,{pane:'nearbyRadiusPane',radius:radius*1000,color:'#28613d',opacity:.48,weight:1.5,dashArray:'6 5',fillColor:'#48965b',fillOpacity:.07,interactive:false}).addTo(activeMap);
+ mapSearchZonePane();
+ nearbyRadiusLayer=L.circle(center,{...mapSearchZoneStyle,radius:radius*1000}).addTo(activeMap);
 }
 function drawMapUser(){
   drawNearbyRadius();
@@ -846,7 +936,7 @@ function openMapProduct(i){
   openProduct(i);
 }
 function updateMapRoute(){
-  if(!activeMap||!routeLayer||!mapRequest)return;const route=mapRequest.route;if(drawnRoute===route)return;
+  if(!activeMap||!routeLayer||!mapRequest)return;drawRouteRadius();const route=mapRequest.route;if(drawnRoute===route)return;
   routeLayer.clearLayers();drawnRoute=route;if(!route)return;
   L.polyline(route.line,{color:'#fff',weight:10,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(routeLayer);
   L.polyline(route.line,{color:'#1769d2',weight:6,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(routeLayer);

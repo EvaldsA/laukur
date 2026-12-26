@@ -364,6 +364,10 @@ html[data-laukur-theme=dark].nearby-map-mode #welcomeIntro .welcome-close{backgr
 .laukur-cluster-count.map-compact-count{opacity:var(--cluster-opacity,1);transition:opacity .15s ease}.laukur-compact-pin:focus .map-compact-count,.laukur-compact-pin:hover .map-compact-count,.laukur-cluster-count.map-compact-count.is-selected{opacity:1}@media(prefers-reduced-motion:reduce){.laukur-cluster-count.map-compact-count{transition:none}}
 
 .laukur-country-pin{display:grid!important;place-items:center}.map-country-marker{display:grid;place-items:center;box-sizing:border-box;line-height:1;font-family:system-ui,sans-serif;font-weight:750;color:#234d33;background:#edf3e9;border:1px solid #709578;border-radius:50%;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}.laukur-country-pin:hover .map-country-marker,.laukur-country-pin:focus .map-country-marker{opacity:1!important;outline:1px solid #28613d}html[data-laukur-theme=dark] .map-country-marker{background:#344a3c;color:#e3f0e2;border-color:#75957d}
+.map-sparse-pin .laukur-pin-content{width:62px;min-width:0;max-width:62px;height:23px;box-sizing:border-box;padding:2px 3px;gap:3px;border-width:1px;border-radius:9px;font-size:10px;overflow:visible;opacity:.7;box-shadow:none}
+.map-sparse-pin .laukur-pin-content .pin-emoji{font-size:14px}
+.map-sparse-pin .laukur-pin-content::after{width:6px;height:6px;bottom:-4px;left:calc(50% - 3px);border-width:1px}
+.map-sparse-pin:hover .laukur-pin-content,.map-sparse-pin:focus .laukur-pin-content{opacity:1}
 </style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div></header><main id="main"></main><nav id="nav"></nav><dialog id="welcomeIntro" aria-labelledby="welcomeIntroTitle" aria-describedby="welcomeIntroDescription"><button type="button" class="welcome-close" onclick="welcomeIntroDecline()" aria-label="Izlaist pamācību">×</button><h2 id="welcomeIntroTitle">Esi sveicināts Laukur!</h2><p id="welcomeIntroDescription" class="welcome-tagline">Atrodi lauku labumus apkārtnē vai dodoties ceļā!</p><button type="button" class="wide" onclick="startWelcomeGuide()">Iepazīt Laukur · pamācība</button><button type="button" class="welcome-skip" onclick="welcomeIntroDecline()">Izlaist</button></dialog><dialog id="googleWelcome" aria-labelledby="googleWelcomeTitle" aria-describedby="googleWelcomeHint"><h2 id="googleWelcomeTitle">Pieraksties Laukur!</h2><p id="googleWelcomeHint">Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.</p><button id="googleWelcomeButton" type="button" class="welcome-go" onclick="googleWelcomeSignIn()"><span id="googleWelcomeIcon" class="social-google" aria-hidden="true">G</span><span id="googleWelcomeButtonLabel">Turpināt ar Google</span></button><p class="welcome-error" id="googleWelcomeError" role="status"></p><button type="button" class="welcome-skip" onclick="googleWelcomeSkip()">Turpināt bez konta</button></dialog><dialog id="laukurGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription"><div class="guide-spotlight" id="guideSpotlight" aria-hidden="true"></div><section class="guide-card" id="guideCard"><div class="guide-card-top"><span class="guide-progress" id="guideProgress"></span><button type="button" class="guide-skip" onclick="finishLaukurGuide()">Izlaist</button></div><div class="guide-progress-track" aria-hidden="true"><span id="guideProgressBar"></span></div><h2 id="guideTitle"></h2><p id="guideDescription" aria-live="polite"></p><div class="guide-actions"><button type="button" class="guide-previous" id="guidePrevious" onclick="moveLaukurGuide(-1)">Atpakaļ</button><button type="button" class="guide-next" id="guideNext" onclick="moveLaukurGuide(1)">Tālāk</button></div></section></dialog><dialog id="productPhotoDialog" aria-label="Produkta foto"><button type="button" class="photo-close" aria-label="Aizvērt foto" onclick="closeProductPhoto()">×</button><img id="productPhotoLarge" alt="Produkta foto"></dialog><dialog id="termsWelcome" aria-labelledby="termsWelcomeTitle" aria-describedby="termsWelcomeDescription"><h2 id="termsWelcomeTitle">Laukur lietošanas noteikumi</h2><p id="termsWelcomeDescription">Pirms turpini, iepazīsties ar Beta 0.1 noteikumu projektu. Laukur šobrīd darbojas testa vidē.</p><a class="terms-link" href="./terms.html" target="_blank" rel="noopener noreferrer">Lietošanas noteikumi · Beta 0.1 ↗</a><small class="terms-version">25.12.2026. · reāli maksājumi nav aktivizēti</small><label class="terms-agreement"><input id="termsAgreement" type="checkbox" onchange="termsPaint()"><span>Esmu iepazinies ar noteikumu projektu un piekrītu dalībai Laukur testa vidē.</span></label><p class="welcome-error" id="termsWelcomeError" role="status"></p><button id="termsConfirm" type="button" class="wide" onclick="termsConfirm()" disabled>Apstiprināt un turpināt</button><button id="termsRetry" type="button" class="wide" onclick="termsCheck()" hidden>Mēģināt vēlreiz</button><button id="termsDecline" type="button" class="welcome-skip" onclick="termsDecline()">Turpināt bez konta</button></dialog><dialog id="walletWelcome" aria-labelledby="walletWelcomeTitle" aria-describedby="walletWelcomeDescription"><h2 id="walletWelcomeTitle">Pievieno maksājumu karti</h2><p id="walletWelcomeDescription">Pievieno testa bankas karti, lai izmēģinātu produktu rezervēšanu ar maksājumu. Reāla nauda netiks iekasēta.</p><button type="button" class="wide" onclick="walletWelcomeAccept()">💳 Pievienot testa karti</button><button type="button" class="welcome-skip" onclick="walletWelcomeDecline()">Vēlāk</button></dialog><dialog id="guestAuthDialog" aria-labelledby="guestAuthTitle" aria-describedby="guestAuthText"><h2 id="guestAuthTitle">Nepieciešams pierakstīties</h2><p id="guestAuthText">Lai turpinātu, pieraksties savā Laukur kontā.</p><button type="button" class="wide" onclick="guestAuthSignIn()">Pierakstīties</button><button type="button" class="welcome-skip" onclick="$('guestAuthDialog').close()">Turpināt bez konta</button></dialog><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><aside id="quickRequest" class="quick-request" hidden role="region" aria-label="Jauns rezervācijas pieprasījums"></aside><dialog id="cloudProblemDialog" class="review-dialog cloud-cancel-dialog" aria-label="Ziņot par problēmu"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initial=[{name:'Zemenes',icon:'🍓',place:'Koknese',price:5,qty:8,unit:'kg',seller:'Ilze',km:3},{name:'Olas',icon:'🥚',place:'Aizkraukle',price:3,qty:6,unit:'10 gab.',seller:'Jānis',km:2},{name:'Medus',icon:'🍯',place:'Lielvārde',price:8,qty:4,unit:'kg',seller:'Anna',km:4}];
@@ -1238,11 +1242,11 @@ function mapCountryMarkerStyle(g,zoom,partial=false){
  return {diameter,label:font>=7?label:'',font:Math.max(7,font),hit:Math.max(24,diameter)}
 }
 
-function clusterMapItems(items,map,zoom=map.getZoom()){
+function clusterMapItems(items,map,zoom=map.getZoom(),sparse=false){
  const locations=groupMapItems(items);
  // At continental scale, group by country rather than by individual screen distance.
  if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom);
- if(zoom>=MAP_DETAIL_CLUSTER_ZOOM)return clusterDetailedMapItems(locations,map,zoom);
+ if(zoom>=MAP_DETAIL_CLUSTER_ZOOM&&!sparse)return clusterDetailedMapItems(locations,map,zoom);
  const grid=new Map(),parent=locations.map((_,i)=>i),pixels=locations.map(g=>map.project(g.point,zoom));
  const [thresholdX,thresholdY]=[44,30];
  const ranges=locations.map(g=>[g.point[0],g.point[1],g.point[0],g.point[1]]);
@@ -1286,23 +1290,31 @@ function openMapCluster(group,marker){
 
 /* A wide map keeps a small, geographically distributed set of product cards in
    the foreground. All other offers retain a clickable compact marker. */
+// Use the geographic viewport, not a phone-specific screen size, for regional simplification.
+function mapSparseView(map,zoom){
+ if(zoom<=8)return true;
+ const b=map.getBounds(),c=map.getCenter();
+ const width=map.distance([c.lat,b.getWest()],[c.lat,b.getEast()]),height=map.distance([b.getSouth(),c.lng],[b.getNorth(),c.lng]);
+ return width>=220000||height>=155000;
+}
+function mapSparseShapes(pt,selected){const pad=selected?3:0;return [{l:pt.x-31-pad,h:pt.x+31+pad,t:pt.y-27-pad,b:pt.y+pad}]}
 function mapCompactSize(count,zoom){return count===1?22:count<10?(zoom<=7?24:28):count<100?30:36}
 function mapVisualGroups(items,map,zoom,dimensions=null){
  if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom);
  const size=map.getSize(),inside=(pt,pad=0)=>pt.x>=-pad&&pt.x<=size.x+pad&&pt.y>=-pad&&pt.y<=size.y+pad;
  const visible=items.filter(p=>{const c=productCoords(p);return c&&inside(map.latLngToContainerPoint(c))});
- const base=clusterMapItems(visible,map,zoom),wide=zoom<MAP_DETAIL_CLUSTER_ZOOM;
+ const sparse=mapSparseView(map,zoom),base=clusterMapItems(visible,map,zoom,sparse),wide=sparse||zoom<MAP_DETAIL_CLUSTER_ZOOM;
  if(!base.length)return [];
  const singles=visible.map(p=>({point:productCoords(p),items:[p],points:[productCoords(p)]}));
- const dims=dimensions||mapPinDimensions(singles,map);
- const candidates=singles.map(g=>{const p=g.items[0],pt=map.latLngToContainerPoint(g.point),shapes=mapMarkerShapes(g,pt,dims);return {p,g,pt,shapes,key:String(p.cloudId||p.testId||p.i),type:String(p.name||p.icon).toLocaleLowerCase('lv')}});
+ const dims=sparse?null:dimensions||mapPinDimensions(singles,map);
+ const candidates=singles.map(g=>{const p=g.items[0],pt=map.latLngToContainerPoint(g.point),shapes=sparse?mapSparseShapes(pt,mapGroupSelected(g)):mapMarkerShapes(g,pt,dims);return {p,g,pt,shapes,key:String(p.cloudId||p.testId||p.i),type:String(p.name||p.icon).toLocaleLowerCase('lv')}});
  // Keep detailed, already-separated pins as they are at local zoom.
  const primary=[],chosen=new Set(),types=new Set(),occupied=[];
- const add=c=>{primary.push({...c.g,primary:true});chosen.add(c.p);types.add(c.type);occupied.push(...c.shapes)};
+ const add=c=>{primary.push({...c.g,primary:true,sparse});chosen.add(c.p);types.add(c.type);occupied.push(...c.shapes)};
  if(!wide){const existing=new Set(base.filter(g=>g.items.length===1).map(g=>g.items[0]));for(const c of candidates)if(existing.has(c.p))add(c)}
  const available=candidates.filter(c=>c.shapes.every(s=>s.l>=4&&s.h<=size.x-4&&s.t>=4&&s.b<=size.y-4));
  const span=Math.max(1,Math.hypot(size.x,size.y));
- while(primary.length<10){
+ while(primary.length<(sparse?6:10)){
   let best=null,score=-Infinity;
   for(const c of available){
    if(chosen.has(c.p)||c.shapes.some(s=>occupied.some(q=>mapShapesOverlap(s,q))))continue;
@@ -1315,7 +1327,7 @@ function mapVisualGroups(items,map,zoom,dimensions=null){
  if(!primary.length&&candidates.length){const c=candidates.reduce((a,b)=>Math.hypot(a.pt.x-size.x/2,a.pt.y-size.y/2)<=Math.hypot(b.pt.x-size.x/2,b.pt.y-size.y/2)?a:b);add(c)}
  const remaining=[];
  for(const g of base){
-  const rest=g.items.filter(p=>!chosen.has(p));if(!rest.length)continue;
+  const rest=g.items.filter(p=>!chosen.has(p));if(!rest.length||(sparse&&rest.length<6))continue;
   const points=[...new Map(rest.map(p=>{const pt=productCoords(p);return [pt.join(','),pt]})).values()];
   remaining.push({...g,items:rest,points,point:mapGroupCenter(points),compact:true});
  }
@@ -1340,7 +1352,7 @@ function mapVisualGroups(items,map,zoom,dimensions=null){
 // Pre-render a small reserve of compact markers outside the visible viewport.
 function mapBufferedGroups(items,map,zoom,dimensions=null){
  if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom);
- const visible=mapVisualGroups(items,map,zoom,dimensions),size=map.getSize(),buckets=new Map();
+ const sparse=mapSparseView(map,zoom),visible=mapVisualGroups(items,map,zoom,dimensions),size=map.getSize(),buckets=new Map();
  for(const p of items){
   const point=productCoords(p);if(!point)continue;const q=map.latLngToContainerPoint(point);
   if(q.x>=0&&q.x<=size.x&&q.y>=0&&q.y<=size.y)continue;
@@ -1349,7 +1361,7 @@ function mapBufferedGroups(items,map,zoom,dimensions=null){
   const side=q.x<0?'left':q.x>size.x?'right':q.y<0?'top':'bottom';
   if(!buckets.has(side))buckets.set(side,[]);buckets.get(side).push(p)
  }
- const buffered=[];for(const outside of buckets.values())for(const g of clusterMapItems(outside,map,zoom))buffered.push({...g,compact:true,buffered:true});
+ const buffered=[];for(const outside of buckets.values())for(const g of clusterMapItems(outside,map,zoom,sparse))if(!sparse||g.items.length>=6)buffered.push({...g,compact:true,buffered:true});
  return [...buffered,...visible];
 }
 function mapClusterOpacity(count,zoom,selected=false){
@@ -1358,10 +1370,13 @@ function mapClusterOpacity(count,zoom,selected=false){
  if(zoom===9)return count<10?.75:.85;
  return 1;
 }
+// Keep unchanged DOM markers through viewport updates instead of recreating the entire layer.
+const mapRenderedMarkers=new WeakMap();
 function updateMapMarkers(){
   if(!activeMap||!markerLayer||!mapRequest)return;
-  const zoom=activeMap.getZoom(),center=activeMap.getCenter(),size=activeMap.getSize(),key=zoom+'|'+center.lat.toFixed(5)+','+center.lng.toFixed(5)+'|'+size.x+','+size.y+'|'+mapRequest.items.map(p=>p.i+':'+p.name+':'+p.price+':'+p.qty+':'+p.icon+':'+p.seller+':'+(p.cloud&&cloudTrip.has(p.cloudId)?'selected':'')+':'+String(productCoords(p))).join('|');
-  if(key===visibleMapIndexes)return;visibleMapIndexes=key;markerLayer.clearLayers();
+  const zoom=activeMap.getZoom(),center=activeMap.getCenter(),size=activeMap.getSize(),key=zoom+'|'+(marketTruncated?'partial':'full')+'|'+center.lat.toFixed(5)+','+center.lng.toFixed(5)+'|'+size.x+','+size.y+'|'+mapRequest.items.map(p=>p.i+':'+p.name+':'+p.price+':'+p.qty+':'+p.icon+':'+p.seller+':'+(p.cloud&&cloudTrip.has(p.cloudId)?'selected':'')+':'+String(productCoords(p))).join('|');
+  if(key===visibleMapIndexes)return;visibleMapIndexes=key;
+  const previous=mapRenderedMarkers.get(markerLayer)||new Map(),next=new Map();
   for(const g of mapBufferedGroups(mapRequest.items,activeMap,zoom)){
     const first=g.items[0],single=g.items.length===1&&!g.national,selected=mapGroupSelected(g),compact=!!g.compact;
     let icon,title;
@@ -1373,16 +1388,21 @@ function updateMapMarkers(){
     }else if(single&&!compact){
       const html=mapSinglePinHTML(first,selected);
       title=first.name+' · '+first.place+(first.testOffer?' · TESTA PIEDĀVĀJUMS':'');
-      icon=L.divIcon({className:'laukur-pin',html,iconSize:[76,36],iconAnchor:[38,36],popupAnchor:[0,-35]});
+      icon=L.divIcon({className:'laukur-pin'+(g.sparse?' map-sparse-pin':''),html,iconSize:g.sparse?[62,27]:[76,36],iconAnchor:g.sparse?[31,27]:[38,36],popupAnchor:g.sparse?[0,-26]:[0,-35]});
     }else{
       const count=g.items.length,n=mapCompactSize(count,zoom),[dx,dy]=g.offset||[0,0];
       title=single?first.name+' · '+first.place+(first.testOffer?' · TESTA PIEDĀVĀJUMS':''):count+' piedāvājumi · '+(g.national?'Latvijā':g.points.length===1?first.place:'tuvumā')+(g.items.some(p=>p.testOffer)?' · ietver testa datus':'');
       const html='<div class="laukur-cluster-count map-compact-count'+(count===1?(g.buffered?' map-buffer-product':' map-compact-dot'):'')+(selected?' is-selected':'')+(g.items.some(p=>p.testOffer)?' test-map-cluster':'')+(zoom<=7&&count<10?' map-compact-faded':'')+'" style="--cluster-opacity:'+mapClusterOpacity(count,zoom,selected)+'">'+(count===1?(g.buffered?esc(first.icon||'🌱'):'<span></span>'):count)+'</div>';
       icon=L.divIcon({className:'laukur-pin laukur-cluster laukur-compact-pin',html,iconSize:[n,n],iconAnchor:[n/2-dx,n/2-dy],popupAnchor:[dx,dy-n/2]});
     }
-    const marker=L.marker(g.point,{icon,title,alt:title,keyboard:!g.buffered,riseOnHover:true,zIndexOffset:compact?0:1000}).addTo(markerLayer);
-    marker.getElement()?.setAttribute('aria-label',title);marker.on('click',()=>single?openMapProduct(first.i):openMapCluster(g,marker));
+    const markerKey=JSON.stringify([g.items.map(p=>String(p.cloudId||p.testId||p.i)).sort(),g.point,icon.options.className,icon.options.html,icon.options.iconAnchor,icon.options.iconSize,title,!!g.buffered,compact]);
+    let marker=previous.get(markerKey);
+    if(!marker){marker=L.marker(g.point,{icon,title,alt:title,keyboard:!g.buffered,riseOnHover:true,zIndexOffset:compact?0:1000}).addTo(markerLayer);
+      marker.getElement()?.setAttribute('aria-label',title);marker.on('click',()=>{const group=marker.laukurGroup;return group.items.length===1&&!group.national?openMapProduct(group.items[0].i):openMapCluster(group,marker)})}
+    marker.laukurGroup=g;next.set(markerKey,marker);
   }
+  for(const [key,marker] of previous)if(!next.has(key))markerLayer.removeLayer(marker);
+  mapRenderedMarkers.set(markerLayer,next);
 }
 // Shared subtle search-zone appearance. Non-interactive so map pins remain tappable.
 const mapSearchZoneStyle={pane:'nearbyRadiusPane',color:'#28613d',opacity:.48,weight:1.5,dashArray:'6 5',fillColor:'#48965b',fillOpacity:.07,interactive:false};
@@ -1594,7 +1614,8 @@ function mountMap(){
     tile.on('tileerror',()=>{const st=$('mapTileStatus');if(st)st.textContent='Daļa kartes fona nav ielādēta. Pārbaudi interneta savienojumu.'});tile.on('tileload',()=>{const st=$('mapTileStatus');if(st)st.textContent=''});tile.addTo(activeMap);
     routeLayer=L.layerGroup().addTo(activeMap);markerLayer=L.layerGroup().addTo(activeMap);visibleMapIndexes='';const view=mapViewport[activeMapMode];
     if(view)activeMap.setView(view.center,view.zoom);else if(activeMapMode===0&&mapUserPoint&&nearbyScope!=='city')focusMapAround(mapUserPoint,nearbyScope==='near'?nearbyRadius:15);else fitMapOffers();
-    activeMap.on('zoomend moveend resize',()=>{updateMapMarkers();marketScheduleLoad()});if(activeMapMode===0){el.addEventListener('pointerdown',()=>{mapInitialViewportChanged=true},{passive:true});el.addEventListener('wheel',()=>{mapInitialViewportChanged=true},{passive:true})}updateMapMarkers();updateMapRoute();drawMapUser();marketScheduleLoad();
+    let markerFrame=0;const mountedMap=activeMap;
+    activeMap.on('zoomend moveend resize',()=>{if(!markerFrame)markerFrame=requestAnimationFrame(()=>{markerFrame=0;if(activeMap===mountedMap)updateMapMarkers()});marketScheduleLoad()});if(activeMapMode===0){el.addEventListener('pointerdown',()=>{mapInitialViewportChanged=true},{passive:true});el.addEventListener('wheel',()=>{mapInitialViewportChanged=true},{passive:true})}updateMapMarkers();updateMapRoute();drawMapUser();marketScheduleLoad();
   }catch(e){removeActiveMap();el.innerHTML='<div class="map-error">Karti neizdevās atvērt. Piedāvājumi pieejami sarakstā.</div>'}
 }
 function demoBasketRemove(i){

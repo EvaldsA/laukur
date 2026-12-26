@@ -74,7 +74,7 @@ function clearSession(){
  version++;uid=null;state=null;busy=false;
  if(instance){try{instance.logout()}catch{}instance=null}
  $('banner').replaceChildren();$('onboarding').replaceChildren();$('registration').hidden=true;updateButtons();
- $('status').textContent='Pieraksties ar atļauto Laukur testa kontu.';
+ $('status').textContent='Pieraksties savā Laukur kontā.';
 }
 $('start').addEventListener('click',begin);$('refresh').addEventListener('click',refresh);$('dashboard').addEventListener('click',dashboard);
 async function boot(){
@@ -83,8 +83,8 @@ async function boot(){
  if(error||!user){clearSession();return}
  const {data:terms,error:termsError}=await app.from('laukur_terms_acceptances').select('version').eq('user_id',user.id).eq('version','beta-0.1-2026-12-25').maybeSingle();if(termsError){clearSession();$('status').textContent='Neizdevās pārbaudīt lietošanas noteikumus. Atgriezies profilā un mēģini vēlreiz.';return}if(!terms){location.replace('./#profile');return}uid=user.id;
  app.auth.onAuthStateChange((_event,session)=>{if(session?.user?.id!==uid&&uid)setTimeout(clearSession,0)});
- const {data,error:permissionError}=await app.from('stripe_sandbox_testers').select('user_id').eq('user_id',uid).maybeSingle();
- if(permissionError||data?.user_id!==uid){clearSession();$('status').textContent='Stripe testi šim Laukur kontam nav pieejami.';return}
+ const {data,error:permissionError}=await app.rpc('laukur_enroll_google_buyer_test');
+ if(permissionError||data?.seller!==true){clearSession();$('status').textContent='Testa pārdevēja konts pieejams pēc e-pasta apstiprināšanas un beta noteikumu pieņemšanas.';return}
  await refresh();
 }
 boot().catch(()=>{clearSession();errorMessage('Neizdevās pārbaudīt Laukur kontu.')});

@@ -1202,6 +1202,7 @@ function clusterDetailedMapItems(locations,map,zoom,dimensions=mapPinDimensions(
 
 const MAP_COUNTRY_ZOOM=5;
 const MAP_COUNTRY_LV={id:'LV',name:'Latvija',center:[56.70519,26.43821],diameter:1.655193};
+const MAP_BALTIC_COUNTRIES={LV:MAP_COUNTRY_LV,EE:{id:'EE',name:'Igaunija',center:[58.76664,25.83558],diameter:1.850381},LT:{id:'LT',name:'Lietuva',center:[55.30192,24.26747],diameter:1.980652}};
 let mapCountryData=null,mapCountryLoading=false,mapCountryFailedAt=0,mapCountryCache=new Map();
 function mapEnsureCountries(){
  if(mapCountryData||mapCountryLoading||Date.now()-mapCountryFailedAt<30000)return;
@@ -1219,11 +1220,11 @@ function mapCountryRingContains(x,y,ring){
 }
 function mapCountryForProduct(p,point){
  const [lat,lng]=point,code=p.countryCode||(p.testOffer?'LV':null);
- if(code){if(code==='LV')return MAP_COUNTRY_LV;const known=mapCountryData?.find(c=>c.id===code);if(known)return known}
+ if(code){if(MAP_BALTIC_COUNTRIES[code])return MAP_BALTIC_COUNTRIES[code];const known=mapCountryData?.find(c=>c.id===code);if(known)return known}
  if(!mapCountryData)return null
  const key=point.join(',');if(mapCountryCache.has(key))return mapCountryCache.get(key);
  let found=null;
- for(const country of mapCountryData){if(country.polys.some(poly=>{const b=poly.bbox;return lng>=b[0]&&lng<=b[2]&&lat>=b[1]&&lat<=b[3]&&mapCountryRingContains(lng,lat,poly.rings[0])&&!poly.rings.slice(1).some(r=>mapCountryRingContains(lng,lat,r))})){found=country.id==='LV'?MAP_COUNTRY_LV:country;break}}
+ for(const country of mapCountryData){if(country.polys.some(poly=>{const b=poly.bbox;return lng>=b[0]&&lng<=b[2]&&lat>=b[1]&&lat<=b[3]&&mapCountryRingContains(lng,lat,poly.rings[0])&&!poly.rings.slice(1).some(r=>mapCountryRingContains(lng,lat,r))})){found=MAP_BALTIC_COUNTRIES[country.id]||country;break}}
  if(mapCountryCache.size>=6000)mapCountryCache.delete(mapCountryCache.keys().next().value);mapCountryCache.set(key,found);return found
 }
 function mapCountryGroups(items,map,zoom){
@@ -3021,7 +3022,7 @@ function resetCloudMarket(){
 function marketProduct(row,profile){
   const keepCoords=row.latitude!==null&&row.longitude!==null&&row.latitude!==undefined&&row.longitude!==undefined&&Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))&&Math.abs(Number(row.latitude))<=90&&Math.abs(Number(row.longitude))<=180;
   const icon=productIconSet.has(row.icon)?row.icon:automaticProductIcon(row.name,row.category);
-  return {cloud:true,cloudId:row.id,testOffer:row.is_demo===true,testId:row.id,countryCode:row.is_demo===true?'LV':row.country_code||null,sellerId:row.seller_id,seller:profile?.farm?.trim()||profile?.display_name?.trim()||'Pārdevējs',sellerDescription:profile?.description||'',name:row.name,icon,place:row.area||'',price:Number(row.price_cents)/100,qty:Number(row.quantity),unit:row.unit,category:productCategoryForIcon(icon),description:row.description||'',active:row.is_active===true,availableUntil:row.available_until,photoPath:row.photo_path||null,...(keepCoords?{lat:Number(row.latitude),lng:Number(row.longitude)}:{})};
+  return {cloud:true,cloudId:row.id,testOffer:row.is_demo===true,testId:row.id,countryCode:row.is_demo===true?(/, Igaunija$/.test(row.area||'')?'EE':/, Lietuva$/.test(row.area||'')?'LT':'LV'):row.country_code||null,sellerId:row.seller_id,seller:profile?.farm?.trim()||profile?.display_name?.trim()||'Pārdevējs',sellerDescription:profile?.description||'',name:row.name,icon,place:row.area||'',price:Number(row.price_cents)/100,qty:Number(row.quantity),unit:row.unit,category:productCategoryForIcon(icon),description:row.description||'',active:row.is_active===true,availableUntil:row.available_until,photoPath:row.photo_path||null,...(keepCoords?{lat:Number(row.latitude),lng:Number(row.longitude)}:{})};
 }
 function cloudPaintMarket(){
   if(page===1&&detail<0&&publicSeller===null){refreshRouteResults();return}if(page===0||detail>=0&&db.products[detail]?.cloud||publicSeller?.kind==='cloud-seller'||publicSeller!==null&&db.products[publicSeller]?.cloud)render();

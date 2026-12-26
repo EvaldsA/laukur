@@ -1555,7 +1555,7 @@ function routeProductsContent(d){
  if(!d.ready)return routeUnavailableNote();
  const status=cloudMarketLoading?'<p role="status">Ielādē piedāvājumus…</p>':cloudMarketError?cloudMarketStatus():'';
  const active=routeOfferDetailKey?d.items.find(p=>routeProductKey(p)===routeOfferDetailKey):null;
- if(active)return status+'<button type="button" class="route-offer-back" onclick="routeBackToOffers()">‹ Visi piedāvājumi</button>'+routeOfferCard(active);
+ if(active)return status+routeOfferCard(active);
  if(routeOfferDetailKey)routeResetOfferDetail();
  const ordered=routeOrderedOffers(d);
  return status+(ordered.length?'<div class="route-offer-grid" aria-label="Piedāvājumi brauciena secībā">'+ordered.map(routeOfferTile).join('')+'</div>':'<p class="route-screen-note">Nav atbilstošu piedāvājumu. Maini izbraukšanas laiku vai filtrus.</p>');
@@ -1603,7 +1603,7 @@ function routePreviewOffers(){
 function routeFlowFooter(n,d){
  if(n===5)return '<button type="button" class="wide" onclick="routeConfirmAlternative()">Turpināt</button>';
  if(n===2)return '<button type="button" class="wide" onclick="routePreviewOffers()">Skatīt piedāvājumus (<span id="routeFilteredCount">'+d.items.length+'</span>)</button>';
- if(n===3)return '<button type="button" class="route-step-secondary" onclick="routeNavigateStep(2)">‹ Filtri</button><button type="button" onclick="routeNavigateStep(4)" '+(!d.selected?'disabled':'')+'>Turpināt · '+d.selected+' atzīmēti</button>';
+ if(n===3){const detailOpen=routeOfferDetailKey&&d.items.some(p=>routeProductKey(p)===routeOfferDetailKey);return (detailOpen?'<button type="button" class="route-step-secondary" onclick="routeBackToOffers()">‹ Visi piedāvājumi</button>':'')+'<button type="button" onclick="routeNavigateStep(4)" '+(!d.selected?'disabled':'')+'>Turpināt · '+d.selected+' atzīmēti</button>'}
  if(n===4)return '<button type="button" class="route-step-secondary" onclick="routeNavigateStep(3)">‹ Produkti</button><button type="button" onclick="routeViewFinalMap()" '+(d.selection?.stops.length&&!d.plan?'disabled':'')+'>'+(d.plan?'Rādīt maršrutu ar pieturām':'Atvērt karti')+'</button>';
  return '';
 }

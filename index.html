@@ -400,8 +400,19 @@ body.nearby-map-mode #main .nearby-mode>.market-tabs>button[aria-pressed="false"
 .sell-price-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.sell-price-options:has(>button:only-child){grid-template-columns:1fr}
 .sell-price-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;background:var(--app-night-card,#fff);color:var(--app-night-green,#245c3b);border:1px solid var(--app-night-line,#d6dfd3);padding:8px 3px;border-radius:9px;font-size:13px}
 .sell-price-choice small{font-size:11px;color:inherit}.sell-price-choice strong{white-space:nowrap;font-size:14px}.sell-price-choice[aria-pressed=true]{background:var(--app-night-action,#28613d);color:white;border-color:var(--app-night-action,#28613d)}
-.sell-expiry-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:-4px 0 14px}.sell-expiry-choices .sell-price-choice{font-size:12px;padding:8px 3px;white-space:nowrap;line-height:1.25}
-@media(max-width:350px){.sell-expiry-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sell-expiry-choices{margin:-2px 0 16px;--expiry-progress:0%}.sell-expiry-rail{position:relative;height:34px;display:flex;align-items:center;justify-content:center}
+.sell-expiry-rail::before{content:"";position:absolute;left:10%;right:10%;top:50%;height:4px;transform:translateY(-50%);border-radius:8px;background:linear-gradient(to right,var(--app-night-greenBorder,#28613d) 0%,var(--app-night-greenBorder,#28613d) var(--expiry-progress),var(--app-night-line,#d4ded2) var(--expiry-progress),var(--app-night-line,#d4ded2) 100%)}
+.sell-expiry-ticks{position:absolute;left:calc(10% - 4px);right:calc(10% - 4px);top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none}
+.sell-expiry-ticks span{width:8px;height:8px;border-radius:50%;background:var(--app-night-line,#b9cbb9);border:1px solid var(--app-night-card,#fff)}.sell-expiry-ticks span.reached{background:var(--app-night-greenBorder,#28613d)}
+.sell-expiry-rail input[type=range]{position:relative;appearance:none;-webkit-appearance:none;width:calc(80% + 24px);height:34px;margin:0;padding:0;border:0;border-radius:10px;background:transparent;cursor:pointer;touch-action:pan-y;box-shadow:none}
+.sell-expiry-rail input[type=range]::-webkit-slider-runnable-track{height:24px;background:transparent;border:0}.sell-expiry-rail input[type=range]::-moz-range-track{height:24px;background:transparent;border:0}
+.sell-expiry-rail input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:24px;height:24px;border-radius:50%;border:3px solid var(--app-night-card,#fff);background:var(--app-night-action,#28613d);box-shadow:0 0 0 1px var(--app-night-greenBorder,#28613d),0 2px 5px #0002}
+.sell-expiry-rail input[type=range]::-moz-range-thumb{box-sizing:border-box;width:24px;height:24px;border-radius:50%;border:3px solid var(--app-night-card,#fff);background:var(--app-night-action,#28613d);box-shadow:0 0 0 1px var(--app-night-greenBorder,#28613d),0 2px 5px #0002}
+.sell-expiry-choices[data-custom=true] input[type=range]:not(:focus-visible)::-webkit-slider-thumb{opacity:0}.sell-expiry-choices[data-custom=true] input[type=range]:not(:focus-visible)::-moz-range-thumb{opacity:0}
+.sell-expiry-labels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start}
+.sell-expiry-labels .sell-expiry-label{display:block;width:100%;padding:5px 1px;min-height:38px;border:0;border-radius:7px;background:transparent;color:var(--app-night-muted,#526b55);font-size:clamp(10px,2.7vw,12px);font-weight:500;line-height:1.15;text-align:center;white-space:normal;overflow-wrap:normal}
+.sell-expiry-labels .sell-expiry-label[aria-pressed=true]{color:var(--app-night-green,#245c3b);font-weight:750;background:var(--app-night-greenSurface,#e8f0e2)}
+.sell-expiry-infinity{font-size:15px;line-height:.9;vertical-align:baseline}
 
 .sell-wizard{scroll-margin-top:10px}.sell-wizard-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.sell-wizard-heading h3{margin:0}.sell-wizard-heading small{white-space:nowrap;font-size:12px}
 .sell-wizard-progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;padding:0;margin:18px 0 22px;gap:0;isolation:isolate}
@@ -2545,17 +2556,30 @@ function openProductPhoto(button){
 function closeProductPhoto(){const dialog=$('productPhotoDialog');if(dialog.open)dialog.close()}
 $('productPhotoDialog').addEventListener('click',e=>{if(e.target===$('productPhotoDialog'))closeProductPhoto()});
 $('productPhotoDialog').addEventListener('close',()=>{$('productPhotoLarge').removeAttribute('src')});
-const sellExpiryOptions=[['week','1 nedēļa'],['month','1 mēnesis'],['quarter','3 mēneši'],['none','Bez termiņa']];
+const sellExpiryOptions=[['week','1 nedēļa'],['month','1 mēnesis'],['quarter','3 mēneši'],['halfyear','6 mēneši'],['none','Bez termiņa']];
 function sellExpiryDate(kind,today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Riga',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())){
  const [year,month,day]=today.split('-').map(Number),date=new Date(Date.UTC(year,month-1,day));
  if(kind==='week')date.setUTCDate(date.getUTCDate()+7);
- else{const months={month:1,quarter:3}[kind];if(!months)return '';date.setUTCDate(1);date.setUTCMonth(date.getUTCMonth()+months);const max=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();date.setUTCDate(Math.min(day,max))}
+ else{const months={month:1,quarter:3,halfyear:6}[kind];if(!months)return '';date.setUTCDate(1);date.setUTCMonth(date.getUTCMonth()+months);const max=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate();date.setUTCDate(Math.min(day,max))}
  return date.toISOString().slice(0,10);
 }
 function sellExpiryChoiceActive(kind,value,d=sellDraft){return value===sellExpiryDate(kind)&&!(kind==='none'&&cloudEditIsRepublish(d)&&d.expiryChoice!=='none')}
-function sellExpiryChoicesHTML(value,d=sellDraft){return '<div class="sell-expiry-choices" id="sellExpiryChoices" aria-label="Ātrā derīguma termiņa izvēle">'+sellExpiryOptions.map(([kind,label])=>'<button type="button" class="sell-price-choice" data-expiry="'+kind+'" aria-pressed="'+(sellExpiryChoiceActive(kind,value,d))+'" onclick="sellChooseExpiry(this.dataset.expiry)">'+label+'</button>').join('')+'</div>'}
+function sellExpirySelectedIndex(value,d=sellDraft){return sellExpiryOptions.findIndex(([kind])=>sellExpiryChoiceActive(kind,value,d))}
+function sellExpirySliderLabel(index){return index<0?'Konkrēts datums vai vēl neizvēlēts termiņš':sellExpiryOptions[index][1]}
+function sellExpiryChoicesHTML(value,d=sellDraft){
+ const index=sellExpirySelectedIndex(value,d),custom=index<0;
+ return '<div class="sell-expiry-choices" id="sellExpiryChoices" data-custom="'+custom+'" style="--expiry-progress:'+Math.max(0,index)*25+'%"><div class="sell-expiry-rail"><div class="sell-expiry-ticks" aria-hidden="true">'+sellExpiryOptions.map((_,i)=>'<span class="'+(i<=index?'reached':'')+'"></span>').join('')+'</div><input id="sellExpirySlider" type="range" min="0" max="4" step="1" value="'+Math.max(0,index)+'" aria-label="Ātrā derīguma termiņa izvēle" aria-valuetext="'+esc(sellExpirySliderLabel(index))+'" oninput="sellExpirySlide(this)" onclick="sellExpirySlideIfCustom(this)" onkeydown="sellExpirySliderKey(event,this)" '+(cloudPublishing?'disabled':'')+'></div><div class="sell-expiry-labels">'+sellExpiryOptions.map(([kind,label],i)=>'<button type="button" class="sell-expiry-label" data-expiry="'+kind+'" aria-label="'+esc(label)+'" aria-pressed="'+(i===index)+'" onclick="sellChooseExpiry(this.dataset.expiry)" '+(cloudPublishing?'disabled':'')+'>'+(kind==='none'?'<span class="sell-expiry-infinity" aria-hidden="true">∞</span> Bez termiņa':esc(label))+'</button>').join('')+'</div></div>';
+}
+function sellExpirySlide(input){const option=sellExpiryOptions[Number(input.value)];if(option)sellChooseExpiry(option[0])}
+function sellExpirySlideIfCustom(input){if($('sellExpiryChoices')?.dataset.custom==='true')sellExpirySlide(input)}
+function sellExpirySliderKey(event,input){if(event.key==='Home'&&$('sellExpiryChoices')?.dataset.custom==='true'){event.preventDefault();input.value='0';sellExpirySlide(input)}}
 function sellChooseExpiry(kind){const field=$('pd');if(!field||cloudPublishing||!sellExpiryOptions.some(([k])=>k===kind))return;field.value=sellExpiryDate(kind);rememberSellDraft();sellDraft.expiryChoice=kind;sellPaintExpiryChoices()}
-function sellPaintExpiryChoices(){const field=$('pd'),buttons=$('sellExpiryChoices')?.querySelectorAll('button');if(field&&buttons)for(const button of buttons)button.setAttribute('aria-pressed',String(sellExpiryChoiceActive(button.dataset.expiry,field.value)))}
+function sellPaintExpiryChoices(){
+ const field=$('pd'),root=$('sellExpiryChoices'),slider=$('sellExpirySlider');if(!field||!root||!slider)return;
+ const index=sellExpirySelectedIndex(field.value);root.dataset.custom=String(index<0);root.style.setProperty('--expiry-progress',Math.max(0,index)*25+'%');slider.value=String(Math.max(0,index));slider.setAttribute('aria-valuetext',sellExpirySliderLabel(index));
+ root.querySelectorAll('.sell-expiry-ticks span').forEach((tick,i)=>tick.classList.toggle('reached',i<=index));
+ root.querySelectorAll('.sell-expiry-label').forEach((button,i)=>{button.setAttribute('aria-pressed',String(i===index));button.disabled=cloudPublishing});slider.disabled=cloudPublishing;
+}
 
 const sellWizardTitles=['Produkts','Daudzums un cena','Foto un apraksts','Saņemšana un derīgums','Kopsavilkums'];
 const sellWizardShortTitles=['Produkts','Cena','Foto','Saņemšana','Pārskats'];

@@ -1,5 +1,5 @@
 // Official Latvian State Address Register, CC BY 4.0.
-// Only the typed search terms are forwarded; never forward credentials.
+// Search terms or rounded GPS coordinates are forwarded; never forward credentials.
 const origin = "https://evaldsa.github.io";
 const cors = {
   "Access-Control-Allow-Origin": origin,
@@ -26,22 +26,62 @@ Deno.serve(async (req: Request) => {
     const user = await auth.json();
     if(!user?.id) return json({error:"unauthorized"},401);
     const body = await req.json();
-    if(typeof body?.query !== "string" || body.query.length > 200) return json({error:"query"},400);
-    const query = body.query.normalize("NFC").trim();
-    const tokens = query.match(/[\p{L}\p{N}]+/gu) || [];
-    if(query.length < 3 || !tokens.length || tokens.length > 18) return json({addresses:[]});
-    const terms = tokens.map((token:string) => token+":*").join(" & ");
-    const url = new URL("https://data.gov.lv/dati/api/3/action/datastore_search");
-    url.search = new URLSearchParams({
-      resource_id:resource, q:JSON.stringify({STD:terms}), plain:"false", language:"simple",
-      filters:JSON.stringify({STATUSS:"EKS"}), fields:"STD", limit:"16", include_total:"false"
-    }).toString();
+    const fields = "KODS,STD,DD_N,DD_E";
+    const normalize = (row: any) => {
+      const id = String(row.KODS ?? ""), address = typeof row.STD === "string" ? row.STD.trim() : "";
+      const lat = Number(row.DD_N), lng = Number(row.DD_E);
+      return /^\d{1,15}$/.test(id) && address.length > 0 && address.length <= 200 &&
+        lat >= 55.6 && lat <= 58.2 && lng >= 20.7 && lng <= 28.5 ? {id,address,lat,lng} : null;
+    };
+    const mode = body?.mode || "search";
+    let url = new URL("https://data.gov.lv/dati/api/3/action/datastore_search");
+    let params: Record<string,string> = {resource_id:resource,fields,limit:"16",include_total:"false",filters:JSON.stringify({STATUSS:"EKS"})};
+    let gps: {lat:number,lng:number} | null = null;
+    if (mode === "nearby") {
+      if(typeof body.lat !== "number" || typeof body.lng !== "number" || !Number.isFinite(body.lat) || !Number.isFinite(body.lng) || body.lat < 55.6 || body.lat > 58.2 || body.lng < 20.7 || body.lng > 28.5) return json({locations:[],addresses:[]});
+      const lat = Number(body.lat.toFixed(4)), lng = Number(body.lng.toFixed(4));
+      gps = {lat,lng};
+      url = new URL("https://data.gov.lv/dati/api/3/action/datastore_search_sql");
+      const cos = Math.cos(lat*Math.PI/180);
+      params = {sql:`SELECT "KODS","STD","DD_N","DD_E" FROM "${resource}" WHERE "STATUSS"='EKS' AND "DD_N" BETWEEN ${(lat-.0015).toFixed(6)} AND ${(lat+.0015).toFixed(6)} AND "DD_E" BETWEEN ${(lng-.0028).toFixed(6)} AND ${(lng+.0028).toFixed(6)} ORDER BY POWER("DD_N"-${lat},2)+POWER(("DD_E"-${lng})*${cos.toFixed(6)},2) LIMIT 16`};
+    } else if (mode === "verify") {
+      if(typeof body.id !== "string" || !/^\d{1,15}$/.test(body.id)) return json({error:"query"},400);
+      params.filters=JSON.stringify({STATUSS:"EKS",KODS:Number(body.id)});
+      params.limit="2";
+    } else if (mode === "search") {
+      if(typeof body?.query !== "string" || body.query.length > 200) return json({error:"query"},400);
+      const query = body.query.normalize("NFC").trim();
+      const tokens = query.match(/[\p{L}\p{N}]+/gu) || [];
+      if(query.length < 3 || !tokens.length || tokens.length > 30) return json({addresses:[],locations:[]});
+      const terms = tokens.map((token:string) => token+":*").join(" & ");
+      Object.assign(params,{q:JSON.stringify({STD:terms}),plain:"false",language:"simple"});
+    } else return json({error:"query"},400);
+    url.search = new URLSearchParams(params).toString();
     const response = await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(9000)});
     if(!response.ok) return json({error:"address_service_unavailable"},503);
     const result = await response.json();
     if(result?.success !== true || !Array.isArray(result?.result?.records)) return json({error:"address_service_unavailable"},503);
-    const addresses = [...new Set<string>(result.result.records.map((row:{STD?:unknown}) => row.STD).filter((value:unknown):value is string => typeof value === "string" && value.length > 0 && value.length <= 200))].slice(0,12);
-    return json({addresses});
+    let locations = result.result.records.map(normalize).filter(Boolean);
+    if(gps) {
+      const {lat,lng}=gps;
+      locations = locations.map((loc:any)=>({...loc,distance:Math.round(111320*Math.hypot(loc.lat-lat,(loc.lng-lng)*Math.cos(lat*Math.PI/180)))})).filter((loc:any)=>loc.distance<=150).sort((a:any,b:any)=>a.distance-b.distance);
+    }
+    if(mode === "verify") {
+      const location=locations.find((loc:any)=>loc.id===body.id);
+      if(!location) return json({error:"address_not_found"},404);
+      const key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if(!key) return json({error:"verification_unavailable"},503);
+      const saved=await fetch(Deno.env.get("SUPABASE_URL")+"/rest/v1/verified_pickup_addresses?on_conflict=seller_id,address_code",{
+        method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},
+        body:JSON.stringify({seller_id:user.id,address_code:location.id,address:location.address,latitude:location.lat,longitude:location.lng}),
+        signal:AbortSignal.timeout(5000)
+      });
+      if(!saved.ok) return json({error:"verification_unavailable"},503);
+      return json({location});
+    }
+    locations=locations.slice(0,12);
+    const addresses=[...new Set<string>(locations.map((loc:any)=>loc.address))];
+    return json({addresses,locations});
   } catch {
     return json({error:"address_service_unavailable"},503);
   }

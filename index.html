@@ -1489,9 +1489,9 @@ const testOfferCatalog=[
 ];
 function createTestOffers(centres){
  const towns=Object.keys(centres),extra=['Jēkabpils','Rīga','Ogre','Rēzekne','Jelgava','Daugavpils','Valmiera','Cēsis','Liepāja','Ventspils','Jēkabpils','Ogre','Pļaviņas','Koknese','Aizkraukle','Jaunjelgava','Lielvārde','Ķegums','Rīga','Jēkabpils','Saldus','Talsi'];
- const locations=towns.slice();for(let i=0;locations.length<100;i++)locations.push(extra[i%extra.length]);
+ const locations=towns.slice();for(let i=0;locations.length<100;i++)locations.push(extra[i%extra.length]);for(let i=0;locations.length<300;i++)locations.push(towns[i%towns.length]);
  const counts=new Map();
- return locations.slice(0,100).map((city,i)=>{
+ return locations.slice(0,300).map((city,i)=>{
   const [name,icon,base,unit]=testOfferCatalog[(i*7+Math.floor(i/32)*3)%testOfferCatalog.length],n=counts.get(city)||0;counts.set(city,n+1);
   const center=centres[city],angle=i*2.39996323,km=n?Math.min(.9,.25+n*.16):0;
   const lat=center[0]+Math.cos(angle)*km/111.2,lng=center[1]+Math.sin(angle)*km/(111.2*Math.cos(center[0]*Math.PI/180));
@@ -1514,7 +1514,7 @@ function setTestOffers(enabled){
  if(page===1&&$('routeFullscreen'))refreshRouteResults();else render();
 }
 function testOfferSwitch(){
- return '<label class="test-offer-switch"><input type="checkbox" '+(testOffersEnabled?'checked':'')+' onchange="setTestOffers(this.checked)"><span>100 testa piedāvājumi<small>Izdomāti dati kartes un maršrutu pārbaudei.</small></span></label>';
+ return '<label class="test-offer-switch"><input type="checkbox" '+(testOffersEnabled?'checked':'')+' onchange="setTestOffers(this.checked)"><span>300 testa piedāvājumi<small>Izdomāti dati kartes un maršrutu pārbaudei.</small></span></label>';
 }
 function testOfferCard(p,route=false){
  const distance=route&&Number.isFinite(p.routeKm)?' · '+routeKm(p.routeKm)+' no maršruta':'';

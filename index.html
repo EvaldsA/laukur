@@ -2450,7 +2450,7 @@ let walletWelcomePendingUid=null,walletWelcomeOpenUid=null;const walletWelcomeSe
 const stripePaymentChecks=new Map(),stripeAuthorizationActions=new Map();
 let stripeJsPromise=null;
 function resetStripeSandbox(){walletWelcomePendingUid=null;walletWelcomeOpenUid=null;const dialog=$('walletWelcome');if(dialog?.open)dialog.close();stripeSandboxAllowed=false;stripeSandboxSellerAllowed=false;stripeSandboxChecking=false;stripeSandboxVersion++;stripePaymentChecks.clear();stripeAuthorizationActions.clear()}
-function stripeSandboxEntryHTML(){return cloudUser&&termsAccepted()&&stripeSandboxAllowed?(stripeSandboxSellerAllowed?'<button type="button" onclick="location.href=\'./stripe-onboarding.html\'"><span>💳 Pārdevēja maksājumi · Stripe tests</span><span aria-hidden="true">›</span></button>':'')+'<button type="button" class="stripe-wallet-entry" onclick="location.href=\'./stripe-wallet.html\'"><span>💳 Pievienot testa pircēja bankas karti</span><span aria-hidden="true">›</span></button>':''}
+function stripeSandboxEntryHTML(){return cloudUser&&termsAccepted()&&stripeSandboxAllowed?(stripeSandboxSellerAllowed?'<button type="button" onclick="location.href=\'./stripe-onboarding.html\'"><span>💳 Testa pārdevēja konts</span><span aria-hidden="true">›</span></button>':'')+'<button type="button" class="stripe-wallet-entry" onclick="location.href=\'./stripe-wallet.html\'"><span>💳 Pievienot testa pircēja bankas karti</span><span aria-hidden="true">›</span></button>':''}
 function walletWelcomeAlreadySeen(uid){
  if(walletWelcomeSeen.has(uid))return true;
  try{return localStorage.getItem('laukur-wallet-welcome-'+uid)==='1'}catch(e){return false}

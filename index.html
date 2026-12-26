@@ -1712,7 +1712,7 @@ function setTestOffers(enabled){
  if(page===1&&$('routeFullscreen'))refreshRouteResults();else render();cloudLoadMarket(false);
 }
 function testOfferSwitch(){
- return '<label class="test-offer-switch"><input type="checkbox" '+(testOffersEnabled?'checked':'')+' onchange="setTestOffers(this.checked)"><span>300 testa piedāvājumi<small>Izdomāti piedāvājumi ar Stripe testa maksājumiem.</small></span></label>';
+ return '<label class="test-offer-switch"><input type="checkbox" '+(testOffersEnabled?'checked':'')+' onchange="setTestOffers(this.checked)"><span>900 testa piedāvājumi<small>Latvijā, Lietuvā un Igaunijā · izdomāti piedāvājumi ar Stripe testa maksājumiem.</small></span></label>';
 }
 function testOfferCard(p,route=false){
  const distance=route&&Number.isFinite(p.routeKm)?' · '+routeKm(p.routeKm)+' no maršruta':'';

@@ -237,6 +237,60 @@ nav .sell-nav-icon{position:relative;display:inline-block}nav .sell-nav-dot{posi
 .route-offer-preview .laukur-pin-content,.route-offer-preview .laukur-cluster-count{animation:route-reveal-pin .45s ease-out both}@keyframes route-reveal-pin{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){.route-offer-preview .laukur-pin-content,.route-offer-preview .laukur-cluster-count{animation:none}}
 .route-offer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:5px;padding:3px 0 7px}.route-offer-tile{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;aspect-ratio:1;border:1px solid #dce5d8;border-radius:9px;padding:4px 2px;background:#fff;color:#245c3b;text-align:center;min-width:0;min-height:62px}.route-offer-tile.is-selected{background:#e8f2e5;border-color:#76a47a}.route-tile-icon{font-size:clamp(17px,5vw,23px);line-height:1}.route-tile-name{font-size:10.5px;font-weight:650;line-height:1.1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;width:100%}.route-offer-tile small{font-size:9.5px;color:#57705c;line-height:1.1;white-space:normal}.route-tile-check{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:13px;height:13px;border-radius:50%;background:#28613d;color:#fff;font-size:9px;font-weight:700}.route-offer-back{background:#eef3eb;color:#245c3b;border:0;border-radius:10px;font-size:13px;font-weight:650;padding:8px 12px;min-height:38px;margin:0 0 4px}.route-offer-tile:focus-visible,.route-offer-back:focus-visible{outline:2px solid #28613d;outline-offset:2px}
 .test-offer-switch{display:flex;gap:8px;align-items:center;margin:10px 0;padding:9px 10px;border:1px solid #e6d9af;border-radius:10px;background:#fffbef;color:#705b24;font-size:13px;font-weight:650}.test-offer-switch input{width:18px;height:18px;flex-shrink:0;margin:0;accent-color:#886c28}.test-offer-switch small{display:block;font-size:11px;font-weight:400;margin-top:3px}.test-mode-chip{background:#fff0c8!important;color:#6b5420!important;border-color:#e4cc86!important}.test-offer-label{color:#8a6a22!important;font-size:10px;font-weight:750}.test-offer-card{border:1px solid #e4d8b5!important}.test-offer-note{font-size:12px;color:#8a6a22;background:#fbf4df;border-radius:8px;padding:8px;margin:6px 0 0}.test-map-pin{border:2px solid #c29939!important;background:#fff6dd!important}.test-map-cluster{box-shadow:0 0 0 3px #d5ad4a!important}.route-offer-tile.is-test-offer{background:#fffbef;border-color:#e6d9af}.test-tile-badge{position:absolute;top:2px;right:2px;width:13px;height:13px;border-radius:50%;background:#c29939;color:#fff;font-size:9px;display:grid;place-items:center;font-weight:700}
+
+/* Automatic night palette for the map and its controls. Tiles alone are filtered;
+   product symbols, route strokes and text remain in their normal colour space. */
+.map-theme-setting{padding:10px 0}.map-theme-setting label{font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.map-theme-setting select{width:auto;min-width:130px;margin:0;padding:8px 10px;font-size:14px}.map-theme-setting small{display:block;font-size:12px;margin:4px 0 0}.map-theme-profile{padding:8px 14px}
+html[data-laukur-theme=dark].nearby-map-mode{color-scheme:dark;--night-bg:#131e1c;--night-panel:#1d2b28;--night-card:#243631;--night-control:#2b4038;--night-line:#415c50;--night-text:#e3efe7;--night-muted:#aabfb2;--night-green:#a4deb2;--night-action:#33764d;background:var(--night-bg);color:var(--night-text)}
+html[data-laukur-theme=dark].nearby-map-mode body,html[data-laukur-theme=dark].nearby-map-mode main{background:var(--night-bg);color:var(--night-text)}
+html[data-laukur-theme=dark].nearby-map-mode header,html[data-laukur-theme=dark].nearby-map-mode .inbox-top{background:#193e2d;color:#eef8ee}
+html[data-laukur-theme=dark].nearby-map-mode nav{background:var(--night-panel);box-shadow:0 -2px 12px #0005}
+html[data-laukur-theme=dark].nearby-map-mode nav button{background:var(--night-panel);color:var(--night-muted)}
+html[data-laukur-theme=dark].nearby-map-mode nav button[aria-current=page]{background:#2c4c3b;color:var(--night-green)}
+html[data-laukur-theme=dark].nearby-map-mode nav button.sell-nav{background:var(--night-card);border-color:var(--night-line);color:var(--night-text)}
+html[data-laukur-theme=dark].nearby-map-mode nav button.sell-nav[aria-current=page]{background:var(--night-action);color:white}
+html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-stage,.route-fullscreen,.laukur-map,.leaflet-container){background:#172326;color:var(--night-text)}
+html[data-laukur-theme=dark].nearby-map-mode .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) saturate(.72) brightness(.84) contrast(.96)}
+html[data-laukur-theme=dark].nearby-map-mode .laukur-map .leaflet-control-attribution{background:#182522e6;color:#b9c9c0}
+html[data-laukur-theme=dark].nearby-map-mode .laukur-map .leaflet-control-attribution a{color:#b4e0bb}
+html[data-laukur-theme=dark].nearby-map-mode :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-tooltip){background:var(--night-panel);color:var(--night-text);border-color:var(--night-line)}
+html[data-laukur-theme=dark].nearby-map-mode .laukur-map .leaflet-popup-content{color:var(--night-text)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-sheet,.route-flow-actions,.route-flow-footer,.route-full-summary,.nearby-status-chip,.nearby-mode .market-tabs,.nearby-map-notices .map-message:not(:empty),.route-map-message){background:var(--night-panel);border-color:var(--night-line);color:var(--night-text);box-shadow:0 2px 12px #0005}
+html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-sheet-head,.route-flow-footer){border-color:var(--night-line)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-search,.nearby-sheet-body article,.nearby-sheet-body .nearby-offer-item,.route-flow-sheet .route-offer,.route-offer-tile,.route-option,.route-summary,.route-filters,.route-step,.route-flow-stops>div,.route-auto-status,.inbox-card){background:var(--night-card);color:var(--night-text);border-color:var(--night-line)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-tool,.nearby-sheet-head .nearby-tool,.route-flow-tool,.route-category-chip,.route-qty button,.nearby-scope,.market-tabs,.route-step-head,.route-option,.route-offer-back,.nearby-sheet-body .nearby-chat-icon,.nearby-sheet-body .nearby-related-icon,.nearby-sheet-body .nearby-related-more,.nearby-city-field .nearby-city-clear,.nearby-city-options .nearby-city-option,.map-actions button,.route-availability-ask,.nearby-offer-actions .nearby-secondary,.nearby-sheet-body .nearby-reserve-secondary,.basket-route-secondary,.nearby-sheet[data-panel=product] .nearby-offer-item .cloud-product-watch-button){background:var(--night-control);color:var(--night-text);border-color:var(--night-line)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.route-step-secondary,.route-filter-clear){background:var(--night-control)!important;color:var(--night-text)!important;border-color:var(--night-line)!important}
+html[data-laukur-theme=dark].nearby-map-mode :is(.market-tabs button,.nearby-scope button){color:var(--night-text)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.market-tabs button[aria-pressed=true],.nearby-scope button[aria-pressed=true],.nearby-tool[aria-expanded=true],.nearby-tool[data-filtered=true],.route-flow-tool[aria-pressed=true],.nearby-sheet-body .nearby-basket-primary){background:var(--night-action);border-color:var(--night-action);color:white}
+html[data-laukur-theme=dark].nearby-map-mode :is(.route-category-chip[aria-pressed=true],.route-offer-tile.is-selected,.route-added,.nearby-sheet-body .nearby-basket-primary[aria-pressed=true],.nearby-offer-actions .nearby-secondary[aria-pressed=true],.inbox-card.unread){background:#31503e;color:var(--night-green);border-color:#6b9b76}
+html[data-laukur-theme=dark].nearby-map-mode :is(.route-option[aria-pressed=true]){background:#263e58;color:#c1ddff;border-color:#76aefe;box-shadow:inset 0 0 0 1px #76aefe}
+html[data-laukur-theme=dark].nearby-map-mode .route-option[aria-pressed=true] .route-option-line{background:#76aefe}
+html[data-laukur-theme=dark].nearby-map-mode :is(.route-option-map-label,.laukur-pin-content){background:#21352e;color:var(--night-text);border-color:#76a786}
+html[data-laukur-theme=dark].nearby-map-mode .laukur-pin-content::after{background:#21352e;border-color:#76a786}
+html[data-laukur-theme=dark].nearby-map-mode .route-option-map-label{border-color:#a1afc0}
+html[data-laukur-theme=dark].nearby-map-mode .route-option-map-label.is-selected{background:#2f5e99;border-color:#76aefe;color:white}
+html[data-laukur-theme=dark].nearby-map-mode :is(.route-offer-icon,.nearby-offer-icon,.inbox-avatar,.route-flow-tool b,.route-step-number){background:#30483a;color:var(--night-green)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-sheet,.inbox-dialog,.review-dialog,#googleWelcome,#guestAuthDialog) :is(input,textarea,select){background:#14231e;color:var(--night-text);border-color:var(--night-line);color-scheme:dark}
+html[data-laukur-theme=dark].nearby-map-mode :is(input,textarea)::placeholder{color:#9eafa3}
+html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-stage,.inbox-dialog,.review-dialog,#googleWelcome,#guestAuthDialog) :is(small,.nearby-note,.nearby-empty,.map-note,.map-message,.route-summary-info,.route-screen-note,.route-choice-hint,.location-status,.profile-note,.inbox-meta,.inbox-empty,.inbox-note){color:var(--night-muted)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-search label,.nearby-offer-title,.route-offer-main,.route-total,.route-price,.nearby-offer-price){color:var(--night-text)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.public-seller-link,.nearby-detail-link,.map-note a,.route-edit-label){color:var(--night-green)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-city-options:not([hidden]),.nearby-city-options .nearby-city-option[aria-selected=true],.nearby-city-options .nearby-city-option:focus-visible){background:var(--night-card);border-color:var(--night-line)}
+html[data-laukur-theme=dark].nearby-map-mode .nearby-city-options .nearby-city-option{border-bottom-color:var(--night-line)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.route-error,.test-offer-card,.test-offer-switch,.test-offer-note,.route-offer-tile.is-test-offer){background:#3a3120;color:#f0d7a0;border-color:#826832}
+html[data-laukur-theme=dark].nearby-map-mode :is(.test-offer-label,.test-offer-note,.test-offer-switch small,.test-offer-card small,.route-offer-tile.is-test-offer small){color:#e4c47f!important}
+html[data-laukur-theme=dark].nearby-map-mode .test-mode-chip{background:#3f321c!important;color:#f0d7a0!important;border-color:#957845!important}
+html[data-laukur-theme=dark].nearby-map-mode .test-map-pin{background:#3c321f!important;color:#f0d7a0!important;border-color:#c29939!important}
+html[data-laukur-theme=dark].nearby-map-mode .test-map-pin::after{background:#3c321f;border-color:#c29939}
+html[data-laukur-theme=dark].nearby-map-mode :is(.inbox-dialog,.review-dialog,#googleWelcome,#guestAuthDialog){background:var(--night-bg);color:var(--night-text);border-color:var(--night-line)}
+html[data-laukur-theme=dark].nearby-map-mode .inbox-dialog.notices-view{background:#131e1ce6}
+html[data-laukur-theme=dark].nearby-map-mode .inbox-card.notification-row{background:#243631e6}
+html[data-laukur-theme=dark].nearby-map-mode .inbox-card.notification-row.unread{background:#31503ee6}
+html[data-laukur-theme=dark].nearby-map-mode :is(#googleWelcome,#guestAuthDialog) :is(p,.welcome-skip){color:var(--night-muted)}
+html[data-laukur-theme=dark].nearby-map-mode :is(#googleWelcome,#guestAuthDialog) .welcome-go{background:var(--night-control);color:var(--night-text);border-color:var(--night-line)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-stage,.inbox-dialog) :focus-visible{outline-color:#a4deb2}
+
 </style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div><div>Atrodi lauku labumus pa ceļam!</div><div class="demo-header">Testa versija · rezervācijas bez priekšapmaksas</div></header><main id="main"></main><nav id="nav"></nav><dialog id="googleWelcome" aria-labelledby="googleWelcomeTitle" aria-describedby="googleWelcomeDescription"><h2 id="googleWelcomeTitle">Laipni lūgti Laukur!</h2><p id="googleWelcomeDescription">Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.</p><button id="googleWelcomeButton" type="button" class="welcome-go" onclick="googleWelcomeSignIn()"><span class="social-google" aria-hidden="true">G</span><span id="googleWelcomeButtonLabel">Turpināt ar Google</span></button><p class="welcome-error" id="googleWelcomeError" role="status"></p><button type="button" class="welcome-skip" onclick="googleWelcomeDismiss()">Turpināt bez konta</button></dialog><dialog id="guestAuthDialog" aria-labelledby="guestAuthTitle" aria-describedby="guestAuthText"><h2 id="guestAuthTitle">Nepieciešams pierakstīties</h2><p id="guestAuthText">Lai turpinātu, pieraksties savā Laukur kontā.</p><button type="button" class="wide" onclick="guestAuthSignIn()">Pierakstīties</button><button type="button" class="welcome-skip" onclick="$('guestAuthDialog').close()">Turpināt bez konta</button></dialog><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><aside id="quickRequest" class="quick-request" hidden role="region" aria-label="Jauns rezervācijas pieprasījums"></aside><dialog id="cloudProblemDialog" class="review-dialog cloud-cancel-dialog" aria-label="Ziņot par problēmu"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initial=[{name:'Zemenes',icon:'🍓',place:'Koknese',price:5,qty:8,unit:'kg',seller:'Ilze',km:3},{name:'Olas',icon:'🥚',place:'Aizkraukle',price:3,qty:6,unit:'10 gab.',seller:'Jānis',km:2},{name:'Medus',icon:'🍯',place:'Lielvārde',price:8,qty:4,unit:'kg',seller:'Anna',km:4}];
@@ -419,7 +473,7 @@ function demoProfilePage(){
   return '<h2>Profils</h2><article class="profile-card"><p class="profile-section-label">Pircēja profils</p><div class="profile-top">'+(photo?'<img class="profile-avatar" src="'+esc(photo)+'" alt="Profila attēls">':'<div class="profile-avatar" aria-label="Nav profila attēla">'+esc((db.profile||'').trim().slice(0,1).toUpperCase()||'👤')+'</div>')+'<div class="profile-photo-actions"><input id="profilePhoto" type="file" accept="image/*" onchange="profilePhoto(this)"><label for="profilePhoto">'+(photo?'Mainīt bildi':'Pievienot bildi')+'</label>'+(photo?'<button type="button" onclick="removeProfilePhoto()">Noņemt bildi</button>':'')+'</div></div>'+field('buyerName','Vārds',db.profile,'buyer','name','Tavs vārds')+'</article>'+favoritesSection()+'<article class="profile-card"><details class="seller-profile" '+(sellerOpen?'open':'')+' ontoggle="sellerOpen=this.open"><summary>Pārdevēja informācija <small>Pēc izvēles — ja vēlies arī pārdot</small></summary>'+field('sellerFarm','Saimniecības nosaukums',s.farm,'seller','farm')+field('sellerPickup','Saņemšanas vieta',s.pickup,'seller','pickup')+'<label for="sellerDescription">Par saimniecību</label><textarea id="sellerDescription" maxlength="1000" onchange="updateProfile(\'seller\',\'description\',this.value)" placeholder="Īsi par sevi un savu saimniecību">'+esc(s.description||'')+'</textarea><div id="availabilityControls" class="seller-availability">'+availabilityControls()+'</div><button type="button" class="wide public-seller-preview" onclick="openSeller(-1)">Apskatīt manu publisko profilu</button></details></article>'+reviewList(db.reviews.filter(r=>r.role==='seller'),'Atsauksmes par mani kā pircēju')+'<small id="profileStatus" class="profile-save-status" role="status">'+esc(profileMessage)+'</small><p class="profile-note">Demo profils. Dati tiek glabāti tikai šajā ierīcē; konts un sinhronizācija vēl nav pieslēgti.</p>';
 }
 let demoProfileExpanded=false;
-function profilePage(){return '<h2>Profils</h2><div id="cloudAdminEntry" class="admin-entry">'+cloudAdminEntryHTML()+'</div><div id="stripeSandboxEntry" class="admin-entry">'+stripeSandboxEntryHTML()+'</div>'+cloudAuthView()+(cloudUser?'<div class="profile-legal-links"><a href="./terms.html">Lietošanas noteikumi <span>Beta 0.1 ›</span></a></div>':'');}
+function profilePage(){return '<h2>Profils</h2><div id="cloudAdminEntry" class="admin-entry">'+cloudAdminEntryHTML()+'</div><div id="stripeSandboxEntry" class="admin-entry">'+stripeSandboxEntryHTML()+'</div>'+cloudAuthView()+'<article class="profile-card map-theme-profile">'+mapThemeControl()+'</article>'+(cloudUser?'<div class="profile-legal-links"><a href="./terms.html">Lietošanas noteikumi <span>Beta 0.1 ›</span></a></div>':'');}
 function go(n,sellTarget=''){routeResetOfferDetail();routeCancelOfferPreview();if(n===1&&!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}if(page===3&&sellPanel==='new'&&$('pn'))rememberSellDraft();if(n===3){sellPanel=sellTarget==='requests'?'requests':'';if(!sellTarget){cloudSellerHistoryOpen=false;demoSellerHistoryOpen=false}}if(n!==3){pickupRequest++;pickupGeoPending=false}if(n!==1&&locationPending){locationRequest++;locationPending=false;locationMessage=''}if(n!==0)publishNotice='';if(n===0||n===1)marketMode=n;page=n;detail=-1;publicSeller=null;subScreens.length=0;render();if(n===1&&!from.trim())useMyLocation();if(n===3&&cloudUser)cloudLoadProducts();if((n===0||n===1)&&cloudReady)cloudLoadMarket();if((n===2||n===3)&&cloudUser)cloudLoadReservations();if((n===3||n===4)&&cloudUser)cloudLoadOwnSchedule();if(n===4&&cloudUser){cloudLoadReviews();cloudLoadWatches();cloudLoadMarket();cloudCheckAdminAccess();stripeCheckSandboxAccess()}}
 function pushSubScreen(){routeCancelOfferPreview();subScreens.push({detail,amount,publicSeller})}
 function backSubScreen(){const previous=subScreens.pop();if(previous){detail=previous.detail;amount=previous.amount;publicSeller=previous.publicSeller}else{detail=-1;publicSeller=null}render();window.scrollTo(0,0)}
@@ -840,6 +894,50 @@ function savedTripView(){
 function changeDestination(value){to=value;clearRoute();refreshRouteResults()}
 const mapTileUrl='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 let activeMap=null,activeMapMode=null,activeMapElement=null,markerLayer=null,mapRequest=null,visibleMapIndexes='',mapViewport={},mapUserPoint=null,mapUserMarker=null,nearbyRadiusLayer=null,mapLocating=false,mapLocationStatus='',mapInitialLocationRequested=false,mapInitialViewportChanged=false;
+// Map appearance preference is local to this browser. No extra location requests.
+let laukurThemePreference='auto';
+try{const saved=localStorage.getItem('laukur-map-theme');if(['auto','light','dark'].includes(saved))laukurThemePreference=saved}catch(e){}
+function mapSolarElevation(date,lat,lng){
+ const radians=Math.PI/180,year=date.getUTCFullYear(),day=(Date.UTC(year,date.getUTCMonth(),date.getUTCDate())-Date.UTC(year,0,1))/86400000+1;
+ const days=(Date.UTC(year+1,0,1)-Date.UTC(year,0,1))/86400000;
+ const hours=date.getUTCHours()+date.getUTCMinutes()/60+date.getUTCSeconds()/3600;
+ const g=2*Math.PI/days*(day-1+(hours-12)/24);
+ const eq=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
+ const decl=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
+ const solarMinutes=((hours*60+eq+4*lng)%1440+1440)%1440,angle=(solarMinutes/4-180)*radians;
+ const x=Math.sin(lat*radians)*Math.sin(decl)+Math.cos(lat*radians)*Math.cos(decl)*Math.cos(angle);
+ return Math.asin(Math.max(-1,Math.min(1,x)))/radians;
+}
+function mapAutoNight(date,point,zone){
+ const valid=Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)&&Math.abs(point[0])<=90&&Math.abs(point[1])<=180;
+ // Use already-known map location, or a coarse Latvia reference in the Riga time zone.
+ const p=valid?point:zone==='Europe/Riga'?[56.9,24.1]:null;
+ if(p)return mapSolarElevation(date,p[0],p[1])<-.833;
+ const hour=date.getHours();return hour>=20||hour<7;
+}
+function mapIsDark(){return document.documentElement.dataset.laukurTheme==='dark'}
+function mapCurrentTheme(date=new Date(),point=mapUserPoint,zone=Intl.DateTimeFormat().resolvedOptions().timeZone){
+ return laukurThemePreference==='auto'?(mapAutoNight(date,point,zone)?'dark':'light'):laukurThemePreference;
+}
+function applyLaukurTheme(){
+ const next=mapCurrentTheme(),changed=document.documentElement.dataset.laukurTheme!==next;
+ document.documentElement.dataset.laukurTheme=next;
+ for(const select of document.querySelectorAll('[data-map-theme-select]'))select.value=laukurThemePreference;
+ for(const label of document.querySelectorAll('[data-map-theme-current]'))label.textContent='Pašlaik: '+(next==='dark'?'tumšs':'gaišs');
+ if(changed&&activeMap){
+  if(activeMapMode===0)drawNearbyRadius();
+  if(activeMapMode===1){routeRadiusSource=null;drawnRoute=null;updateMapRoute()}
+ }
+}
+function setLaukurTheme(mode){
+ if(!['auto','light','dark'].includes(mode))return;
+ laukurThemePreference=mode;try{localStorage.setItem('laukur-map-theme',mode)}catch(e){}
+ applyLaukurTheme();
+}
+function mapThemeControl(){
+ return '<div class="map-theme-setting"><label>Kartes izskats<select data-map-theme-select onchange="setLaukurTheme(this.value)">'+[['auto','Automātiski'],['light','Gaišs'],['dark','Tumšs']].map(([value,label])=>'<option value="'+value+'" '+(laukurThemePreference===value?'selected':'')+'>'+label+'</option>').join('')+'</select></label><small data-map-theme-current>Pašlaik: '+(mapIsDark()?'tumšs':'gaišs')+'</small></div>';
+}
+function mapZonePalette(){return mapIsDark()?{...mapSearchZoneStyle,color:'#9bd8aa',opacity:.8,fillColor:'#74bc87',fillOpacity:.11}:mapSearchZoneStyle}
 function precisePickup(p){return !!p&&typeof p.lat==='number'&&typeof p.lng==='number'&&Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180}
 function productCoords(p){
   if(precisePickup(p))return [p.lat,p.lng];
@@ -1062,8 +1160,8 @@ function drawRouteRadius(){
   if(!cache.has(km))cache.set(km,routeRadiusOutline(option.line,km));
   const outline=cache.get(km);if(!outline.length)continue;
   const chosen=option===source;
-  const previewStyle=picking?(chosen?{color:'#28613d',opacity:.72,weight:1.8}:{color:'#76899a',opacity:.5,weight:1.5}):{};
-  layers.push(L.polyline(outline,{...mapSearchZoneStyle,fill:false,weight:1.5,smoothFactor:.25,lineJoin:'round',lineCap:'round',...previewStyle}));
+  const previewStyle=picking?(chosen?{color:mapIsDark()?'#9bd8aa':'#28613d',opacity:mapIsDark()?.9:.72,weight:1.8}:{color:mapIsDark()?'#a1afc0':'#76899a',opacity:mapIsDark()?.65:.5,weight:1.5}):{};
+  layers.push(L.polyline(outline,{...mapZonePalette(),fill:false,weight:1.5,smoothFactor:.25,lineJoin:'round',lineCap:'round',...previewStyle}));
  }
  if(layers.length)routeRadiusLayer=L.featureGroup(layers).addTo(activeMap);
 }
@@ -1072,9 +1170,9 @@ function drawNearbyRadius(){
  const center=nearbyScope==='near'?mapUserPoint:nearbyScope==='city'&&nearbyCity?nearbyCityCenter():null;
  const radius=nearbyScope==='near'?nearbyRadius:nearbyCityRadius;
  if(!center||!Number.isFinite(radius)||radius<=0){if(nearbyRadiusLayer){nearbyRadiusLayer.remove();nearbyRadiusLayer=null}return}
- if(nearbyRadiusLayer){nearbyRadiusLayer.setLatLng(center);nearbyRadiusLayer.setRadius(radius*1000);return}
+ if(nearbyRadiusLayer){nearbyRadiusLayer.setStyle(mapZonePalette());nearbyRadiusLayer.setLatLng(center);nearbyRadiusLayer.setRadius(radius*1000);return}
  mapSearchZonePane();
- nearbyRadiusLayer=L.circle(center,{...mapSearchZoneStyle,radius:radius*1000}).addTo(activeMap);
+ nearbyRadiusLayer=L.circle(center,{...mapZonePalette(),radius:radius*1000}).addTo(activeMap);
 }
 function drawMapUser(){
   drawNearbyRadius();
@@ -1101,7 +1199,7 @@ function locateOnMap(automatic=false){
   try{navigator.geolocation.getCurrentPosition(pos=>{
     const {latitude:lat,longitude:lng}=pos.coords;
     if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85||Math.abs(lng)>180){failed();return}
-    mapUserPoint=[lat,lng];
+    mapUserPoint=[lat,lng];applyLaukurTheme();
     if(page===0&&detail<0&&publicSeller===null&&activeMap&&activeMapMode===0){
       drawMapUser();
       if(nearbyScope==='near')focusMapAround(mapUserPoint,nearbyRadius);
@@ -1121,14 +1219,15 @@ function updateMapRoute(){
   if(!activeMap||!routeLayer||!mapRequest)return;drawRouteRadius();const route=mapRequest.route,alternatives=mapRequest.alternatives||[],picking=alternatives.length>1;
   if(drawnRoute===route&&!picking&&!routeLayer._laukurPicking)return;
   routeLayer.clearLayers();drawnRoute=route;routeLayer._laukurPicking=picking;if(!route)return;
+  const dark=mapIsDark(),casing=dark?'#162438':'#fff',alternativeColor=dark?'#a1afc0':'#76899a',chosenColor=dark?'#6caaff':'#1769d2';
   if(picking)for(const [i,option] of alternatives.entries()){
    if(option===route)continue;
-   L.polyline(option.line,{color:'#fff',weight:11,opacity:.85,interactive:false}).addTo(routeLayer);
-   L.polyline(option.line,{color:'#76899a',weight:7,opacity:.92,lineCap:'round',lineJoin:'round',bubblingMouseEvents:false}).addTo(routeLayer).on('click',()=>routeChooseAlternative(i));
-   L.polyline(option.line,{color:'#76899a',weight:18,opacity:0,bubblingMouseEvents:false}).addTo(routeLayer).on('click',()=>routeChooseAlternative(i));
+   L.polyline(option.line,{color:casing,weight:11,opacity:.85,interactive:false}).addTo(routeLayer);
+   L.polyline(option.line,{color:alternativeColor,weight:7,opacity:.92,lineCap:'round',lineJoin:'round',bubblingMouseEvents:false}).addTo(routeLayer).on('click',()=>routeChooseAlternative(i));
+   L.polyline(option.line,{color:alternativeColor,weight:18,opacity:0,bubblingMouseEvents:false}).addTo(routeLayer).on('click',()=>routeChooseAlternative(i));
   }
-  L.polyline(route.line,{color:'#fff',weight:10,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(routeLayer);
-  L.polyline(route.line,{color:'#1769d2',weight:6,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(routeLayer);
+  L.polyline(route.line,{color:casing,weight:10,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(routeLayer);
+  L.polyline(route.line,{color:chosenColor,weight:6,opacity:1,lineCap:'round',lineJoin:'round',interactive:false}).addTo(routeLayer);
   if(picking)for(const [i,option] of alternatives.entries()){
    const point=option.anchors?.[0];if(!point)continue;
    const icon=L.divIcon({className:'route-option-map-label-wrap',html:'<span class="route-option-map-label'+(option===route?' is-selected':'')+'">'+esc(routeTime(option.duration))+'</span>',iconSize:[78,30],iconAnchor:[39,15]});
@@ -1357,7 +1456,7 @@ function nearbySheet(items,options,unknown){
   content=cartView()||'<p>Vēl nav atzīmētu produktu.</p>';
  }else{
   title='Par karti';
-  content=cloudMarketStatus()+'<p class="nearby-note">Testa versija · rezervācijas bez priekšapmaksas.</p><p>Pārdevēja izvēlētās atzīmes norāda saņemšanas punktu. '+(unknown?' '+unknown+' piedāvājumiem vēl nav kartes koordinātu; tie redzami sarakstā.':'')+'</p><small class="map-note"><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Ziņot par kartes kļūdu</a></small>';
+  content=mapThemeControl()+cloudMarketStatus()+'<p class="nearby-note">Testa versija · rezervācijas bez priekšapmaksas.</p><p>Pārdevēja izvēlētās atzīmes norāda saņemšanas punktu. '+(unknown?' '+unknown+' piedāvājumiem vēl nav kartes koordinātu; tie redzami sarakstā.':'')+'</p><small class="map-note"><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Ziņot par kartes kļūdu</a></small>';
  }
  return '<section class="nearby-sheet" id="nearbySheet" data-panel="'+esc(nearbyPanel)+'" aria-label="'+esc(title)+'"><div class="nearby-sheet-head"><h2>'+esc(title)+'</h2>'+nearbyTool('close','Aizvērt paneli',"nearbyPanel='';render()")+'</div><div class="nearby-sheet-body" id="nearbySheetBody">'+content+'</div></section>';
 }
@@ -3509,5 +3608,5 @@ async function cloudOpenWatchNotice(id){
  if(i>=0)openProduct(i);else alert('Šis piedāvājums pašlaik vairs nav pieejams. Kartē vari apskatīt citus produktus.');
 }
 
-refreshDemoPublications();if(location.hash==='#profile')page=4;render();cloudInit();setInterval(()=>{cloudQuickTick();paintApprovalDeadlines()},250);setInterval(cloudQuickCheckNew,5000);setInterval(syncSellerAvailability,15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadWatches()},15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations()},15000);document.addEventListener('visibilitychange',()=>{if(!cloudUser&&cloudReady&&!document.hidden&&page===0)cloudLoadMarket();if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();cloudLoadWatches();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudReady&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);
+refreshDemoPublications();applyLaukurTheme();if(location.hash==='#profile')page=4;render();cloudInit();setInterval(applyLaukurTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyLaukurTheme()});setInterval(()=>{cloudQuickTick();paintApprovalDeadlines()},250);setInterval(cloudQuickCheckNew,5000);setInterval(syncSellerAvailability,15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadWatches()},15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations()},15000);document.addEventListener('visibilitychange',()=>{if(!cloudUser&&cloudReady&&!document.hidden&&page===0)cloudLoadMarket();if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();cloudLoadWatches();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudReady&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);
 </script></html>

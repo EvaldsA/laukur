@@ -542,7 +542,7 @@ function buildLaukurGuide(signedIn){
   steps.push(mapStep('Plāno braucienu','Sadaļā Pa ceļam norādi galamērķi, izvēlies maršrutu un produktu filtrus. Pievieno preces braucienam; pēc tam vari nosūtīt rezervācijas un izveidot maršrutu ar pieturām.',['.market-tabs button:nth-child(2)']));
   steps.push({page:2,title:'Tavi pirkumi',description:'Šeit redzi aktīvās rezervācijas, to statusus un pirkumu vēsturi. Pēc preces saņemšanas vari apstiprināt darījumu un novērtēt pārdevēju.',selectors:['#cloudBuyerOrders .seller-list-heading','[data-guide-nav="2"]']});
   steps.push({page:3,title:'Pārdod savus produktus',description:'Poga Pārdot atver jauna produkta formu. Norādi cenu, daudzumu un reģistrētu saņemšanas adresi. Mani produkti ļauj pārvaldīt piedāvājumus, bet Rezervācijas pieprasījumi — atbildēt pircējiem.',selectors:['.sell-menu','[data-guide-nav="3"]']});
-  steps.push({page:3,title:'Norādi pārdošanas pieejamību',description:'Pieskaries statusam, lai norādītu, kad esi aktīvs, pārdošanas beigu laiku vai dienas un stundas, kad pircēji var tevi apmeklēt.',selectors:['.sell-availability-button','[data-guide-nav="3"]']});
+  steps.push({page:3,title:'Norādi pārdošanas pieejamību',description:'Izvēlies Bez termiņa, lai būtu aktīvs līdz manuālai izslēgšanai, Uz laiku, lai aktivizētu uz noteiktu ilgumu, vai Grafiks, lai norādītu dienas un stundas.',selectors:['.sell-availability-button','[data-guide-nav="3"]']});
  }else{
   steps.push(mapStep('Rezervācijas un maršruti','Pēc pierakstīšanās vari rezervēt produktus, plānot braucienu un sadaļā Pirkumi sekot darījumu statusam.',['[data-guide-nav="2"]']));
   steps.push(mapStep('Pārdod lauku labumus','Ja vēlies pārdot savus produktus, pieraksties un atver Pārdot. Tur varēsi pievienot preces, mainīt pieejamību un apstiprināt rezervācijas.',['[data-guide-nav="3"]']));
@@ -3344,10 +3344,13 @@ function cloudOwnScheduleBadge(){
 function cloudQuickStatus(){
  if(!cloudOwnScheduleReady)return cloudScheduleLoading?'Ielādē pieejamību…':'Pieejamība nav ielādēta';
  const active=availabilityAt(cloudOwnSchedule,new Date())===true;
+ if(cloudOwnSchedule.mode==='active')return '🟢 Aktīvs · līdz manuālai izslēgšanai';
+ if(cloudOwnSchedule.mode==='inactive')return '⚪ Neaktīvs';
+ if(cloudOwnSchedule.mode==='timed')return active?'🟢 '+scheduleDescription(cloudOwnSchedule):'⚪ Neaktīvs · laiks beidzies';
  return (active?'🟢 Aktīvs':'⚪ Neaktīvs')+' · '+scheduleDescription(cloudOwnSchedule);
 }
 function cloudScheduleToolbar(){
- const modes=[['active','●','Aktīvs','Aktīvs, līdz izslēdzu'],['timed','◷','Laiks','Aktīvs uz noteiktu laiku'],['schedule','▦','Grafiks','Aktīvs pēc nedēļas grafika'],['inactive','⏻','Neaktīvs','Neaktīvs']];
+ const modes=[['active','●','Bez termiņa','Aktīvs līdz manuālai izslēgšanai, arī kad telefons iemieg'],['timed','◷','Uz laiku','Aktīvs uz izvēlēto ilgumu no aktivizēšanas brīža'],['schedule','▦','Grafiks','Aktīvs pēc nedēļas grafika'],['inactive','⏻','Neaktīvs','Neaktīvs']];
  let h='<div class="cloud-schedule-icons" role="group" aria-label="Pārdošanas pieejamība">'+modes.map(([mode,icon,label,desc])=>'<button type="button" class="cloud-mode-button '+mode+(cloudOwnScheduleReady&&cloudOwnSchedule.mode===mode?' selected':'')+(cloudScheduleEditorOpen&&cloudScheduleDraft.mode===mode?' editing':'')+'" title="'+esc(desc)+'" aria-label="'+esc(desc)+'" aria-pressed="'+(cloudOwnScheduleReady&&cloudOwnSchedule.mode===mode)+'" onclick="cloudSetScheduleMode(\''+mode+'\')" '+(!cloudOwnScheduleReady||cloudScheduleBusy||cloudScheduleLoading?'disabled':'')+'><span aria-hidden="true" class="cloud-mode-icon">'+icon+'</span><span class="cloud-mode-label">'+label+'</span></button>').join('')+'</div><small id="cloudQuickScheduleStatus" class="cloud-mode-status">'+esc(cloudQuickStatus())+'</small>';
  if(!cloudOwnScheduleReady&&!cloudScheduleLoading)h+='<button type="button" class="edit-repeat" onclick="cloudLoadOwnSchedule()">Ielādēt vēlreiz</button>';
  if(cloudScheduleEditorOpen)h+=cloudSchedulePanel();
@@ -3357,7 +3360,7 @@ function cloudScheduleToolbar(){
 function cloudSchedulePanel(){
  const a=cloudScheduleDraft;if(!cloudScheduleEditorOpen||!['timed','schedule'].includes(a.mode))return '';
  let h='<div class="cloud-schedule-editor">';
- if(a.mode==='timed')h+='<label for="cloudScheduleHours">Aktivitātes ilgums stundās</label><input id="cloudScheduleHours" type="number" min="0.5" max="168" step="0.5" value="'+esc(a.hours||2)+'" oninput="cloudScheduleDraft.hours=this.value" '+(cloudScheduleBusy?'disabled':'')+'>';
+ if(a.mode==='timed')h+='<label for="cloudScheduleHours">Cik ilgi vēlies būt aktīvs? (stundās)</label><input id="cloudScheduleHours" type="number" min="0.5" max="168" step="0.5" value="'+esc(a.hours||2)+'" oninput="cloudScheduleDraft.hours=this.value" '+(cloudScheduleBusy?'disabled':'')+'><small>Laika atskaite sāksies pēc pogas “Aktivizēt” nospiešanas. Pēc tam piedāvājumi automātiski tiks paslēpti, kad laiks beigsies.</small>';
  if(a.mode==='schedule'){
   const names=['Sv','Pr','Ot','Tr','Ce','Pk','Se'],fullNames=['Svētdiena','Pirmdiena','Otrdiena','Trešdiena','Ceturtdiena','Piektdiena','Sestdiena'];
   h+='<label id="cloudScheduleDaysLabel">Aktīvās nedēļas dienas</label><div class="availability-days" role="group" aria-labelledby="cloudScheduleDaysLabel">'+[1,2,3,4,5,6,0].map(day=>'<label title="'+fullNames[day]+'"><input type="checkbox" '+(a.days.includes(day)?'checked':'')+' onchange="cloudScheduleDay('+day+',this.checked)" aria-label="'+fullNames[day]+'" '+(cloudScheduleBusy?'disabled':'')+'><span>'+names[day]+'</span></label>').join('')+'</div><small class="schedule-days-hint">Zaļš – aktīva diena, pelēks – neaktīva.</small><div class="stop-options"><div><label for="cloudScheduleStart">No</label><input type="time" id="cloudScheduleStart" value="'+esc(a.start)+'" oninput="cloudScheduleDraft.start=this.value" '+(cloudScheduleBusy?'disabled':'')+'></div><div><label for="cloudScheduleEnd">Līdz</label><input type="time" id="cloudScheduleEnd" value="'+esc(a.end)+'" oninput="cloudScheduleDraft.end=this.value" '+(cloudScheduleBusy?'disabled':'')+'></div></div><small>Latvijas laiks. Var norādīt laiku arī pāri pusnaktij.</small>';

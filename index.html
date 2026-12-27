@@ -556,8 +556,8 @@ dialog#laukurGuide{--laukur-dialog-shift:0px;--laukur-dialog-scale:1}
 .route-control-dock{display:contents}
 @media(min-width:600px) and (min-height:560px){
  body.nearby-map-mode .route-fullscreen .route-control-dock{
-  /* Keep the route toolbar and its panels inside a centered 1280px working zone on ultra-wide displays. */
-  position:absolute;z-index:5;top:66px;right:calc(var(--map-edge-right,10px) + max(0px,50vw - 640px));bottom:16px;
+  /* Increase the right offset gradually above 1280px, with a gentler slope for ultra-wide displays. */
+  position:absolute;z-index:5;top:66px;right:calc(var(--map-edge-right,10px) + max(0px,min(160px,25vw - 320px) + max(0px,min(155px,24.21875vw - 465px)) + max(0px,25vw - 640px)));bottom:16px;
   width:min(540px,76%,calc(100% - 24px));display:grid;grid-template-columns:minmax(0,1fr) 108px;
   grid-template-rows:auto minmax(0,1fr);gap:10px;align-items:start;pointer-events:none;
  }

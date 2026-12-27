@@ -1167,7 +1167,7 @@ function mapVisualGroups(items,map,zoom,dimensions=null){
  if(!primary.length&&candidates.length){const c=candidates.reduce((a,b)=>Math.hypot(a.pt.x-size.x/2,a.pt.y-size.y/2)<=Math.hypot(b.pt.x-size.x/2,b.pt.y-size.y/2)?a:b);add(c)}
  const remaining=[];
  for(const g of base){
-  const rest=g.items.filter(p=>!chosen.has(p));if(!rest.length||(sparse&&mapPickupCount({items:rest})<6&&!routeSelectionMap()))continue;
+  const rest=g.items.filter(p=>!chosen.has(p));if(!rest.length||(sparse&&mapPickupCount({items:rest})<7&&!routeSelectionMap()))continue;
   const points=[...new Map(rest.map(p=>{const pt=productCoords(p);return [pt.join(','),pt]})).values()];
   remaining.push({...g,items:rest,points,point:mapGroupCenter(points),compact:true});
  }
@@ -1201,7 +1201,7 @@ function mapBufferedGroups(items,map,zoom,dimensions=null){
   const side=q.x<0?'left':q.x>size.x?'right':q.y<0?'top':'bottom';
   if(!buckets.has(side))buckets.set(side,[]);buckets.get(side).push(p)
  }
- const buffered=[];for(const outside of buckets.values())for(const g of clusterMapItems(outside,map,zoom,sparse))if(routeSelectionMap()||(national?mapPickupCount(g)>=9:!sparse||mapPickupCount(g)>=6))buffered.push({...g,compact:true,buffered:true});
+ const buffered=[];for(const outside of buckets.values())for(const g of clusterMapItems(outside,map,zoom,sparse))if(routeSelectionMap()||(national?mapPickupCount(g)>=9:!sparse||mapPickupCount(g)>=7))buffered.push({...g,compact:true,buffered:true});
  return [...buffered,...visible];
 }
 function mapClusterOpacity(count,zoom,selected=false){

@@ -512,7 +512,7 @@ function resolveRoutePoint(input){
   if(num){const a=Number(num[1]),b=Number(num[2]);return a>=-90&&a<=90&&b>=-180&&b<=180?[a,b]:null}
   const name=Object.keys(routePlaces).find(n=>normalizePlace(n)===normalizePlace(value));return name?routePlaces[name]:null;
 }
-function clearRoute(){routeReviewMapOnly=false;routeResetOfferDetail();routeCancelOfferPreview();clearStopPlan();routeSerial++;if(routeAbort)routeAbort.abort();routeAbort=null;routeData=null;routeAlternatives=[];routeAllOptions=[];routePanelCollapsed=false;routeOpenSteps=new Set([1]);routeError='';routePending=false;routeDistanceCache.clear()}
+function clearRoute(){routeReviewMapOnly=false;routeResetOfferDetail();routeCancelOfferPreview();clearStopPlan();routeSerial++;if(routeAbort)routeAbort.abort();routeAbort=null;routeData=null;routeAlternatives=[];routeAllOptions=[];routePanelCollapsed=false;routeLastPanelStep=2;routeOpenSteps=new Set([1]);routeError='';routePending=false;routeDistanceCache.clear()}
 function routeTime(seconds){const mins=Math.round(seconds/60);return (mins>=60?Math.floor(mins/60)+' h ':'')+(mins%60)+' min'}
 function routeKm(km){return km.toLocaleString('lv-LV',{maximumFractionDigits:1,minimumFractionDigits:0})+' km'}
 function routePicking(){return routeAlternatives.length>0&&routeOpenSteps.has(5)}
@@ -1695,12 +1695,20 @@ function marketNearbyAction(){
 }
 function marketRouteAction(){
  if(!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}
+ if(page===1&&detail<0&&publicSeller===null){
+  if(routeCurrentStep()){
+   if(!routeData||routePicking()){go(0);return}
+   routeMinimizePanel();return
+  }
+  routeNavigateStep(routeLastPanelStep);return
+ }
  if(page===0){nearbyPanel='';nearbyCityOpen=false;nearbyCityActive=-1}
+ if(routeData&&!routeCurrentStep())routeOpenSteps=new Set([routeLastPanelStep]);
  go(1);
 }
 function marketTabs(){
- const offersOpen=page===0&&nearbyPanel==='offers';
- return '<div class="market-tabs'+(!cloudUser?' market-tabs-guest':'')+'" role="group" aria-label="'+uiHTML('map.search')+'"><button type="button" class="market-nearby-tab" data-guide="map-offers" aria-pressed="'+offersOpen+'" aria-expanded="'+offersOpen+'" '+(page===0?'aria-controls="nearbySheet" ':'')+'onclick="marketNearbyAction()">'+mapIcon('pin')+'<span>'+uiHTML('map.nearby')+'</span></button>'+(cloudUser?'<button type="button" aria-pressed="'+(page===1)+'" onclick="marketRouteAction()">'+mapIcon('route')+'<span>'+uiHTML('map.onRoute')+'</span></button>':'')+'</div>';
+ const offersOpen=page===0&&nearbyPanel==='offers',routeOpen=page===1&&Boolean(routeCurrentStep());
+ return '<div class="market-tabs'+(!cloudUser?' market-tabs-guest':'')+'" role="group" aria-label="'+uiHTML('map.search')+'"><button type="button" class="market-nearby-tab" data-guide="map-offers" aria-pressed="'+offersOpen+'" aria-expanded="'+offersOpen+'" '+(page===0?'aria-controls="nearbySheet" ':'')+'onclick="marketNearbyAction()">'+mapIcon('pin')+'<span>'+uiHTML('map.nearby')+'</span></button>'+(cloudUser?'<button type="button" class="market-route-tab" aria-pressed="'+routeOpen+'" aria-expanded="'+routeOpen+'" '+(page===1?'aria-controls="routeFlowSheet" ':'')+'onclick="marketRouteAction()">'+mapIcon('route')+'<span>'+uiHTML('map.onRoute')+'</span></button>':'')+'</div>';
 }
 function nearbyTool(icon,label,action,attrs='',badge=''){return '<button type="button" class="nearby-tool" aria-label="'+esc(label)+'" title="'+esc(label)+'" onclick="'+action+'" '+attrs+'>'+mapIcon(icon)+(badge!==''?'<span class="nearby-tool-badge">'+esc(badge)+'</span>':'')+'</button>'}
 function nearbyToggle(panel){if(panel==='offers'&&nearbyPanel!=='offers')nearbyOpenCategory='';if(panel==='trip'&&!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}nearbyPanel=nearbyPanel===panel?'':panel;const defaultApplied=nearbyApplyDefaultScope();nearbyCityOpen=false;nearbyCityActive=-1;render();if(defaultApplied)focusMapAround(mapUserPoint,nearbyRadius)}
@@ -1820,6 +1828,7 @@ function refreshRouteResults(){
  $('routePanelTools').innerHTML=routePanelTools(d,n);
  const panel=$('routeFlowSheet'),body=$('routeFlowBody'),old=Number(panel.dataset.step),scroll=body.scrollTop;
  panel.hidden=!n;panel.dataset.step=String(n);
+ const tab=document.querySelector('.market-route-tab');if(tab){tab.setAttribute('aria-pressed',String(Boolean(n)));tab.setAttribute('aria-expanded',String(Boolean(n)))} 
  $('routeFlowTitle').textContent=routeStepTitles[n]||'';
  $('routeFlowClose').hidden=routePicking();$('routeFlowClose').setAttribute('onclick',d.ready?'routeMinimizePanel()':'go(0)');
  const active=document.activeElement,activeId=active?.id,action=body.contains(active)?active.getAttribute('onclick'):null;
@@ -1888,7 +1897,7 @@ function routeStopPopup(route,index){
 }
 
 const routeStepTitles=['','Maršruts','Filtri','Piedāvājumi pa ceļam','Maršruta pieturas','Izvēlies maršrutu','Pirkumu pārskats'];
-let routeOpenSteps=new Set([1]),routeFilterOpen=false,routeOfferPreviewTimer=null,routeOfferDetailKey=null,routeOfferGridScroll=0;
+let routeLastPanelStep=2,routeOpenSteps=new Set([1]),routeFilterOpen=false,routeOfferPreviewTimer=null,routeOfferDetailKey=null,routeOfferGridScroll=0;
 function routeDashboard(){
  const ready=!!routeData,picking=routePicking(),selection=ready?selectedStops():null,plan=ready&&!picking?activeStopPlan(selection):null,candidates=ready&&!picking?routeCandidates():[],items=candidates.filter(p=>offerAvailableOnRoute(p,selection,plan)),shown=ready?(plan||routeData):null;
  const d={ready,items,shown,selection,plan,selected:cloudUser?cloudTrip.size:db.cart.length,hidden:candidates.length-items.length};
@@ -2341,7 +2350,7 @@ function routePanelTools(d,n){
 function routeFlowContent(n,d){
  return n===5?routeAlternativeContent():n===1?routeInputContent():n===2?routeFilters(d):n===3?routeProductsContent(d):n===6?routeReviewContent(d):n===4?routeReserveContent(d):'';
 }
-function routeMinimizePanel(){routeResetOfferDetail();routeCancelOfferPreview();routeOpenSteps.clear();refreshRouteResults()}
+function routeMinimizePanel(){const n=routeCurrentStep();if([1,2,3,4,6].includes(n))routeLastPanelStep=n;routeResetOfferDetail();routeCancelOfferPreview();routeOpenSteps.clear();refreshRouteResults()}
 function routeViewFinalMap(){routeResetOfferDetail();routeCancelOfferPreview();if(routePicking()){routeConfirmAlternative();return}routeOpenSteps.clear();refreshRouteResults();fitMapOffers()}
 function routeCancelOfferPreview(){
  if(routeOfferPreviewTimer!==null){clearTimeout(routeOfferPreviewTimer);routeOfferPreviewTimer=null}
@@ -2374,11 +2383,13 @@ function routePage(){
 }
 function routeToggleStep(n){
  routeResetOfferDetail();routeCancelOfferPreview();if(!routeStepTitles[n]||!routeData&&n!==1)return;
+ if([1,2,3,4,6].includes(n))routeLastPanelStep=n;
  routeOpenSteps=routeCurrentStep()===n&&routeData?new Set():new Set([n]);
  refreshRouteResults();
 }
 function routeNavigateStep(n){
  routeResetOfferDetail();routeCancelOfferPreview();if(!routeStepTitles[n]||!routeData&&n!==1)return;
+ if([1,2,3,4,6].includes(n))routeLastPanelStep=n;
  routeOpenSteps=new Set([n]);refreshRouteResults();
 }
 function routeRevealStep(n){if(routeCurrentStep()!==n)routeNavigateStep(n)}

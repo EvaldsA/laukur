@@ -878,3 +878,13 @@ html[data-laukur-theme=dark].nearby-map-mode .nearby-trip-footer{background:var(
 .nearby-offer-unselected .nearby-trip-selected-price small{font-size:10px;font-weight:400;color:var(--app-night-muted,#526b55)}
 html[data-laukur-theme=dark].nearby-map-mode .nearby-trip-selected.nearby-offer-unselected{background:var(--night-card);border-color:var(--night-line)}
 html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-fold-title span,.nearby-offer-unselected .nearby-trip-selected-price small){color:var(--night-muted)}
+
+/* Match the reservation choice card to the map's dark palette. */
+html[data-laukur-theme=dark] #cloudSingleReserveDialog{
+ --app-night-card:var(--night-card,#243631);--app-night-control:var(--night-control,#2b4038);
+ --app-night-text:var(--night-text,#e3efe7);--app-night-muted:var(--night-muted,#aabfb2);
+ --app-night-green:var(--night-green,#a4deb2);--app-night-line:var(--night-line,#415c50);
+}
+html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product{background:var(--app-night-card);color:var(--app-night-text)}
+html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product b{color:var(--app-night-text)}
+html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product small{color:var(--app-night-muted)}

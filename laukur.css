@@ -866,3 +866,15 @@ html[data-laukur-theme=dark].nearby-map-mode .nearby-trip-selected-check{color:v
 html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-trip-selected-name small,.nearby-trip-chevron){color:var(--night-muted)}
 html[data-laukur-theme=dark].nearby-map-mode .nearby-trip-remove{background:var(--night-control);color:var(--night-text)}
 html[data-laukur-theme=dark].nearby-map-mode .nearby-trip-footer{background:var(--night-panel);border-color:var(--night-line)}
+
+/* Unselected pickup offers can also be folded without changing the route. */
+.nearby-sheet-body .nearby-offer-item .nearby-fold-title{display:inline-flex;align-items:center;gap:6px;max-width:100%;text-align:left;min-width:0;background:transparent;color:inherit;border:0;border-radius:5px;padding:0;margin:0;font:inherit;line-height:1.25}
+.nearby-fold-title b{overflow-wrap:anywhere;min-width:0}
+.nearby-fold-title span{font-size:15px;flex-shrink:0;color:var(--app-night-muted,#526b55)}
+.nearby-sheet-body .nearby-offer-item .nearby-fold-title:focus-visible{outline:2px solid var(--app-night-greenBorder,#28613d);outline-offset:3px}
+.nearby-offer-fold-open,.nearby-trip-selected.is-open{cursor:pointer}
+.nearby-trip-selected.nearby-offer-unselected{background:var(--app-night-card,#fff);border-color:var(--app-night-line,#dce5d8)}
+.nearby-offer-unselected .nearby-trip-selected-price{display:grid;text-align:right;gap:2px}
+.nearby-offer-unselected .nearby-trip-selected-price small{font-size:10px;font-weight:400;color:var(--app-night-muted,#526b55)}
+html[data-laukur-theme=dark].nearby-map-mode .nearby-trip-selected.nearby-offer-unselected{background:var(--night-card);border-color:var(--night-line)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-fold-title span,.nearby-offer-unselected .nearby-trip-selected-price small){color:var(--night-muted)}

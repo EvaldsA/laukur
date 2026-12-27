@@ -767,3 +767,16 @@ html[data-laukur-theme=dark] .live-queue-row{background:rgba(29,43,40,.9)}
 
 /* Future arrivals are listed but only imminent cars animate. */
 .live-queue-car{animation:none}.live-queue-date{font-weight:650;color:var(--app-night-muted,#526b55)}@media(prefers-reduced-motion:no-preference){.live-queue-row.is-near .live-queue-car{animation:live-car-pulse 1.8s ease-in-out infinite}}
+
+/* Adjustable seller map car and arrival label sizes. */
+.map-settings-size{display:block;padding:9px 0 7px;border-bottom:1px solid var(--app-night-line,#dce5d8);font-size:13px;font-weight:650}
+.map-settings-size>span{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.map-settings-size b{font-variant-numeric:tabular-nums;color:var(--app-night-green,#245c3b)}
+.map-settings-size input[type=range]{width:100%;margin:7px 0 0;padding:0;height:22px;accent-color:var(--app-night-greenBorder,#28613d);background:transparent;border:0}
+.live-pickup-queue{max-width:min(var(--live-queue-max,160px),calc(100% - 80px))}
+.live-queue-car{width:calc(var(--live-queue-icon,36px) + 2px);height:calc(var(--live-queue-icon,36px) * .83)}
+.live-queue-car svg{width:var(--live-queue-icon,36px)}
+.live-queue-label{font-size:var(--live-queue-time,13px)}
+.live-queue-label small{font-size:var(--live-queue-detail,10px)}
+.live-pickup-car{width:var(--live-map-icon,36px);height:var(--live-map-icon,36px)}
+.live-pickup-car svg{width:var(--live-map-icon,36px)}

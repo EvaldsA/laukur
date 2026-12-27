@@ -585,10 +585,10 @@ function routeOptionsForRadius(options,km){
 function routeRefreshCriteria(){routeAlternatives=routeOptionsForRadius(routeAllOptions,radius)}
 function filterPreferenceKey(){return 'laukur-filter-preferences-v1:'+String(cloudUser?.id||'guest')}
 function filterPreferenceSave(){
- try{localStorage.setItem(filterPreferenceKey(),JSON.stringify({routeRadius:radius,routeSort:routeOfferSort,nearbyRadius,nearbySort:nearbySortPreference,categories:[...routeCategorySet]}))}catch(e){}
+ try{localStorage.setItem(filterPreferenceKey(),JSON.stringify({routeRadius:radius,routeSort:routeOfferSort,nearbyRadius,nearbySort:nearbySortPreference,categories:[...routeCategorySet],productFilters:[...routeCategoryProductFilters]}))}catch(e){}
 }
 function filterPreferenceRestore(){
- radius=5;routeOfferSort='stops';nearbyRadius=20;nearbySortPreference='auto';routeCategorySet.clear();routeCategoryProductFilters.clear();
+ radius=5;routeOfferSort='stops';nearbyRadius=20;nearbySortPreference='auto';routeCategorySet.clear();routeCategoryProductFilters.clear();routeCatalogTab='';
  try{
   const p=JSON.parse(localStorage.getItem(filterPreferenceKey())||'null');if(!p)return;
   if([1,5,10,20].includes(p.routeRadius))radius=p.routeRadius;
@@ -596,6 +596,7 @@ function filterPreferenceRestore(){
   if([5,20,50].includes(p.nearbyRadius))nearbyRadius=p.nearbyRadius;
   if(['auto','distance','price','name','stops'].includes(p.nearbySort))nearbySortPreference=p.nearbySort;
   if(Array.isArray(p.categories))for(const k of p.categories)if(routeCategoryGroups.some(g=>g[0]===k))routeCategorySet.add(k);
+  if(Array.isArray(p.productFilters))for(const entry of p.productFilters){if(!Array.isArray(entry)||!routeCategorySet.has(entry[0]))continue;const row=routeCatalogValidate({group:entry[0],value:entry[1]?.key,label:entry[1]?.label});if(row?.value)routeCategoryProductFilters.set(row.group,{key:row.value,label:row.label})}
  }catch(e){}
 }
 function routeSetRadius(value){
@@ -1935,6 +1936,64 @@ const routeCategoryGroups=[
 ];
 const routeCategorySet=new Set();
 const routeCategoryProductFilters=new Map();
+let routeCatalogTab='';
+const routeRecentMemory=new Map();
+function routeRecentKey(){return cloudUser?.id?'laukur-route-recent-products-v1:'+cloudUser.id:''}
+function routeCatalogGroup(key){return routeCategoryGroups.find(g=>g[0]===key)}
+function routeCatalogValidate(row){
+ const group=routeCatalogGroup(row?.group);if(!group)return null;
+ const value=typeof row.value==='string'?row.value:'';
+ if(!value)return {group:group[0],value:'',icon:group[1],label:group[2]};
+ if(value.startsWith('icon:')){
+  const icon=value.slice(5),entry=productIconGroups.find(g=>g[0]===icon);
+  return entry&&group[3].includes(icon)?{group:group[0],value,icon,label:entry[1]}:null;
+ }
+ const label=typeof row.label==='string'?row.label.trim().slice(0,200):'';
+ return label&&routeProductChoiceKey(label)===value?{group:group[0],value,icon:group[3].includes(row.icon)?row.icon:group[1],label}:null;
+}
+function routeCatalogId(row){return JSON.stringify([row.group,row.value])}
+function routeRecentRead(){
+ const key=routeRecentKey();if(!key)return [];
+ let rows=routeRecentMemory.get(key)||[];
+ try{const raw=localStorage.getItem(key);if(raw!==null){const value=JSON.parse(raw);if(Array.isArray(value))rows=value}}catch(e){}
+ const seen=new Set(),out=[];for(const row of rows){const r=routeCatalogValidate(row);if(!r||seen.has(routeCatalogId(r)))continue;seen.add(routeCatalogId(r));out.push(r);if(out.length>=24)break}return out;
+}
+function routeRecentRemember(){
+ const key=routeRecentKey();if(!key||!routeCategorySet.size)return;
+ const chosen=[...routeCategorySet].map(group=>{
+  const specific=routeCategoryProductFilters.get(group),g=routeCatalogGroup(group);
+  return routeCatalogValidate({group,value:specific?.key||'',label:specific?.label||g?.[2],icon:specific?.key.startsWith('icon:')?specific.key.slice(5):specific?automaticProductIcon(specific.label):g?.[1]});
+ }).filter(Boolean);
+ const ids=new Set(chosen.map(routeCatalogId)),rows=[...chosen,...routeRecentRead().filter(r=>!ids.has(routeCatalogId(r)))].slice(0,24);
+ routeRecentMemory.set(key,rows);try{localStorage.setItem(key,JSON.stringify(rows))}catch(e){}
+}
+function routeCatalogActiveTab(){return routeCatalogTab|| (routeRecentRead().length?'recent':'all')}
+function routeSetCatalogTab(tab){if(!['recent','all'].includes(tab))return;routeCatalogTab=tab;routePaintCategories(routeDashboard().sameStop)}
+function routeCatalogChoose(button){
+ const row=routeCatalogValidate({group:button.dataset.group,value:button.dataset.value,label:button.dataset.label,icon:button.dataset.icon});if(!row)return;
+ const current=routeCategoryProductFilters.get(row.group)?.key||'';
+ if(routeCategorySet.has(row.group)&&current===row.value){routeCategorySet.delete(row.group);routeCategoryProductFilters.delete(row.group)}
+ else {routeCategorySet.add(row.group);if(row.value)routeCategoryProductFilters.set(row.group,{key:row.value,label:row.label});else routeCategoryProductFilters.delete(row.group)}
+ filterPreferenceSave();refreshRouteResults();
+}
+function routeCatalogStar(row,model){
+ if(!row.value)return model?.stars.has(row.group);
+ return model?.productStars?.get(row.group)?.has(row.value)||false;
+}
+function routeCatalogChip(row,model){
+ const pressed=routeCategorySet.has(row.group)&&(routeCategoryProductFilters.get(row.group)?.key||'')===row.value,star=routeCatalogStar(row,model);
+ return '<button type="button" class="route-category-chip" data-group="'+esc(row.group)+'" data-value="'+esc(row.value)+'" data-label="'+esc(row.label)+'" data-icon="'+esc(row.icon)+'" data-choice-id="'+esc(routeCatalogId(row))+'" aria-label="'+esc(row.label+(star?' · Pieejams vienā pieturā ar visām pašreizējām izvēlēm':''))+'" aria-pressed="'+pressed+'" onclick="routeCatalogChoose(this)"><span aria-hidden="true">'+esc(row.icon)+'</span><span class="route-category-name">'+esc(row.label)+'</span><span class="route-category-star" aria-hidden="true" '+(star?'':'hidden')+'>✦</span></button>';
+}
+function routeCatalogGrid(model){
+ const tab=routeCatalogActiveTab(),recent=routeRecentRead(),clear='<button type="button" class="route-category-chip route-category-reset" data-choice-id="clear" aria-pressed="'+(!routeCategorySet.size)+'" onclick="routeToggleCategory(\'all\')"><span aria-hidden="true">🧺</span><span>Bez filtra</span></button>';
+ if(tab==='recent')return '<div class="route-category-grid">'+clear+recent.map(r=>routeCatalogChip(r,model)).join('')+'</div>'+(recent.length?'':'<p class="route-catalog-empty">Šeit parādīsies pēdējos maršrutos izmantotie produkti.</p>');
+ const broad=routeRankedCategories().map(([group,icon,label])=>({group,icon,label,value:''}));
+ const offers=loadedCategoryOffers().filter(p=>marketInScope(p)&&(!routeData||routeDistance(p)<=radius));
+ const types=rankCategoryEntries(productIconGroups,offers,categoryOfferIcon).map(([icon,label])=>{
+  const group=routeCategoryGroups.find(g=>g[3].includes(icon));return group?{group:group[0],icon,label,value:'icon:'+icon}:null;
+ }).filter(Boolean);
+ return '<div class="route-category-grid">'+clear+broad.map(r=>routeCatalogChip(r,model)).join('')+'</div><div class="route-catalog-heading">Produktu veidi</div><div class="route-category-grid">'+types.map(r=>routeCatalogChip(r,model)).join('')+'</div>';
+}
 // Use listing counts, not mixed quantities (kg/l/pieces). Preserve the canonical
 // category order for ties, and never reorder the name/icon classification rules.
 function categoryOfferIcon(p){return productIconSet.has(p.iconOverride)?p.iconOverride:productIconSet.has(p.icon)?p.icon:automaticProductIcon(p.name,p.category)}
@@ -1953,7 +2012,7 @@ function routeProductChoiceKey(name){return String(name||'').trim().normalize('N
 function routeCategoryMatches(p){
  if(!routeCategorySet.size)return true;
  const key=categoryGroupKey(p),specific=routeCategoryProductFilters.get(key);
- return routeCategorySet.has(key)&&(!specific||routeProductChoiceKey(p.name)===specific.key);
+ return routeCategorySet.has(key)&&(!specific||(specific.key.startsWith('icon:')?categoryOfferIcon(p)===specific.key.slice(5):routeProductChoiceKey(p.name)===specific.key));
 }
 function routeChoiceLabel(key){
  return routeCategoryProductFilters.get(key)?.label||routeCategoryGroups.find(g=>g[0]===key)?.[2]||key;
@@ -1962,10 +2021,10 @@ function routeChoiceLabel(key){
 // intentionally broad until the buyer refines them to a named product.
 function routeOfferScopeReady(){return !cloudMarketError&&marketCurrent?.key===marketKey(marketScope())}
 function routeSameStopModel(d){
- const stars=new Map(),groups=[],partials=[],choices=new Map(),optionStars=new Map();
+ const stars=new Map(),groups=[],partials=[],choices=new Map(),optionStars=new Map(),productStars=new Map();
  // A selection may reload pinned data without changing the route search scope.
  // Keep the already loaded scope usable instead of briefly removing recommendations.
- if(!d?.ready||!routeCategorySet.size||!routeOfferScopeReady())return {stars,groups,partials,choices,optionStars};
+ if(!d?.ready||!routeCategorySet.size||!routeOfferScopeReady())return {stars,groups,partials,choices,optionStars,productStars};
  const wanted=[...routeCategorySet],words=query.toLowerCase().split(/[,; ]+/).filter(Boolean);
  const eligible=marketScopedProducts().filter(p=>offerVisible(p.i)&&precisePickup(p)&&p.sellerId&&!myPublication(p)&&available(p.i)>=1&&(!p.testOffer||stripeSandboxAllowed));
  for(const g of pickupGroups(eligible)){
@@ -1984,10 +2043,11 @@ function routeSameStopModel(d){
   }
   if(matched.size===wanted.length){
    for(const key of keys)if(!routeCategorySet.has(key))stars.set(key,(stars.get(key)||0)+1);
+   for(const p of entries){const key=categoryGroupKey(p);if(routeCategorySet.has(key))continue;if(!productStars.has(key))productStars.set(key,new Set());const set=productStars.get(key);set.add('icon:'+categoryOfferIcon(p));set.add(routeProductChoiceKey(p.name));}
    if(wanted.length>=2)groups.push({...g,entries,matched:[...matched],missing:[]});
   }else if(matched.size>=2){partials.push({...g,entries,matched:[...matched],missing:wanted.filter(k=>!matched.has(k))})}
  }
- return {stars,groups,partials,choices,optionStars};
+ return {stars,groups,partials,choices,optionStars,productStars};
 }
 function routeSpecificFilters(model){
  let h='';
@@ -2004,8 +2064,8 @@ function routeSpecificFilters(model){
 }
 function routeSetSpecificProduct(key,value,label){
  if(!routeCategorySet.has(key))return;
- if(!value)routeCategoryProductFilters.delete(key);else if(routeProductChoiceKey(label)===value)routeCategoryProductFilters.set(key,{key:value,label});
- refreshRouteResults();
+ if(!value)routeCategoryProductFilters.delete(key);else {const row=routeCatalogValidate({group:key,value,label});if(row)routeCategoryProductFilters.set(key,{key:row.value,label:row.label})}
+ filterPreferenceSave();refreshRouteResults();
 }
 function routeCategoryLabel(key,label,model){
  const count=model?.stars.get(key)||0;return (routeCategoryProductFilters.get(key)?.label||label)+(count?' · Pieejams vienā pieturā ar visām pašreizējām izvēlēm':'');
@@ -2019,21 +2079,18 @@ function routeSameStopHint(model){
  if(model.partials.length)h+='<small>'+model.partials.length+' pieturās pieejamas vairākas, bet ne visas izvēles.</small>';
  return h;
 }
+function routeCatalogSelectionText(){return routeCategorySet.size?'Atlasīts: '+[...routeCategorySet].map(routeChoiceLabel).join(', '):''}
 function routeCategoryButtons(model){
- return '<div class="route-category-grid" role="group" aria-label="Produktu kategorijas">'+[['all','🧺','Visi'],...routeRankedCategories()].map(([key,icon,label])=>'<button type="button" class="route-category-chip" data-route-category="'+key+'" data-category-label="'+esc(label)+'" aria-label="'+esc(routeCategoryLabel(key,label,model))+'" aria-pressed="'+(key==='all'?!routeCategorySet.size:routeCategorySet.has(key))+'" onclick="routeToggleCategory(this.dataset.routeCategory)"><span aria-hidden="true">'+icon+'</span><span class="route-category-name">'+esc(routeCategoryProductFilters.get(key)?.label||label)+'</span><span class="route-category-star" aria-hidden="true" '+(model?.stars.has(key)?'':'hidden')+'>✦</span></button>').join('')+'</div><div class="route-specific-filters" id="routeSpecificFilters">'+routeSpecificFilters(model)+'</div><div class="route-same-stop-hint" id="routeSameStopHint">'+routeSameStopHint(model)+'</div>';
+ const tab=routeCatalogActiveTab();
+ return '<div class="route-catalog-tabs" role="group" aria-label="Produktu katalogs"><button type="button" id="routeCatalogRecentTab" aria-pressed="'+(tab==='recent')+'" onclick="routeSetCatalogTab(\'recent\')"><span aria-hidden="true">◷</span> Nesenie</button><button type="button" id="routeCatalogAllTab" aria-pressed="'+(tab==='all')+'" onclick="routeSetCatalogTab(\'all\')"><span aria-hidden="true">▦</span> Visi</button></div><small class="route-catalog-selection" id="routeCatalogSelection">'+esc(routeCatalogSelectionText())+'</small><div class="route-catalog-content" id="routeCatalogContent">'+routeCatalogGrid(model)+'</div><div class="route-specific-filters" id="routeSpecificFilters">'+routeSpecificFilters(model)+'</div><div class="route-same-stop-hint" id="routeSameStopHint">'+routeSameStopHint(model)+'</div>';
 }
 function routePaintCategories(model){
- const grid=document.querySelector('.route-category-grid');if(!grid)return;
- const buttons=new Map([...grid.querySelectorAll('[data-route-category]')].map(b=>[b.dataset.routeCategory,b]));
- const order=['all',...routeRankedCategories().map(g=>g[0])],current=[...buttons.keys()];
- if(order.some((key,i)=>key!==current[i])){
-  const focused=document.activeElement;for(const key of order){const b=buttons.get(key);if(b)grid.append(b)}if(focused&&grid.contains(focused))focused.focus({preventScroll:true});
- }
- for(const [key,b] of buttons){
-  b.setAttribute('aria-pressed',String(key==='all'?!routeCategorySet.size:routeCategorySet.has(key)));
-  b.setAttribute('aria-label',routeCategoryLabel(key,b.dataset.categoryLabel||'',model));
-  const name=b.querySelector('.route-category-name');if(name)name.textContent=routeCategoryProductFilters.get(key)?.label||b.dataset.categoryLabel||'';
-  const star=b.querySelector('.route-category-star');if(star)star.hidden=!model?.stars.has(key);
+ const grid=$('routeCatalogContent');if(!grid)return;
+ const tab=routeCatalogActiveTab();const selection=$('routeCatalogSelection');if(selection)selection.textContent=routeCatalogSelectionText();$('routeCatalogRecentTab')?.setAttribute('aria-pressed',String(tab==='recent'));$('routeCatalogAllTab')?.setAttribute('aria-pressed',String(tab==='all'));
+ const html=routeCatalogGrid(model);if(grid.dataset.rendered!==html){
+  const focus=grid.contains(document.activeElement)?document.activeElement?.dataset.choiceId:null,scroll=grid.dataset.tab===tab?grid.scrollTop:0;
+  grid.innerHTML=html;grid.dataset.rendered=html;grid.dataset.tab=tab;grid.scrollTop=scroll;
+  if(focus)[...grid.querySelectorAll('[data-choice-id]')].find(b=>b.dataset.choiceId===focus)?.focus({preventScroll:true});
  }
  const specifics=$('routeSpecificFilters');if(specifics){const html=routeSpecificFilters(model);if(specifics.dataset.rendered!==html){const focus=document.activeElement?.id;specifics.innerHTML=html;specifics.dataset.rendered=html;if(focus?.startsWith('routeSpecific-'))$(focus)?.focus({preventScroll:true})}}
  const hint=$('routeSameStopHint');if(hint){const html=routeSameStopHint(model);if(hint.innerHTML!==html)hint.innerHTML=html}
@@ -2358,7 +2415,7 @@ function routeCancelOfferPreview(){
 }
 function routePreviewOffers(){
  if(page!==1||!cloudUser||!routeData||routeCurrentStep()!==2||!marketScopeReady())return;
- routeResetOfferDetail();
+ routeRecentRemember();routeResetOfferDetail();
  routeCancelOfferPreview();const source=routeData;
  routeReviewMapOnly=false;routeOpenSteps.clear();refreshRouteResults();fitMapOffers();
  $('laukurMap')?.classList.add('route-offer-preview');
@@ -2382,12 +2439,14 @@ function routePage(){
  return '<div class="nearby-stage route-fullscreen'+(d.ready?' route-ready':'')+'" id="routeFullscreen"><div id="routeMapArea" '+(d.ready?'':'inert aria-hidden="true"')+'>'+(d.ready?map(routeMapItems(d),true):workspaceBackgroundMap(true))+'</div><div class="nearby-mode">'+marketTabs()+'</div><div class="route-control-dock"><div id="routeTopSummary">'+routeTopSummary(d)+'</div><div id="routePanelTools">'+routePanelTools(d,n)+'</div><section class="nearby-sheet route-flow-sheet" id="routeFlowSheet" data-step="'+n+'" '+(n?'':'hidden')+' aria-label="Maršruta plānošana"><div class="nearby-sheet-head"><h2 id="routeFlowTitle">'+esc(routeStepTitles[n]||'')+'</h2>'+nearbyTool('minimize','Minimizēt paneli',d.ready?'routeMinimizePanel()':'go(0)','id="routeFlowClose" '+(routePicking()?'hidden':''))+'</div><div class="nearby-sheet-body" id="routeFlowBody">'+routeFlowContent(n,d)+'</div><div class="route-flow-footer" id="routeFlowFooter">'+routeFlowFooter(n,d)+'</div></section></div><small class="route-map-message" id="mapTileStatus" role="status"></small></div>';
 }
 function routeToggleStep(n){
+ if(routeCurrentStep()===2&&[3,4,6].includes(n)&&routeData)routeRecentRemember();
  routeResetOfferDetail();routeCancelOfferPreview();if(!routeStepTitles[n]||!routeData&&n!==1)return;
  if([1,2,3,4,6].includes(n))routeLastPanelStep=n;
  routeOpenSteps=routeCurrentStep()===n&&routeData?new Set():new Set([n]);
  refreshRouteResults();
 }
 function routeNavigateStep(n){
+ if(routeCurrentStep()===2&&[3,4,6].includes(n)&&routeData)routeRecentRemember();
  routeResetOfferDetail();routeCancelOfferPreview();if(!routeStepTitles[n]||!routeData&&n!==1)return;
  if([1,2,3,4,6].includes(n))routeLastPanelStep=n;
  routeOpenSteps=new Set([n]);refreshRouteResults();

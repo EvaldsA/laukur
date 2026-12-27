@@ -5003,12 +5003,25 @@ function activeDriveReset(){
  activeDrivePause();activeDrive=null;activeDriveStartTarget=null;activeDriveReplacement?.controller?.abort();activeDriveReplacement=null;
  for(const id of ['activeDriveStartDialog','activeDriveReplacementDialog']){const d=$(id);if(d?.open)d.close()}
 }
+function activeDriveLegendHTML(){
+ const pin=(background,label)=>'<span class="stop-map-pin saved-stop-pin" style="background:'+background+';flex-shrink:0" aria-hidden="true">'+label+'</span>';
+ const row=(background,number,label)=>'<li style="display:flex;align-items:center;gap:8px">'+pin(background,number)+'<span>'+esc(label)+'</span></li>';
+ const mixed='conic-gradient('+activeDriveColors.confirmed+' 0% 50%,'+activeDriveColors.pending+' 50% 100%)';
+ return '<div style="display:grid;gap:6px"><p><b>Pieturu apzīmējumi kartē</b></p><p>Cipari norāda pieturu secību. A – sākumpunkts, B – galamērķis (ja attēlots).</p><ul style="display:grid;gap:6px;list-style:none;padding:0;margin:0">'+
+  row(activeDriveColors.confirmed,'1','Zaļš – '+activeDriveLabels.confirmed)+
+  row(activeDriveColors.pending,'2','Oranžs – '+activeDriveLabels.pending)+
+  row(activeDriveColors.rejected,'3','Sarkans – '+activeDriveLabels.rejected)+
+  row(activeDriveColors.unknown,'4','Pelēks – '+activeDriveLabels.unknown)+
+  row(activeDriveColors.received,'✓','Pelēks ar ķeksīti – viss saņemts')+
+  row(mixed,'5','Vairākas krāsas – rezervācijām pieturā ir dažādi statusi')+
+ '</ul></div>';
+}
 function activeDriveAsk(id){
  const t=buyerTripById(id);if(!t||!buyerTripMapRoute(t)||!buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status)))return;
  if(activeDrive?.id===id){buyerTripFocusMap(id);return}
  const d=buyerTripDialog('activeDriveStartDialog','Uzsākt braucienu');activeDriveStartTarget=id;
  const waiting=buyerTripOrders(t).filter(o=>o.status==='pending').length;
- d.innerHTML='<div class="cloud-cancel-form"><h3>Doties ceļā?</h3>'+(activeDrive?'<p>Pašreizējais brauciena režīms tiks pārtraukts. Rezervācijas netiks atceltas.</p>':'')+(waiting?'<p>'+waiting+' rezervācijas vēl gaida apstiprinājumu. Pirms saņemšanas pārbaudi statusu.</p>':'')+'<p>GPS mašīnīte redzama tikai šajā ierīcē, kamēr Laukur ir atvērts. Lai pārrēķinātu ceļu, aktuālā atrašanās vieta tiks nosūtīta OSRM maršrutēšanas servisam. Pārdevējiem GPS netiek automātiski kopīgots.</p><button type="button" class="wide" onclick="activeDriveStart(true)">Sākt ar GPS</button><button type="button" class="wide route-step-secondary" onclick="activeDriveStart(false)">Sākt bez GPS</button><button type="button" class="welcome-skip" onclick="this.closest(\'dialog\').close()">Vēlāk</button></div>';
+ d.innerHTML='<div class="cloud-cancel-form"><h3>Doties ceļā?</h3>'+(activeDrive?'<p>Pašreizējais brauciena režīms tiks pārtraukts. Rezervācijas netiks atceltas.</p>':'')+(waiting?'<p>'+waiting+' rezervācijas vēl gaida apstiprinājumu. Pirms saņemšanas pārbaudi statusu.</p>':'')+activeDriveLegendHTML()+'<button type="button" class="wide" onclick="activeDriveStart(true)">Sākt ar GPS</button><button type="button" class="wide route-step-secondary" onclick="activeDriveStart(false)">Sākt bez GPS</button><button type="button" class="welcome-skip" onclick="this.closest(\'dialog\').close()">Vēlāk</button></div>';
  if(!d.open)d.showModal();
 }
 function activeDriveStart(gps){

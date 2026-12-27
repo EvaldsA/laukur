@@ -1107,7 +1107,7 @@ function resolveRoutePoint(input){
   if(num){const a=Number(num[1]),b=Number(num[2]);return a>=-90&&a<=90&&b>=-180&&b<=180?[a,b]:null}
   const name=Object.keys(routePlaces).find(n=>normalizePlace(n)===normalizePlace(value));return name?routePlaces[name]:null;
 }
-function clearRoute(){routeResetOfferDetail();routeCancelOfferPreview();clearStopPlan();routeSerial++;if(routeAbort)routeAbort.abort();routeAbort=null;routeData=null;routeAlternatives=[];routeAllOptions=[];routePanelCollapsed=false;routeOpenSteps=new Set([1]);routeError='';routePending=false;routeDistanceCache.clear()}
+function clearRoute(){routeReviewMapOnly=false;routeResetOfferDetail();routeCancelOfferPreview();clearStopPlan();routeSerial++;if(routeAbort)routeAbort.abort();routeAbort=null;routeData=null;routeAlternatives=[];routeAllOptions=[];routePanelCollapsed=false;routeOpenSteps=new Set([1]);routeError='';routePending=false;routeDistanceCache.clear()}
 function routeTime(seconds){const mins=Math.round(seconds/60);return (mins>=60?Math.floor(mins/60)+' h ':'')+(mins%60)+' min'}
 function routeKm(km){return km.toLocaleString('lv-LV',{maximumFractionDigits:1,minimumFractionDigits:0})+' km'}
 function routePicking(){return routeAlternatives.length>0&&routeOpenSteps.has(5)}
@@ -2660,9 +2660,13 @@ function routeOpenOffer(i){return routeTogglePotential(i)}
 function routeSelectedProducts(){
  return cloudTripItems().filter(o=>o.product).map(o=>{const p=db.products[o.i];return {...(o.booked?{...p,...o.product}:o.product),i:o.i,routeKm:routeDistance(o.product)}});
 }
+let routeReviewMapOnly=false;
 function routeMapItems(d){
+ const step=routeCurrentStep();
+ // Retain the current map mode when its panel is minimized.
+ if(step!==0)routeReviewMapOnly=step===6||step===4;
  if(routePicking())return d.items;
- const byId=new Map(d.items.map(p=>[p.cloudId||'local:'+p.i,p]));
+ const byId=new Map((routeReviewMapOnly?[]:d.items).map(p=>[p.cloudId||'local:'+p.i,p]));
  for(const p of routeSelectedProducts())if(productCoords(p))byId.set(p.cloudId||'local:'+p.i,p);
  return [...byId.values()];
 }
@@ -2802,7 +2806,7 @@ function routePreviewOffers(){
  if(page!==1||!cloudUser||!routeData||routeCurrentStep()!==2||!marketScopeReady())return;
  routeResetOfferDetail();
  routeCancelOfferPreview();const source=routeData;
- routeOpenSteps.clear();refreshRouteResults();fitMapOffers();
+ routeReviewMapOnly=false;routeOpenSteps.clear();refreshRouteResults();fitMapOffers();
  $('laukurMap')?.classList.add('route-offer-preview');
  routeOfferPreviewTimer=setTimeout(()=>{
   routeOfferPreviewTimer=null;$('laukurMap')?.classList.remove('route-offer-preview');

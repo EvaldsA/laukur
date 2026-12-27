@@ -278,7 +278,7 @@ function buildLaukurGuide(signedIn){
  const mapStep=(title,description,selectors,panel='',extra={})=>({page:0,panel,title,description,selectors,...extra});
  const steps=[
   mapStep('Iepazīsti karti','Ar pogu Apkārtnē meklē tuvākos produktus. Izvēlies kartīti tieši kartē, lai apskatītu piedāvājumu un sāktu rezervāciju. Attālinot karti, piedāvājumi apvienojas ciparotos apļos; pietuvini, lai redzētu atsevišķas kartītes.',['.market-nearby-tab']),
-  mapStep('Meklē apkārtnē','Atver Apkārtnē. Izvēlies produktu un meklēšanu savā apkārtnē, pilsētā vai visā Latvijā. Pilsētas un apkārtnes rādiusu vari mainīt.',['.nearby-scope','#nearbyProduct','.nearby-sheet-head'],'offers'),
+  mapStep('Meklē apkārtnē','Atver Apkārtnē. Izvēlies produktu un meklēšanu savā apkārtnē, pilsētā vai visā Latvijā. Pilsētas un apkārtnes rādiusu vari mainīt.',['.nearby-scope','#nearbyProduct','.nearby-sheet-head'],'offers',{contextSelector:'#nearbySheet[data-panel="offers"]'}),
   mapStep('Salīdzini piedāvājumus','Piedāvājumi ir sakārtoti produktu kategorijās. Izvērs kategoriju un salīdzini cenas, attālumu vai produktus, ko iespējams paņemt vienā pieturā.',['.nearby-category-toggle','.nearby-results-label','#nearbyProduct','.nearby-sheet-head'],'offers'),
   mapStep('Apskati produktu',signedIn?'Apskati cenu, aprakstu un foto. Ar − un + maini daudzumu un redzi kopējo cenu.':'Apskati cenu, aprakstu un foto. Ar − un + izvēlies daudzumu un redzi kopējo cenu. Lai rezervētu, pieraksties.',['#nearbySheet[data-panel="product"] .nearby-offer-item','.nearby-sheet-head','.market-nearby-tab'],'product',{sample:true,fullProduct:true})
  ];
@@ -360,6 +360,15 @@ function layoutLaukurGuide(){
  let left=dw/2-2,top=dh/2-2,right=left+4,bottom=top+4;
  if(target){const r=target.getBoundingClientRect(),clip=target.closest('.nearby-sheet-body,.workspace-panel-body');let bounds=clip?clip.getBoundingClientRect():{left:0,top:0,right:dw,bottom:dh};left=Math.max(4,bounds.left,r.left-5);top=Math.max(4,bounds.top,r.top-5);right=Math.min(dw-4,bounds.right,r.right+5);bottom=Math.min(dh-4,bounds.bottom,r.bottom+5);if(right-left<4||bottom-top<4){left=dw/2-2;top=dh/2-2;right=left+4;bottom=top+4}}
  spot.style.left=left+'px';spot.style.top=top+'px';spot.style.width=Math.max(4,right-left)+'px';spot.style.height=Math.max(4,bottom-top)+'px';
+ // The search step keeps its whole window lit, while the pulse stays on the buttons.
+ const contextSelector=laukurGuideSteps[laukurGuideIndex]?.contextSelector,context=contextSelector?document.querySelector(contextSelector):null;
+ const r=context&&!context.hidden?context.getBoundingClientRect():null;
+ const lit=r&&r.width>4&&r.height>4?{left:Math.max(0,r.left),top:Math.max(0,r.top),right:Math.min(dw,r.right),bottom:Math.min(dh,r.bottom)}:null;
+ const contextVisible=Boolean(lit&&lit.right>lit.left&&lit.bottom>lit.top);
+ let mask=$('guideContextLight');
+ if(contextVisible&&!mask){mask=document.createElement('div');mask.id='guideContextLight';mask.setAttribute('aria-hidden','true');Object.assign(mask.style,{position:'absolute',pointerEvents:'none',borderRadius:'18px',boxShadow:'0 0 0 200vmax #08190ed1'});dialog.insertBefore(mask,spot)}
+ if(mask)mask.style.display=contextVisible?'block':'none';spot.style.boxShadow=contextVisible?'none':'';
+ if(contextVisible){mask.style.left=lit.left+'px';mask.style.top=lit.top+'px';mask.style.width=(lit.right-lit.left)+'px';mask.style.height=(lit.bottom-lit.top)+'px'}
  const cw=card.offsetWidth,ch=card.offsetHeight,pad=12,gap=16;
  let cy=bottom+gap;
  if(cy+ch>dh-pad){if(top-gap-ch>=pad)cy=top-gap-ch;else cy=(top>=dh-bottom?pad:dh-pad-ch)}
@@ -368,6 +377,13 @@ function layoutLaukurGuide(){
  if(cy<bottom&&cy+ch>top&&cx<right&&cx+cw>left){
   if(right+gap+cw<=dw-pad){cx=right+gap;cy=(top+bottom-ch)/2}
   else if(left-gap-cw>=pad){cx=left-gap-cw;cy=(top+bottom-ch)/2}
+ }
+ if(contextVisible){
+  // Prefer placing the explanation entirely outside the lit search panel when space allows.
+  if(lit.right+gap+cw<=dw-pad){cx=lit.right+gap;cy=(lit.top+lit.bottom-ch)/2}
+  else if(lit.left-gap-cw>=pad){cx=lit.left-gap-cw;cy=(lit.top+lit.bottom-ch)/2}
+  else if(lit.top-gap-ch>=pad){cy=lit.top-gap-ch}
+  else if(lit.bottom+gap+ch<=dh-pad){cy=lit.bottom+gap}
  }
  card.style.left=cx+'px';card.style.top=Math.max(pad,Math.min(dh-pad-ch,cy))+'px';
 }

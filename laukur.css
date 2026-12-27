@@ -894,3 +894,19 @@ html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product sma
 .live-pickup-queue-setting .map-settings-toggle{flex:1 1 124px;padding:0;border-bottom:0;align-items:center;min-width:0}
 .live-pickup-queue-setting .live-pickup-size-preview{flex:0 0 auto;padding:0;margin-inline-start:auto;max-width:100%}
 .live-pickup-queue-setting .live-queue-label{white-space:nowrap}
+
+
+/* Anchor guest map settings to the gear on wide displays. Keep phone sheets unchanged. */
+@media(min-width:600px){
+ body.nearby-map-mode .nearby-stage.guest-map #nearbySheet[data-panel="settings"]:not([hidden]){
+  --settings-sheet-offset:calc(var(--map-edge-left,10px) + var(--map-side-size,46px) + var(--map-panel-gap,10px));
+  top:auto;bottom:30px;left:var(--settings-sheet-offset);right:auto;margin:0;
+  width:min(420px,calc(100% - var(--settings-sheet-offset) - 8px));
+  max-width:none;max-height:min(700px,calc(100% - 104px));
+ }
+}
+@media(min-width:600px) and (max-height:520px){
+ body.nearby-map-mode .nearby-stage.guest-map #nearbySheet[data-panel="settings"]:not([hidden]){
+  bottom:22px;max-height:calc(100% - 82px);
+ }
+}

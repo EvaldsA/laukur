@@ -1731,8 +1731,27 @@ function nearbyFoldKey(p){return p.cloudId||'local:'+p.i}
 function nearbyToggleOfferCard(i,focus=true){
  const p=db.products[i];if(!p||nearbyPanel!=='product'||!nearbySelectedIndexes.includes(i))return;
  const key=nearbyFoldKey({...p,i}),selected=!!(p.cloud&&cloudTrip.has(p.cloudId)),set=selected?nearbyExpandedTripCards:nearbyExpandedOfferCards;
- if(set.has(key))set.delete(key);else set.add(key);
+ const opening=!set.has(key);if(opening)set.add(key);else set.delete(key);
  render();if(focus)$('nearbyTripToggle'+i)?.focus({preventScroll:true});
+ if(opening)requestAnimationFrame(()=>nearbyCenterOpenedOffer(i));
+}
+// Scroll only the offers sheet, never the underlying map. Large cards prioritize their purchase controls.
+function nearbyOfferScrollTarget(current,maxScroll,viewTop,viewHeight,cardTop,cardHeight,actionBottom=null){
+ const padding=12,usable=Math.max(0,viewHeight-padding*2);
+ let top=current+cardTop-viewTop+(cardHeight-viewHeight)/2;
+ if(cardHeight>usable)top=Number.isFinite(actionBottom)?current+actionBottom-viewTop-viewHeight+padding:current+cardTop-viewTop-padding;
+ return Math.max(0,Math.min(maxScroll,top));
+}
+function nearbyCenterOpenedOffer(i){
+ if(page!==0||nearbyPanel!=='product'||!nearbySelectedIndexes.includes(i))return;
+ const body=$('nearbySheetBody'),details=$('nearbyTripDetails'+i),toggle=$('nearbyTripToggle'+i);
+ if(!body||!details||details.hidden||!body.contains(details)||toggle?.getAttribute('aria-expanded')!=='true')return;
+ const card=details.closest('.nearby-trip-selected.is-open')||details,v=body.getBoundingClientRect(),r=card.getBoundingClientRect();
+ if(!body.clientHeight||!r.height)return;
+ const actions=[...details.querySelectorAll('.nearby-basket-primary:not(:disabled),.nearby-reserve-secondary:not(:disabled)')];
+ const fallback=details.querySelector('button.wide:not(:disabled)'),bottom=actions.length?Math.max(...actions.map(a=>a.getBoundingClientRect().bottom)):fallback?fallback.getBoundingClientRect().bottom:null;
+ const top=nearbyOfferScrollTarget(body.scrollTop,Math.max(0,body.scrollHeight-body.clientHeight),v.top,body.clientHeight,r.top,r.height,bottom),reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ if(Math.abs(top-body.scrollTop)>1)body.scrollTo({top,behavior:reduce?'auto':'smooth'});
 }
 function nearbyOfferFoldClick(event,i){
  if(event.defaultPrevented||event.button!==0||event.target?.closest?.('button,a,input,select,textarea,label,summary,[role="button"],[contenteditable]')||window.getSelection?.()?.toString())return;

@@ -1572,7 +1572,7 @@ function setTestOffers(enabled){
  if(page===1&&$('routeFullscreen'))refreshRouteResults();else render();cloudLoadMarket(false);
 }
 function testOfferSwitch(){
- return '<label class="test-offer-switch"><input type="checkbox" '+(testOffersEnabled?'checked':'')+' onchange="setTestOffers(this.checked)"><span>900 testa piedāvājumi<small>Latvijā, Lietuvā un Igaunijā · izdomāti piedāvājumi ar Stripe testa maksājumiem.</small></span></label>';
+ return '<label class="map-settings-toggle"><input type="checkbox" '+(testOffersEnabled?'checked':'')+' onchange="setTestOffers(this.checked)"><span>Rādīt testa piedāvājumus<small>Latvijā, Lietuvā un Igaunijā · izdomāti piedāvājumi ar Stripe testa maksājumiem.</small></span></label>';
 }
 function testOfferCard(p,route=false){
  const distance=route&&Number.isFinite(p.routeKm)?' · '+routeKm(p.routeKm)+' no maršruta':Number.isFinite(p.nearbyKm)?' · '+(p.nearbyKm<1?Math.round(p.nearbyKm*1000)+' m':p.nearbyKm.toFixed(1)+' km'):'';
@@ -1736,7 +1736,7 @@ function nearbyFilterForm(options,items){
  let h='<div class="nearby-search"><label for="nearbyProduct">Produkts</label><select id="nearbyProduct" onchange="nearbySelect(this.value)"><option value="">Visi produkti</option>'+options.map(name=>'<option value="'+esc(name)+'" '+(name===nearbyProduct?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select><label>Kur meklēt?</label><div class="nearby-scope" role="group" aria-label="Meklēšanas vieta">'+scopeButton('near','Manā apkārtnē')+scopeButton('city','Pilsēta')+scopeButton('all','Visā Latvijā')+'</div>'+(nearbyScope==='all'&&!nearbyScopeChosen?'<small>Redzamās kartes zonas piedāvājumi. Izvēlies “Visā Latvijā”, lai meklētu plašāk.</small>':'');
  if(nearbyScope==='city'){h+=nearbyCityInput();if(nearbyCity)h+='<div class="nearby-city-radius"><label for="nearbyCityRadius">Apkārtne ap pilsētas centru</label><select id="nearbyCityRadius" onchange="nearbySetCityRadius(this.value)"><option value="auto" '+(nearbyCityAuto?'selected':'')+'>Automātiski · '+nearbyCityRadius+' km</option>'+CITY_RADIUS_STEPS.map(n=>'<option value="'+n+'" '+(!nearbyCityAuto&&n===nearbyCityRadius?'selected':'')+'>'+n+' km</option>').join('')+'</select></div><small class="nearby-distance-note">Pilsētas nosaukums vai atrašanās vieta izvēlētajā rādiusā (taisnā līnijā).</small>'}
  if(nearbyScope==='near')h+='<div class="nearby-distance-row"><div><label for="nearbyRadius">Rādiuss</label><select id="nearbyRadius" onchange="nearbySetRadius(this.value)">'+[5,20,50].map(n=>'<option value="'+n+'" '+(n===nearbyRadius?'selected':'')+'>'+n+' km</option>').join('')+'</select></div>'+locationFieldButton('nearbyLocate','locateOnMap()',mapLocating)+'</div><small class="nearby-distance-note">'+(waiting?(mapLocationStatus||'Lai atrastu tuvākos piedāvājumus, atļauj noteikt atrašanās vietu.'):'Attālums taisnā līnijā no tavas atrašanās vietas.')+'</small>';
- h+=testOfferSwitch()+'<div class="nearby-search-actions"><button type="button" class="route-step-secondary" onclick="nearbyClearFilters()" '+(!nearbyHasFilter()?'disabled':'')+'>Notīrīt</button><button type="button" onclick="nearbyShowResults()" '+(waiting||chooseCity||!marketScopeReady()?'disabled':'')+'>Rādīt kartē'+(!waiting&&!chooseCity?' · '+items.length:'')+'</button></div></div>';
+ h+='<div class="nearby-search-actions"><button type="button" class="route-step-secondary" onclick="nearbyClearFilters()" '+(!nearbyHasFilter()?'disabled':'')+'>Notīrīt</button><button type="button" onclick="nearbyShowResults()" '+(waiting||chooseCity||!marketScopeReady()?'disabled':'')+'>Rādīt kartē'+(!waiting&&!chooseCity?' · '+items.length:'')+'</button></div></div>';
  return h;
 }
 function mapIcon(name){
@@ -1837,7 +1837,7 @@ function nearbySheet(items,options,unknown){
   content=cartView()||'<p>Vēl nav atzīmētu produktu.</p>';
  }else if(nearbyPanel==='settings'){
   title='Kartes iestatījumi';
-  content=mapSettingsOffersHTML()+livePickupSellerSettings()+mapThemeControl();
+  content=mapSettingsOffersHTML()+testOfferSwitch()+livePickupSellerSettings()+mapThemeControl();
  }else{
   title='Par karti';
   content=guideEntryHTML()+cloudMarketStatus()+'<p class="nearby-note">Testa versija · rezervācijas bez priekšapmaksas.</p><p>Pārdevēja izvēlētās atzīmes norāda saņemšanas punktu. '+(unknown?' '+unknown+' piedāvājumiem vēl nav kartes koordinātu; tie redzami sarakstā.':'')+'</p><small class="map-note"><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Ziņot par kartes kļūdu</a></small>';
@@ -2165,7 +2165,7 @@ function routeToggleCategory(key){
 }
 function routeFilterSummary(){return radius+' km · '+(routeCategorySet.size?routeRankedCategories().filter(g=>routeCategorySet.has(g[0])).map(g=>routeChoiceLabel(g[0])).join(', '):'Visi produkti')+(query.trim()?' · '+query.trim():'')}
 function routeFilters(d){
- return '<div class="route-filter-fields"><label for="routeRadius">Attālums no maršruta</label><select id="routeRadius" onchange="routeSetRadius(this.value)">'+[1,5,10,20].map(n=>'<option value="'+n+'" '+(radius===n?'selected':'')+'>'+n+' km</option>').join('')+'</select><label>Produktu kategorijas</label>'+routeCategoryButtons(d?.sameStop)+''+testOfferSwitch()+'</div><p class="route-summary-info">Attālums mērīts taisnā līnijā līdz maršrutam.</p>';
+ return '<div class="route-filter-fields"><label for="routeRadius">Attālums no maršruta</label><select id="routeRadius" onchange="routeSetRadius(this.value)">'+[1,5,10,20].map(n=>'<option value="'+n+'" '+(radius===n?'selected':'')+'>'+n+' km</option>').join('')+'</select><label>Produktu kategorijas</label>'+routeCategoryButtons(d?.sameStop)+'</div><p class="route-summary-info">Attālums mērīts taisnā līnijā līdz maršrutam.</p>';
 }
 function routeClearFilters(){query='';routeCategorySet.clear();routeCategoryProductFilters.clear();const r=$('routeRadius'),q=$('routeQuery');if(r)r.value=5;if(q)q.value='';routeSetRadius(5)}
 function routeUnavailableNote(){return '<p class="route-screen-note">Vispirms norādi sākumpunktu un galamērķi un aprēķini maršrutu.</p><button type="button" class="wide route-step-secondary" onclick="routeNavigateStep(1)">Atvērt maršrutu</button>'}

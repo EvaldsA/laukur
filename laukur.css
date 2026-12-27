@@ -764,3 +764,6 @@ html[data-laukur-theme=dark].nearby-map-mode body #nearbySheet[data-panel="info"
 .live-queue-row{background:rgba(255,255,255,.9)}
 html[data-laukur-theme=dark] .live-queue-row{background:rgba(29,43,40,.9)}
 @media(prefers-reduced-motion:no-preference){.live-pickup-car svg{animation:live-car-pulse 1.8s ease-in-out infinite}}
+
+/* Future arrivals are listed but only imminent cars animate. */
+.live-queue-car{animation:none}.live-queue-date{font-weight:650;color:var(--app-night-muted,#526b55)}@media(prefers-reduced-motion:no-preference){.live-queue-row.is-near .live-queue-car{animation:live-car-pulse 1.8s ease-in-out infinite}}

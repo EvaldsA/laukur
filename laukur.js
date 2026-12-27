@@ -1214,8 +1214,21 @@ function mapClusterOpacity(count,zoom,selected=false){
 // Keep unchanged DOM markers through viewport updates instead of recreating the entire layer.
 const mapRenderedMarkers=new WeakMap();
 let markerSignatureRequest=null,markerSignatureProducts='';
+// The seller's working map can hide product markers without changing search filters or reservations.
+const mapOfferVisibilityMemory=new Map();
+function mapOfferVisibilityKey(){return 'laukur-map-offers-v1:'+String(cloudUser?.id||'guest')}
+function mapOffersVisible(){const key=mapOfferVisibilityKey();try{const raw=localStorage.getItem(key);if(raw!==null)return raw!=='off'}catch(e){}return mapOfferVisibilityMemory.get(key)!==false}
+function mapSetOffersVisible(visible){
+ const key=mapOfferVisibilityKey();mapOfferVisibilityMemory.set(key,!!visible);
+ try{localStorage.setItem(key,visible?'on':'off')}catch(e){}
+ visibleMapIndexes='';if(!visible)activeMap?.closePopup();updateMapMarkers();
+}
+function mapSettingsOffersHTML(){return '<label class="map-settings-toggle"><input type="checkbox" '+(mapOffersVisible()?'checked':'')+' onchange="mapSetOffersVisible(this.checked)"><span>Rādīt piedāvājumus kartē<small>Maršruta plānošanā un piedāvājumu sarakstā tie paliek pieejami.</small></span></label>'}
 function updateMapMarkers(){
   if(!activeMap||!markerLayer||!mapRequest)return;
+  if(mapRequest.mode===0&&!mapOffersVisible()){
+    if(visibleMapIndexes!=='offers-hidden'){markerLayer.clearLayers();mapRenderedMarkers.delete(markerLayer);visibleMapIndexes='offers-hidden'}return;
+  }
   if(markerSignatureRequest!==mapRequest){
     markerSignatureRequest=mapRequest;
     markerSignatureProducts=JSON.stringify(mapRequest.items.map(p=>[p.i,p.name,p.price,p.qty,p.icon,p.seller,p.sellerId,p.place,p.testOffer,productCoords(p)]));
@@ -1776,8 +1789,8 @@ function nearbySheet(items,options,unknown){
   title='Maršruta plāns';
   content=cartView()||'<p>Vēl nav atzīmētu produktu.</p>';
  }else{
-  title='Par karti';
-  content=guideEntryHTML()+mapThemeControl()+cloudMarketStatus()+'<p class="nearby-note">Testa versija · rezervācijas bez priekšapmaksas.</p><p>Pārdevēja izvēlētās atzīmes norāda saņemšanas punktu. '+(unknown?' '+unknown+' piedāvājumiem vēl nav kartes koordinātu; tie redzami sarakstā.':'')+'</p><small class="map-note"><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Ziņot par kartes kļūdu</a></small>';
+  title='Kartes iestatījumi';
+  content=mapSettingsOffersHTML()+mapThemeControl()+guideEntryHTML()+cloudMarketStatus()+'<p class="nearby-note">Testa versija · rezervācijas bez priekšapmaksas.</p><p>Pārdevēja izvēlētās atzīmes norāda saņemšanas punktu. '+(unknown?' '+unknown+' piedāvājumiem vēl nav kartes koordinātu; tie redzami sarakstā.':'')+'</p><small class="map-note"><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Ziņot par kartes kļūdu</a></small>';
  }
  return '<section class="nearby-sheet" id="nearbySheet" data-panel="'+esc(nearbyPanel)+'" aria-label="'+esc(title)+'"><div class="nearby-sheet-head"><h2>'+esc(title)+'</h2>'+nearbyTool('minimize','Minimizēt paneli',"nearbyPanel='';render()")+'</div><div class="nearby-sheet-body" id="nearbySheetBody">'+content+'</div></section>';
 }
@@ -1791,7 +1804,7 @@ function nearbyPage(){
  const controls=cloudUser&&(tripCount||nearbyPanel==='trip')?'<div class="nearby-tools-top">'+nearbyTool('route',uiText('map.plan'),"nearbyToggle('trip')",pane('trip'),tripCount)+'</div>':'';
  const lower='<div class="nearby-tools-bottom">'+nearbyTool('locate',uiText('map.location'),'locateOnMap()','id="mapLocate" '+(mapLocating?'disabled aria-busy="true"':''))+'</div>';
  const statusBar='<div class="nearby-map-notices">'+(testOffersEnabled?'<button type="button" class="nearby-status-chip test-mode-chip" onclick="nearbyToggle(\'offers\')">TESTA DATI</button>':'')+(nearbyScope==='city'&&nearbyCity&&!mapItems.length?'<small class="map-message" role="status">Nav atbilstošu piedāvājumu.</small>':nearbyScope==='city'&&nearbyCity&&unknown===mapItems.length&&unknown>0?'<small class="map-message" role="status">Piedāvājumiem nav norādītas kartes koordinātas.</small>':'')+(nearbyHasFilter()?'<button type="button" class="nearby-status-chip" onclick="nearbyToggle(\'offers\')">'+esc([nearbyProduct,nearbyScope==='near'?'Apkārtnē · '+nearbyRadius+' km':nearbyScope==='city'?(nearbyCity?nearbyCity+' · '+nearbyCityRadius+' km':'Pilsēta'):''].filter(Boolean).join(' · '))+'</button>':'')+(status?'<button type="button" class="nearby-status-chip" onclick="nearbyToggle(\'info\')">'+esc(status)+'</button>':'')+'<small id="marketFetchStatus" class="map-message" role="status"></small><small class="map-message" id="mapStatus" role="status">'+esc(mapLocationStatus)+'</small><small class="map-message" id="mapTileStatus" role="status"></small>'+(publishNotice?'<small class="map-message" role="status">'+esc(publishNotice)+'</small>':'')+'</div>';
- return '<div class="nearby-stage'+(!cloudUser?' guest-map':'')+'">'+map(mapItems,true)+'<div class="nearby-mode">'+marketTabs()+'</div>'+controls+'<div class="nearby-tools-left">'+nearbyTool('info','Par karti un atjaunošana',"nearbyToggle('info')",pane('info'))+'</div>'+lower+statusBar+nearbySheet(items,options,unknown)+'</div>';
+ return '<div class="nearby-stage'+(!cloudUser?' guest-map':'')+'">'+map(mapItems,true)+'<div class="nearby-mode">'+marketTabs()+'</div>'+controls+'<div class="nearby-tools-left">'+nearbyTool('gear','Kartes iestatījumi',"nearbyToggle('info')",pane('info'))+'</div>'+lower+statusBar+nearbySheet(items,options,unknown)+'</div>';
 }
 function routeReady(){return Boolean(from.trim()&&to.trim())}
 

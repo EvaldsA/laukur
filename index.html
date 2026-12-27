@@ -1223,13 +1223,13 @@ function routeStopArrivals(legs,entries,count){
 }
 function routeLoadAlternatives(options){
  routeAllOptions=routeTimeEligible(options);for(const option of routeAllOptions)if(!option.anchors)option.anchors=routeOptionAnchors(option,routeAllOptions);routeRefreshCriteria();routeData=routeAlternatives[0];routePanelCollapsed=true;
- routeOpenSteps=new Set(routeAlternatives.length>1?[5]:[]);
+ routeOpenSteps=new Set(routeAlternatives.length>1?[5]:[2]);
 }
 function routeChooseAlternative(index){
  if(!routePicking()||!routeAlternatives[index]||routeData===routeAlternatives[index])return;
  clearStopPlan();routeDistanceCache.clear();routeData=routeAlternatives[index];refreshRouteResults();
 }
-function routeConfirmAlternative(){if(!routePicking())return;routeOpenSteps.clear();refreshRouteResults()}
+function routeConfirmAlternative(){if(!routePicking())return;routeNavigateStep(2)}
 function routeAlternativeContent(){
  return '<div class="route-alternatives" role="group" aria-label="Maršruta varianti">'+routeAlternatives.map((r,i)=>'<button type="button" class="route-option" aria-pressed="'+(r===routeData)+'" onclick="routeChooseAlternative('+i+')"><span class="route-option-line"></span><strong>'+esc(routeTime(r.duration))+'</strong><small>'+esc(routeKm(r.distance/1000))+(i===0?' · Ātrākais':'')+'</small></button>').join('')+ '</div><div class="route-compare-radius"><label for="routeCompareRadius">Meklēšanas rādiuss</label><select id="routeCompareRadius" onchange="routeSetRadius(this.value)">'+[1,5,10,20].map(n=>'<option value="'+n+'" '+(radius===n?'selected':'')+'>'+n+' km</option>').join('')+'</select></div><p class="route-choice-hint">'+(routeAlternatives.length>1?'<span aria-hidden="true" class="laukur-tip-mark">✦</span> Salīdzini maršrutu ilgumu un piedāvājumus pa ceļam; vari izvēlēties kartē vai šeit.':'Pie šī rādiusa nav pietiekami atšķirīgu alternatīvu.')+'</p>';
 }

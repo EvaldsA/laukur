@@ -697,7 +697,7 @@ function routeStopArrivals(legs,entries,count){
 }
 function routeLoadAlternatives(options){
  routeAllOptions=routeTimeEligible(options);for(const option of routeAllOptions)if(!option.anchors)option.anchors=routeOptionAnchors(option,routeAllOptions);routeRefreshCriteria();routeData=routeAlternatives[0];routePanelCollapsed=true;
- if(routeDirectPickupMatches()){routeAllOptions=routeAllOptions.slice(0,1);routeAlternatives=routeAllOptions;routeData=routeAlternatives[0];}
+ if(routeDirectPickupMatches()){routeAllOptions=routeAllOptions.slice(0,1);routeAlternatives=routeAllOptions;routeData=routeAlternatives[0];if(routeDirectPickup.pickupEta&&Number.isFinite(Date.parse(routeDirectPickup.pickupEta)))stopDeparture=localDateTimeValue(Date.parse(routeDirectPickup.pickupEta)-routeData.duration*1000);}
  const next=routeDirectStops||routeDirectPickupMatches()?4:2;if(routeAlternatives.length>1){routeOpenSteps=new Set([5]);}else{routeOpenSteps=new Set([next]);routeLastPanelStep=next;routeDirectStops=false;}
 }
 function routeChooseAlternative(index){
@@ -2555,7 +2555,7 @@ function routeHistorySelect(id){
 }
 
 function routeInputContent(){
- return (routeDirectPickup?.productId&&routeDirectPickupMatches()?'<p class="route-screen-note" role="status">✓ Rezervācijas pieprasījums nosūtīts. Aprēķinām maršrutu līdz pārdevējam.</p>':'')+'<datalist id="routePlaces">'+Object.keys(routePlaces).map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist><label for="routeStart">No kurienes?</label><div class="nearby-city-field route-start-field"><input id="routeStart" list="routePlaces" placeholder="Mana atrašanās vieta vai pilsēta" value="'+esc(from)+'" oninput="changeStart(this.value)">'+locationFieldButton('routeLocate','useMyLocation(true)',locationPending)+'</div><small class="location-status" role="status" aria-live="polite">'+esc(locationMessage)+'</small><label for="routeDestination">Uz kurieni?</label><input id="routeDestination" list="routePlaces" placeholder="Piem., Rīga" value="'+esc(to)+'" oninput="changeDestination(this.value)"><label for="routeDeparture">Izbraukšanas laiks</label><input id="routeDeparture" type="datetime-local" max="'+esc(reservationMaxDeparture())+'" value="'+esc(stopDeparture||defaultDeparture())+'" onchange="changeStopDeparture(this.value)"><small>Rezervācijas līdz 5 dienām uz priekšu.</small><button type="button" class="wide" id="calculateRouteButton" onclick="calculateRoute()" '+(!routeReady()||routePending||locationPending||!reservationWithinLimit(stopDeparture)?'disabled':'')+'>'+(routePending?'Aprēķina maršrutu…':'Aprēķināt maršrutu')+'</button><div id="routeInputStatus" role="status">'+routeInputStatus()+'</div><div id="routeHistory" class="route-history">'+routeHistoryRows()+'</div><p class="route-screen-note">Maršruta aprēķinam sākuma un beigu koordinātas tiek nosūtītas OSRM demo pakalpojumam.</p>';
+ return (routeDirectPickup?.productId&&routeDirectPickupMatches()?'<p class="route-screen-note" role="status">✓ Rezervācijas pieprasījums nosūtīts. Aprēķinām maršrutu līdz pārdevējam.</p>':'')+'<datalist id="routePlaces">'+Object.keys(routePlaces).map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist><label for="routeStart">No kurienes?</label><div class="nearby-city-field route-start-field"><input id="routeStart" list="routePlaces" placeholder="Mana atrašanās vieta vai pilsēta" value="'+esc(from)+'" oninput="changeStart(this.value)">'+locationFieldButton('routeLocate','useMyLocation(true)',locationPending)+'</div><small class="location-status" role="status" aria-live="polite">'+esc(locationMessage)+'</small><label for="routeDestination">Uz kurieni?</label><input id="routeDestination" list="routePlaces" placeholder="Piem., Rīga" value="'+esc(to)+'" oninput="changeDestination(this.value)" '+(routeDirectPickup?.productId&&routeDirectPickupMatches()?'readonly':'')+'>'+(routeDirectPickup?.pickupEta&&routeDirectPickupMatches()?'<small>Saņemšana: '+esc(pickupEtaLabel(routeDirectPickup.pickupEta))+'</small>':'<label for="routeDeparture">Izbraukšanas laiks</label><input id="routeDeparture" type="datetime-local" max="'+esc(reservationMaxDeparture())+'" value="'+esc(stopDeparture||defaultDeparture())+'" onchange="changeStopDeparture(this.value)"><small>Rezervācijas līdz 5 dienām uz priekšu.</small>')+'<button type="button" class="wide" id="calculateRouteButton" onclick="calculateRoute()" '+(!routeReady()||routePending||locationPending||!reservationWithinLimit(stopDeparture)?'disabled':'')+'>'+(routePending?'Aprēķina maršrutu…':'Aprēķināt maršrutu')+'</button><div id="routeInputStatus" role="status">'+routeInputStatus()+'</div><div id="routeHistory" class="route-history">'+routeHistoryRows()+'</div><p class="route-screen-note">Maršruta aprēķinam sākuma un beigu koordinātas tiek nosūtītas OSRM demo pakalpojumam.</p>';
 }
 function routeInputStatus(){return routeError?'<p class="route-error" role="alert">'+esc(routeError)+'</p>':routePending?'<p class="route-screen-note">Meklē braukšanas ceļu…</p>':''}
 function routeResults(d=routeDashboard()){
@@ -2565,8 +2565,10 @@ function routeCurrentStep(){return routeData?([...routeOpenSteps][0]||0):1}
 function routeTopSummary(d){
  if(d.plan?.directPickup&&[0,4].includes(routeCurrentStep())){
   const state=routeNavigationState(d),g=d.plan.stops[0];
+  const pickup=routeDirectPickup?.pickupEta,scheduled=pickup&&Number.isFinite(Date.parse(pickup)),depart=scheduled?Date.parse(pickup)-d.plan.duration*1000:null;
+  const schedule=scheduled?'<small>Saņemšana: '+esc(pickupEtaLabel(pickup))+'</small><small>'+esc(depart<Date.now()?'Lai ierastos laikā, jāizbrauc agrāk.':'Izbraukšana ap '+pickupEtaLabel(depart))+'</small>':'';
   const status=cloudOrderAction?'Nosūta rezervācijas…':state.sent===state.total&&state.total?(state.waiting?'Gaida pārdevēja apstiprinājumu':'✓ Rezervācijas apstiprinātas'):!state.ready?'Pārbauda rezervācijas…':!state.canSend?'Pārbaudi produktu pieejamību un rezervāciju statusu.':'';
-  return '<div class="route-full-summary" style="display:grid;gap:6px"><span><strong>'+esc(g.seller)+(g.place?' · '+esc(g.place):'')+'</strong><small>'+esc(routeKm(d.plan.distance/1000)+' · '+routeTime(d.plan.duration))+'</small>'+(status?'<small role="status">'+esc(status)+'</small>':'')+'</span>'+cloudFeedbackHTML()+'<div class="route-flow-footer" style="padding:0;border:0;background:transparent;box-shadow:none">'+(state.sent===state.total&&state.total?routeNavigationAppButton('google',state.enabled)+routeNavigationAppButton('waze',state.enabled):'<button type="button" onclick="routeSendFromStops()" '+(!state.canSend?'disabled':'')+'>'+(cloudOrderAction?'Nosūta…':'Sūtīt rezervācijas un rādīt maršrutu')+'</button>')+'</div></div>';
+  return '<div class="route-full-summary" style="display:grid;gap:6px"><span><strong>'+esc(g.seller)+(g.place?' · '+esc(g.place):'')+'</strong><small>'+esc(routeKm(d.plan.distance/1000)+' · '+routeTime(d.plan.duration))+'</small>'+schedule+(status?'<small role="status">'+esc(status)+'</small>':'')+'</span>'+cloudFeedbackHTML()+'<div class="route-flow-footer" style="padding:0;border:0;background:transparent;box-shadow:none">'+(state.sent===state.total&&state.total?routeNavigationAppButton('google',state.enabled)+routeNavigationAppButton('waze',state.enabled):'<button type="button" onclick="routeSendFromStops()" '+(!state.canSend?'disabled':'')+'>'+(cloudOrderAction?'Nosūta…':'Sūtīt rezervācijas un rādīt maršrutu')+'</button>')+'</div></div>';
  }
  return d.ready?'<button type="button" class="route-full-summary" onclick="'+(routeAllOptions.length>1&&!routePicking()?'routeReopenAlternatives()':'routeToggleStep(1)')+'" aria-label="Rediģēt maršrutu"><span><strong>'+esc(from)+' → '+esc(to)+'</strong><small>'+esc(routePicking()?routeOptionLabel(routeData):routeStepSubtitle(2,d))+(testOffersEnabled?' · TESTA DATI':'')+'</small></span><span class="route-edit-label">Mainīt ›</span></button>':'';
 }
@@ -4620,13 +4622,51 @@ function cloudTripView(review=false){
  const valid=cloudTripItems().filter(o=>o.booked||offerVisible(o.i)&&o.amount<=available(o.i)).length;
  return '<article class="stop-plan"><div class="reservation-section-title" style="margin-top:0"><h3>Maršrutam atzīmētie produkti</h3><span class="sell-count">'+cloudTrip.size+'</span></div>'+rows+(review&&rowEntries.length?'<div class="route-total"><span>Produktu kopsumma</span><strong>€'+allTotal.toFixed(2)+'</strong></div>':'')+(pending.length?((!review||pending.length!==rowEntries.length)?'<div class="route-total"><span>Rezervēšanai</span><strong>€'+total.toFixed(2)+'</strong></div>':'')+'<button type="button" class="wide" onclick="cloudReserveTrip()" '+(cloudOrderAction||routeTripWaiting()?'disabled':'')+'> '+(cloudOrderAction&&cloudOrderFeedbackId===null?'Nosūta…':'Nosūtīt rezervācijas ('+pending.length+')')+'</button><small>Maršruta izveidošana pati par sevi neko nerezervē.</small>':'')+(valid&&page!==1?'<button class="wide basket-route-secondary" onclick="cloudPlanTrip()">🚗 Izveidot maršrutu</button>':valid&&!routeData?'<p>Norādi sākumpunktu un galamērķi augšā, lai aprēķinātu maršrutu.</p>':'')+cloudFeedbackHTML()+'</article>';
 }
-async function cloudReserveOne(i){
+let cloudSingleReserveChoice=null;
+function cloudSingleReserveIsCurrent(choice){
+ return !!(choice&&cloudUser?.id===choice.uid&&cloudAuthGeneration===choice.epoch&&page===0&&nearbyPanel==='product'&&nearbySelectedIndexes.length===1&&nearbySelectedIndexes[0]===choice.i&&db.products[choice.i]?.cloudId===choice.id);
+}
+function cloudCloseSingleReserve(){
+ cloudSingleReserveChoice=null;const dlg=$('cloudSingleReserveDialog');if(dlg?.open)dlg.close();
+}
+function cloudOpenSingleReserve(i){
+ if(!cloudUser){guestLoginPrompt('Lai nosūtītu rezervāciju, pieraksties savā Laukur kontā.');return}
+ if(cloudOrderAction)return;
+ const p=db.products[i],dlg=$('cloudSingleReserveDialog');if(!p||!dlg)return;
+ cloudSingleReserveChoice={i,id:p.cloudId,uid:cloudUser.id,epoch:cloudAuthGeneration,amount:cloudDesired(i)};
+ dlg.innerHTML='<div class="cloud-cancel-form"><h3 id="cloudSingleReserveTitle">Kad plāno braukt?</h3><div class="cloud-cancel-product"><b>'+esc(p.icon)+' '+esc(p.name)+'</b><small>'+esc(cloudSingleReserveChoice.amount)+' '+esc(p.unit)+' · €'+(cloudSingleReserveChoice.amount*p.price).toFixed(2)+'</small></div><button type="button" class="wide" onclick="cloudConfirmSingleReserve(false)">Braukšu tūlīt</button><button type="button" id="cloudSingleLaterButton" class="wide route-step-secondary" onclick="cloudShowSingleLater()">Braukšu vēlāk</button><form id="cloudSingleLaterForm" hidden onsubmit="event.preventDefault();cloudConfirmSingleReserve(true)"><label for="cloudSingleEta">Plānotais saņemšanas laiks</label><input id="cloudSingleEta" type="datetime-local" required min="'+esc(localDateTimeValue(Date.now()+60000))+'" max="'+esc(reservationMaxDeparture())+'" value="'+esc(localDateTimeValue(Date.now()+3600000))+'"><small>Ne vairāk kā 5 dienas uz priekšu.</small><button type="submit" class="wide" style="margin-top:8px">Apstiprināt rezervāciju</button></form><p id="cloudSingleReserveError" class="reservation-feedback is-error" role="alert" hidden></p><button type="button" class="wide route-step-secondary" onclick="cloudCloseSingleReserve()">Atcelt</button></div>';
+ if(!dlg.open)dlg.showModal();
+}
+function cloudShowSingleLater(){
+ const form=$('cloudSingleLaterForm'),button=$('cloudSingleLaterButton');if(!form||!button)return;
+ form.hidden=false;button.hidden=true;$('cloudSingleEta')?.focus();
+}
+function cloudSingleReserveError(message){
+ const error=$('cloudSingleReserveError');if(error){error.textContent=message;error.hidden=false}
+}
+function singlePickupTimeValid(value,now=Date.now()){
+ const t=Date.parse(value);return Number.isFinite(t)&&t>now&&reservationWithinLimit(t,now);
+}
+async function cloudConfirmSingleReserve(later){
+ const choice=cloudSingleReserveChoice;if(cloudOrderAction)return;
+ if(!cloudSingleReserveIsCurrent(choice)){cloudCloseSingleReserve();return}
+ const p=db.products[choice.i],value=later?$('cloudSingleEta')?.value:null;
+ if(later&&!singlePickupTimeValid(value)){cloudSingleReserveError('Izvēlies saņemšanas laiku nākamo 5 dienu laikā.');return}
+ const eta=later?new Date(value):null;
+ if(eta&&(!expiryAllows(p,eta)||checkAvailabilityWindow(sellerSchedule(p).settings,eta,0)===false)){cloudSingleReserveError('Pārdevējs vai produkts izvēlētajā laikā nav pieejams. Izvēlies citu laiku.');return}
+ if(!cloudContextVisible(choice.i)||choice.amount<1||choice.amount>available(choice.i)){cloudSingleReserveError('Pārbaudi produkta pieejamību un daudzumu.');return}
+ cloudCloseSingleReserve();
+ await cloudReserveOne(choice.i,{...choice,pickupEta:eta?.toISOString()||null});
+}
+async function cloudReserveOne(i,choice=null){
  if(cloudOrderAction)return;const p=db.products[i],id=p?.cloudId;if(!id)return;
  const direct=page===0&&nearbyPanel==='product'&&nearbySelectedIndexes.length===1&&nearbySelectedIndexes[0]===i&&precisePickup(p);
+ if(direct&&!choice){cloudOpenSingleReserve(i);return}
+ if(choice&&!cloudSingleReserveIsCurrent(choice))return;
  cloudOrderFeedbackId=id;
  if(page===1&&cloudTrip.has(id)&&routeTripWaiting()){cloudRequestFeedback('Pagaidi, līdz maršruts ir pārrēķināts.',true);return}
- const uid=cloudUser?.id,epoch=cloudAuthGeneration,amount=cloudDesired(i);
- const sent=await cloudSubmitRequests([{i,amount}],id);
+ const uid=cloudUser?.id,epoch=cloudAuthGeneration,amount=choice?.amount??cloudDesired(i);
+ const sent=await cloudSubmitRequests([{i,amount,...(choice?.pickupEta?{pickupEta:choice.pickupEta}:{})}],id);
  if(!sent||!direct||cloudUser?.id!==uid||cloudAuthGeneration!==epoch||page!==0||nearbyPanel!=='product'||nearbySelectedIndexes.length!==1||nearbySelectedIndexes[0]!==i)return;
  const order=cloudOrders.find(o=>o.product_id===id&&o.buyer_id===uid&&['pending','confirmed'].includes(o.status));
  if(order)cloudOpenSingleReservedRoute(order);
@@ -4637,8 +4677,8 @@ function cloudOpenSingleReservedRoute(order){
  let index=cloudMarketIndices.get(p.cloudId);
  if(index===undefined){index=db.products.length;cloudMarketIndices.set(p.cloudId,index);db.products.push(p)}
  cloudTrip.set(p.cloudId,{i:index,amount:Number(order.quantity),reservationId:order.id,reservation:order});
- routeDirectPickup={key:JSON.stringify([sellerKey(p),point]),productId:p.cloudId,point,destination:point.map(v=>v.toFixed(6)).join(', '),seller:demoSellerDisplay(p),place:p.place||''};
- to=routeDirectPickup.destination;stopDeparture=defaultDeparture();cloudOrderFeedbackId=null;
+ routeDirectPickup={key:JSON.stringify([sellerKey(p),point]),productId:p.cloudId,point,destination:point.map(v=>v.toFixed(6)).join(', '),seller:demoSellerDisplay(p),place:p.place||'',pickupEta:order.pickup_eta||null};
+ to=routeDirectPickup.destination;stopDeparture=routeDirectPickup.pickupEta&&Number.isFinite(Date.parse(routeDirectPickup.pickupEta))?localDateTimeValue(routeDirectPickup.pickupEta):defaultDeparture();cloudOrderFeedbackId=null;
  // Prefer the location already obtained on the map; otherwise use the normal GPS/manual-start flow.
  if(routeNavigationPoint(mapUserPoint)){from='Mana atrašanās vieta';routeStartGPS={label:from,point:[...mapUserPoint]};}
  else{from='';routeStartGPS=null;}
@@ -4655,7 +4695,11 @@ async function cloudSubmitRequests(items,feedbackId=null){
  for(const s of items){
   const p=db.products[s.i];if(!p?.cloud||!cloudContextVisible(s.i)||myPublication(p)||!Number.isInteger(s.amount)||s.amount<1||s.amount>available(s.i)){cloudRequestFeedback('Pārbaudi pieejamo daudzumu.',true);return}
   if(cloudOrders.some(o=>o.product_id===p.cloudId&&o.buyer_id===user&&o.status==='pending')){cloudRequestFeedback('Šim produktam jau ir aktīvs rezervācijas pieprasījums.',true);return}
-  const eta=page===1&&routeData?offerArrivalEstimate(p):null,etaString=eta&&eta.getTime()>Date.now()?eta.toISOString():null;
+  const explicitEta=s.pickupEta;
+  if(explicitEta&&!singlePickupTimeValid(explicitEta)){cloudRequestFeedback(reservationLimitMessage,true);return}
+  const eta=explicitEta?new Date(explicitEta):page===1&&routeData?offerArrivalEstimate(p):null;
+  if(explicitEta&&(!expiryAllows(p,eta)||checkAvailabilityWindow(sellerSchedule(p).settings,eta,0)===false)){cloudRequestFeedback('Pārdevējs vai produkts izvēlētajā laikā nav pieejams.',true);return}
+  const etaString=eta&&eta.getTime()>Date.now()?eta.toISOString():null;
   const key=JSON.stringify([p.cloudId,s.amount,Math.round(p.price*100)]);if(!cloudPendingIds.has(key))cloudPendingIds.set(key,crypto.randomUUID());
   payload.push({id:cloudPendingIds.get(key),product_id:p.cloudId,quantity:s.amount,price_cents:Math.round(p.price*100),pickup_eta:etaString});
  }

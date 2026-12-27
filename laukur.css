@@ -835,3 +835,9 @@ body.nearby-map-mode #nearbySheet[data-panel="info"]:not([hidden]){
 .cloud-my-ratings .seller-history-fold{margin-top:7px}
 .cloud-my-ratings .seller-history-fold summary{padding:6px 0;font-size:13px}
 @media(prefers-reduced-motion:reduce){.profile-fold-body,.profile-fold-chevron{transition:none}}
+
+/* Read-only agreement status, with room for additional agreements later. */
+.profile-legal-links .profile-legal-label{display:flex;align-items:center;gap:9px;min-width:0;white-space:normal;color:inherit;font-size:14px}
+.profile-legal-links .profile-legal-check{display:inline-grid;place-items:center;flex:0 0 19px;width:19px;height:19px;border:1.5px solid var(--app-night-line,#aab9a8);border-radius:5px;line-height:1;font-size:15px;font-weight:800;color:var(--app-night-muted,#526b55)}
+.profile-legal-links .profile-legal-check.is-accepted{background:var(--app-night-greenSurface,#e3f2e3);border-color:var(--app-night-greenBorder,#669770);color:var(--app-night-green,#25623c)}
+.profile-legal-links .profile-legal-version{flex-shrink:0}

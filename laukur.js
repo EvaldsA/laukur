@@ -20,7 +20,7 @@ const LAUKUR_UI_STRINGS=Object.freeze({lv:Object.freeze({
  'welcome.signIn':'Pieraksties Laukur!','welcome.signInText':'Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.',
  'welcome.google':'Turpināt ar Google','welcome.guest':'Turpināt bez konta','common.signIn':'Pierakstīties','common.connecting':'Savienojamies ar kontu…',
  'map.search':'Produktu meklēšana','map.nearby':'Apkārtnē','map.onRoute':'Pa ceļam','map.filters':'Piedāvājumi un filtri',
- 'map.plan':'Plānot maršrutu','map.location':'Mana atrašanās vieta','map.offers':'Piedāvājumi',
+ 'map.plan':'Plānot maršrutu','map.location':'Mana atrašanās vieta','map.offers':'Piedāvājumi apkārtnē',
  'purchases.signIn':'Pieraksties, lai rezervētu produktus un pārvaldītu savus pirkumus.',
  'sell.signIn':'Pieraksties, lai publicētu produktus un pārvaldītu rezervāciju pieprasījumus.',
  'sell.availability':'Pieejamība','sell.changeAvailability':'Mainīt pārdošanas pieejamību','sell.new':'Jauns produkts','sell.create':'Publicēt jaunu produktu',
@@ -277,7 +277,7 @@ function guideEntryHTML(){return '<button type="button" class="guide-entry" oncl
 function buildLaukurGuide(signedIn){
  const mapStep=(title,description,selectors,panel='')=>({page:0,panel,title,description,selectors});
  const steps=[
-  mapStep('Atrodi lauku labumus','Pieskaries zobrata ikonai, lai atvērtu piedāvājumus un filtrus. Kartes atzīmes parāda, kur iespējams saņemt produktus.',['button[data-guide="map-offers"]']),
+  mapStep('Atrodi lauku labumus','Pieskaries pogai Apkārtnē, lai atvērtu piedāvājumus un filtrus. Kartes atzīmes parāda, kur iespējams saņemt produktus.',['button[data-guide="map-offers"]']),
   mapStep('Izvēlies, kur meklēt','Meklē konkrētu produktu visā Latvijā, savā apkārtnē vai izvēlētā pilsētā. Apkārtnes rādiuss palīdz sašaurināt meklēšanu.',['.nearby-scope','#nearbyProduct','.nearby-sheet-head'],'offers'),
   mapStep('Atrodi piemērotu piedāvājumu',signedIn?'Izvēlies daudzumu un apskati cenu. Pievieno produktu maršrutam vai rezervē tikai šo produktu.':'Apskati produktus un cenas. Lai rezervētu vai pievienotu produktus maršrutam, pieraksties savā kontā.',signedIn?['.nearby-offer-item .nearby-offer-actions','.nearby-offer-item .nearby-offer-head','.nearby-results-label','.nearby-sheet-head']:['.nearby-offer-item .nearby-offer-head','.nearby-results-label','.nearby-sheet-head'],'offers')
  ];
@@ -1687,7 +1687,21 @@ function locationFieldButton(id,action,pending,disabled=false){
  return '<button type="button" class="location-field-icon" id="'+id+'" onclick="'+action+'" aria-label="'+title+'" title="'+title+'" aria-busy="'+!!pending+'" '+(pending||disabled?'disabled':'')+'>'+mapIcon('locate')+'</button>';
 }
 function paintLocationFieldButton(id,pending,disabled=false){const button=$(id);if(!button)return;const title=pending?'Nosakām atrašanās vietu…':'Noteikt atrašanās vietu atkārtoti';button.disabled=!!(pending||disabled);button.setAttribute('aria-busy',String(!!pending));button.setAttribute('aria-label',title);button.title=title}
-function marketTabs(){if(!cloudUser)return '';return '<div class="market-tabs" role="group" aria-label="'+uiHTML('map.search')+'"><button type="button" aria-pressed="'+(page===0)+'" onclick="go(0)">'+mapIcon('pin')+'<span>'+uiHTML('map.nearby')+'</span></button><button type="button" aria-pressed="'+(page===1)+'" onclick="go(1)">'+mapIcon('route')+'<span>'+uiHTML('map.onRoute')+'</span></button></div>'}
+function marketNearbyAction(){
+ if(page===0){nearbyToggle('offers');return}
+ nearbyPanel='offers';nearbyOpenCategory='';nearbyCityOpen=false;nearbyCityActive=-1;
+ const defaultApplied=nearbyApplyDefaultScope();go(0);
+ if(defaultApplied)focusMapAround(mapUserPoint,nearbyRadius);
+}
+function marketRouteAction(){
+ if(!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}
+ if(page===0){nearbyPanel='';nearbyCityOpen=false;nearbyCityActive=-1}
+ go(1);
+}
+function marketTabs(){
+ const offersOpen=page===0&&nearbyPanel==='offers';
+ return '<div class="market-tabs'+(!cloudUser?' market-tabs-guest':'')+'" role="group" aria-label="'+uiHTML('map.search')+'"><button type="button" class="market-nearby-tab" data-guide="map-offers" aria-pressed="'+offersOpen+'" aria-expanded="'+offersOpen+'" '+(page===0?'aria-controls="nearbySheet" ':'')+'onclick="marketNearbyAction()">'+mapIcon('pin')+'<span>'+uiHTML('map.nearby')+'</span></button>'+(cloudUser?'<button type="button" aria-pressed="'+(page===1)+'" onclick="marketRouteAction()">'+mapIcon('route')+'<span>'+uiHTML('map.onRoute')+'</span></button>':'')+'</div>';
+}
 function nearbyTool(icon,label,action,attrs='',badge=''){return '<button type="button" class="nearby-tool" aria-label="'+esc(label)+'" title="'+esc(label)+'" onclick="'+action+'" '+attrs+'>'+mapIcon(icon)+(badge!==''?'<span class="nearby-tool-badge">'+esc(badge)+'</span>':'')+'</button>'}
 function nearbyToggle(panel){if(panel==='offers'&&nearbyPanel!=='offers')nearbyOpenCategory='';if(panel==='trip'&&!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}nearbyPanel=nearbyPanel===panel?'':panel;const defaultApplied=nearbyApplyDefaultScope();nearbyCityOpen=false;nearbyCityActive=-1;render();if(defaultApplied)focusMapAround(mapUserPoint,nearbyRadius)}
 function nearbySelect(value){nearbyOpenCategory='';nearbyProduct=value;render();marketScheduleLoad()}
@@ -1765,10 +1779,10 @@ function nearbyPage(){
  const items=nearbyItems(base),mapItems=nearbyItems(base,true),unknown=mapItems.filter(p=>!productCoords(p)).length,tripCount=cloudUser?cloudTrip.size:0;
  const pane=(name)=>'aria-expanded="'+(nearbyPanel===name)+'" aria-controls="nearbySheet"';
  const status=!cloudReady?'Savienojamies…':cloudMarketError?'Kļūda · atjaunot':cloudMarketLoading?'Ielādē…':marketTruncated?'Rādīta daļa piedāvājumu · pietuvini karti':'';
- const controls='<div class="nearby-tools-top-left">'+nearbyTool('gear',uiText('map.filters'),"nearbyToggle('offers')",'data-guide="map-offers" '+pane('offers')+(nearbyHasFilter()?' data-filtered="true"':''),nearbyHasFilter()?'•':'')+'</div>'+(cloudUser&&(tripCount||nearbyPanel==='trip')?'<div class="nearby-tools-top">'+nearbyTool('route',uiText('map.plan'),"nearbyToggle('trip')",pane('trip'),tripCount)+'</div>':'');
+ const controls=cloudUser&&(tripCount||nearbyPanel==='trip')?'<div class="nearby-tools-top">'+nearbyTool('route',uiText('map.plan'),"nearbyToggle('trip')",pane('trip'),tripCount)+'</div>':'';
  const lower='<div class="nearby-tools-bottom">'+nearbyTool('locate',uiText('map.location'),'locateOnMap()','id="mapLocate" '+(mapLocating?'disabled aria-busy="true"':''))+'</div>';
  const statusBar='<div class="nearby-map-notices">'+(testOffersEnabled?'<button type="button" class="nearby-status-chip test-mode-chip" onclick="nearbyToggle(\'offers\')">TESTA DATI</button>':'')+(nearbyScope==='city'&&nearbyCity&&!mapItems.length?'<small class="map-message" role="status">Nav atbilstošu piedāvājumu.</small>':nearbyScope==='city'&&nearbyCity&&unknown===mapItems.length&&unknown>0?'<small class="map-message" role="status">Piedāvājumiem nav norādītas kartes koordinātas.</small>':'')+(nearbyHasFilter()?'<button type="button" class="nearby-status-chip" onclick="nearbyToggle(\'offers\')">'+esc([nearbyProduct,nearbyScope==='near'?'Apkārtnē · '+nearbyRadius+' km':nearbyScope==='city'?(nearbyCity?nearbyCity+' · '+nearbyCityRadius+' km':'Pilsēta'):''].filter(Boolean).join(' · '))+'</button>':'')+(status?'<button type="button" class="nearby-status-chip" onclick="nearbyToggle(\'info\')">'+esc(status)+'</button>':'')+'<small id="marketFetchStatus" class="map-message" role="status"></small><small class="map-message" id="mapStatus" role="status">'+esc(mapLocationStatus)+'</small><small class="map-message" id="mapTileStatus" role="status"></small>'+(publishNotice?'<small class="map-message" role="status">'+esc(publishNotice)+'</small>':'')+'</div>';
- return '<div class="nearby-stage'+(!cloudUser?' guest-map':'')+'">'+map(mapItems,true)+(cloudUser?'<div class="nearby-mode">'+marketTabs()+'</div>':'')+controls+'<div class="nearby-tools-left">'+nearbyTool('info','Par karti un atjaunošana',"nearbyToggle('info')",pane('info'))+'</div>'+lower+statusBar+nearbySheet(items,options,unknown)+'</div>';
+ return '<div class="nearby-stage'+(!cloudUser?' guest-map':'')+'">'+map(mapItems,true)+'<div class="nearby-mode">'+marketTabs()+'</div>'+controls+'<div class="nearby-tools-left">'+nearbyTool('info','Par karti un atjaunošana',"nearbyToggle('info')",pane('info'))+'</div>'+lower+statusBar+nearbySheet(items,options,unknown)+'</div>';
 }
 function routeReady(){return Boolean(from.trim()&&to.trim())}
 
@@ -2381,6 +2395,7 @@ function panelMotionCurrent(){
 function panelMotionFamily(key){return key.split(':')[0]}
 function panelMotionVector(key){
  if(window.innerWidth>=600&&window.innerHeight>=560){
+  if(key==='nearby:offers')return {offset:'0px -14px',origin:'left top'};
   if(panelMotionFamily(key)==='nearby')return {offset:'-14px 0px',origin:'left top'};
   if(panelMotionFamily(key)==='route')return {offset:'14px 0px',origin:'right top'};
  }

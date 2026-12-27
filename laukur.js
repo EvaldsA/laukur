@@ -5004,10 +5004,10 @@ function activeDriveReset(){
  for(const id of ['activeDriveStartDialog','activeDriveReplacementDialog']){const d=$(id);if(d?.open)d.close()}
 }
 function activeDriveLegendHTML(){
- const pin=(background,label)=>'<span class="stop-map-pin saved-stop-pin" style="background:'+background+';flex-shrink:0" aria-hidden="true">'+label+'</span>';
- const row=(background,number,label)=>'<li style="display:flex;align-items:center;gap:8px">'+pin(background,number)+'<span>'+esc(label)+'</span></li>';
+ const pin=(background,label)=>'<span class="stop-map-pin saved-stop-pin" style="background:'+background+';flex-shrink:0;width:15px;height:15px;box-sizing:border-box;border-width:1px;font:700 9px/1 system-ui;box-shadow:0 1px 3px #0005" aria-hidden="true">'+label+'</span>';
+ const row=(background,number,label)=>'<li style="display:flex;align-items:flex-start;gap:4px;min-width:0">'+pin(background,number)+'<span>'+esc(label)+'</span></li>';
  const mixed='conic-gradient('+activeDriveColors.confirmed+' 0% 50%,'+activeDriveColors.pending+' 50% 100%)';
- return '<div style="display:grid;gap:6px"><p><b>Pieturu apzīmējumi kartē</b></p><p>Cipari norāda pieturu secību. A – sākumpunkts, B – galamērķis (ja attēlots).</p><ul style="display:grid;gap:6px;list-style:none;padding:0;margin:0">'+
+ return '<div style="display:grid;gap:6px"><p><b>Pieturu apzīmējumi kartē</b></p><p>Cipari norāda pieturu secību. A – sākumpunkts, B – galamērķis (ja attēlots).</p><ul style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;list-style:none;padding:0;margin:0;font-size:12px;line-height:1.3">'+
   row(activeDriveColors.confirmed,'1','Zaļš – '+activeDriveLabels.confirmed)+
   row(activeDriveColors.pending,'2','Oranžs – '+activeDriveLabels.pending)+
   row(activeDriveColors.rejected,'3','Sarkans – '+activeDriveLabels.rejected)+

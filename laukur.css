@@ -799,3 +799,39 @@ body.nearby-map-mode #nearbySheet[data-panel="info"]:not([hidden]){
 .live-pickup-size-preview{display:grid;justify-items:center;gap:4px;padding:10px 0 7px;min-width:0}
 .live-preview-caption{font-size:11px;color:var(--app-night-muted,#526b55)}
 .live-pickup-size-preview .live-queue-row{max-width:100%;width:max-content;min-width:0}
+
+/* Compact profile cards, with a consistent lightweight expand/collapse animation. */
+.profile-fold-card{padding:9px 13px;margin:9px 0}
+.profile-fold-card .profile-fold-head{display:flex;align-items:center;gap:9px;width:100%;margin:0;padding:5px 0;border:0;border-radius:8px;background:transparent;color:var(--app-night-text,#23432e);font-size:15px;font-weight:650;text-align:left;min-height:34px}
+.profile-fold-head:focus-visible{outline:2px solid var(--app-night-greenBorder,#28613d);outline-offset:3px}
+.profile-fold-label{flex:1;min-width:0}
+.profile-fold-icon{width:24px;height:24px;display:grid;place-items:center;flex:0 0 24px;color:var(--app-night-green,#245c3b)}
+.profile-fold-icon svg{width:22px;height:22px}
+.profile-fold-chevron{font-size:22px;color:var(--app-night-muted,#526b55);line-height:1;flex-shrink:0;transition:transform .22s ease}
+.profile-fold-card.is-open .profile-fold-chevron{transform:rotate(180deg)}
+.profile-fold-body{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .24s ease,opacity .18s ease;min-width:0}
+.profile-fold-card.is-open .profile-fold-body{grid-template-rows:1fr;opacity:1}
+.profile-fold-inner{min-height:0;min-width:0;overflow:hidden}
+.profile-fold-card.is-open .profile-fold-inner{padding-top:8px}
+.profile-mini-avatar{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;object-fit:cover;border-radius:50%;background:var(--app-night-greenSurface,#e8efdf);color:var(--app-night-green,#245c3b);font-size:22px;font-weight:700}
+.profile-account-heading{min-width:0;flex:1;display:grid;gap:3px}
+.profile-account-heading small{font-size:11px;font-weight:500;line-height:1.15;color:var(--app-night-muted,#526b55)}
+.profile-account-heading strong{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.profile-account-status{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border-radius:50%;font-size:19px;font-weight:700;background:var(--app-night-control,#edf2e9);color:var(--app-night-muted,#526b55)}
+.profile-account-status.active{background:var(--app-night-greenSurface,#e4f0e2);color:var(--app-night-green,#245c3b)}
+.profile-account-status.inactive{color:var(--app-night-muted,#526b55)}
+.profile-account-fold .cloud-heading{margin:4px 0 8px;gap:8px}
+.profile-account-fold .cloud-email{font-size:13px;font-weight:500}
+.profile-account-fold .cloud-heading button{padding:7px 10px;font-size:13px}
+.profile-account-fold .cloud-status:empty{display:none}
+.profile-settings-fold .guide-entry{margin:8px 0 2px}
+.profile-settings-fold .map-theme-setting+.map-theme-setting{border-top:1px solid var(--app-night-line,#dce5d8)}
+.cloud-my-ratings{padding:9px 13px;margin:8px 0}
+.cloud-my-ratings h3{margin:0 0 6px;font-size:15px}
+.cloud-my-ratings .cloud-my-rating-grid{gap:6px}
+.cloud-my-ratings .cloud-my-rating-grid>div{padding:5px 8px;display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;border-radius:8px}
+.cloud-my-ratings .cloud-my-rating-grid>div small{font-size:11px}
+.cloud-my-ratings .cloud-my-rating-grid .cloud-rating-badge{font-size:12px}
+.cloud-my-ratings .seller-history-fold{margin-top:7px}
+.cloud-my-ratings .seller-history-fold summary{padding:6px 0;font-size:13px}
+@media(prefers-reduced-motion:reduce){.profile-fold-body,.profile-fold-chevron{transition:none}}

@@ -2443,7 +2443,7 @@ function routeNavigationAppButton(provider,enabled){
 function routeStopsFooter(d){
  const s=routeNavigationState(d),back='<button type="button" class="route-step-secondary" onclick="routeNavigateStep(6)">‹ Pārskats</button>';
  if(!s.total)return back+'<button type="button" onclick="routeMinimizePanel()">Karte</button>';
- if(s.sent!==s.total||cloudOrderAction)return back+'<button type="button" onclick="routeSendFromStops()" '+(!s.canSend?'disabled':'')+'>'+(cloudOrderAction?'Nosūta…':'Nosūtīt rezervācijas'+(s.total-s.sent>0?' ('+(s.total-s.sent)+')':''))+'</button>';
+ if(s.sent!==s.total||cloudOrderAction)return back+'<button type="button" onclick="routeSendFromStops()" '+(!s.canSend?'disabled':'')+'>'+(cloudOrderAction?'Nosūta…':'Sūtīt rezervācijas un rādīt maršrutu')+'</button>';
  return back+routeNavigationAppButton('google',s.enabled)+routeNavigationAppButton('waze',s.enabled);
 }
 function routeStopBookingLabel(group){

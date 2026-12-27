@@ -1692,10 +1692,10 @@ function nearbyDemoControls(i){
  const direct='<button type="button" class="wide" onclick="nearbyDemoReserve('+i+')">Rezervēt</button>';
  return '<div class="route-quantity-row"><label>Daudzums</label><div class="route-qty"><button type="button" aria-label="Samazināt" onclick="nearbyDemoChange('+i+',-1)" '+(pending||n<=1?'disabled':'')+'>−</button><output>'+n+'</output><button type="button" aria-label="Palielināt" onclick="nearbyDemoChange('+i+',1)" '+(pending||n>=available(i)?'disabled':'')+'>+</button></div></div><div class="route-total"><span>Kopā</span><strong>€'+(n*p.price).toFixed(2)+'</strong></div>'+basket+direct+(nearbyDemoFeedback.has(i)?'<p class="reservation-feedback is-error" role="status">'+esc(nearbyDemoFeedback.get(i))+'</p>':'');
 }
-const nearbyExpandedTripCards=new Set(),nearbyCollapsedOfferCards=new Set();
+const nearbyExpandedTripCards=new Set(),nearbyExpandedOfferCards=new Set();
 function openNearbyOffers(indexes){
  if(page!==0)return;
- nearbyExpandedTripCards.clear();nearbyCollapsedOfferCards.clear();
+ nearbyExpandedTripCards.clear();nearbyExpandedOfferCards.clear();
  nearbySelectedIndexes=[...new Set(indexes)].filter(i=>Number.isInteger(i)&&offerVisible(i)&&(!db.products[i]?.cloud||cloudContextVisible(i)));
  activeMap?.closePopup();nearbyPanel='product';nearbyCityOpen=false;nearbyCityActive=-1;render();
 }
@@ -1730,7 +1730,7 @@ function productDescriptionHTML(p,expanded=false){
 function nearbyFoldKey(p){return p.cloudId||'local:'+p.i}
 function nearbyToggleOfferCard(i,focus=true){
  const p=db.products[i];if(!p||nearbyPanel!=='product'||!nearbySelectedIndexes.includes(i))return;
- const key=nearbyFoldKey({...p,i}),selected=!!(p.cloud&&cloudTrip.has(p.cloudId)),set=selected?nearbyExpandedTripCards:nearbyCollapsedOfferCards;
+ const key=nearbyFoldKey({...p,i}),selected=!!(p.cloud&&cloudTrip.has(p.cloudId)),set=selected?nearbyExpandedTripCards:nearbyExpandedOfferCards;
  if(set.has(key))set.delete(key);else set.add(key);
  render();if(focus)$('nearbyTripToggle'+i)?.focus({preventScroll:true});
 }
@@ -1742,7 +1742,7 @@ function nearbyFoldTitleHTML(p,fold){
  return fold?'<button type="button" class="nearby-fold-title" id="nearbyTripToggle'+p.i+'" aria-expanded="true" aria-controls="nearbyTripDetails'+p.i+'" onclick="nearbyToggleOfferCard('+p.i+')" aria-label="'+esc('Sakļaut '+p.name)+'"><b>'+esc(p.name)+'</b><span aria-hidden="true">⌃</span></button>':'<b>'+esc(p.name)+'</b>';
 }
 function nearbyUnselectedOfferCard(p,selected,grouped,tripFlow){
- const collapsed=nearbyCollapsedOfferCards.has(nearbyFoldKey(p)),id='nearbyTripDetails'+p.i;
+ const collapsed=!nearbyExpandedOfferCards.has(nearbyFoldKey(p)),id='nearbyTripDetails'+p.i;
  if(!collapsed)return '<div class="nearby-offer-fold-open" id="'+id+'" onclick="nearbyOfferFoldClick(event,'+p.i+')">'+nearbyOfferCard(p,selected,grouped,tripFlow,true)+'</div>';
  const meta=(p.testOffer?'Demo':'');
  return '<div class="nearby-trip-selected nearby-offer-unselected"><div class="nearby-trip-selected-row"><button type="button" class="nearby-trip-selected-toggle" id="nearbyTripToggle'+p.i+'" aria-expanded="false" aria-controls="'+id+'" onclick="nearbyToggleOfferCard('+p.i+')" aria-label="'+esc('Izvērst '+p.name)+'"><span class="nearby-trip-selected-icon" aria-hidden="true">'+esc(p.icon||'🧺')+'</span><span class="nearby-trip-selected-name"><b>'+esc(p.name)+'</b>'+(meta?'<small>'+esc(meta)+'</small>':'')+'</span><strong class="nearby-trip-selected-price">€'+Number(p.price).toFixed(2)+'<small>/ '+esc(p.unit)+'</small></strong><span class="nearby-trip-chevron" aria-hidden="true">⌄</span></button></div><div id="'+id+'" hidden></div></div>';
@@ -4476,9 +4476,9 @@ function cloudToggleTrip(i){
  const p=db.products[i];if(!p||!p.cloud)return;
  if(cloudTrip.has(p.cloudId)){if(cloudTripLocked(cloudTrip.get(p.cloudId)))return;cloudTrip.delete(p.cloudId);}
  else {if(!cloudContextVisible(i)||!precisePickup(p)||myPublication(p))return;const booked=cloudOrders.find(o=>o.product_id===p.cloudId&&o.buyer_id===cloudUser?.id&&['pending','confirmed'].includes(o.status));cloudTrip.set(p.cloudId,booked?{i,amount:Number(booked.quantity),reservationId:booked.id,reservation:booked}:{i,amount:cloudDesired(i)});}
- nearbyExpandedTripCards.delete(p.cloudId);nearbyCollapsedOfferCards.delete(p.cloudId);cloudOrderMessage='';cloudOrderFeedbackId=null;cloudOrderFeedbackError=false;cloudRefreshSelection();
+ nearbyExpandedTripCards.delete(p.cloudId);nearbyExpandedOfferCards.delete(p.cloudId);cloudOrderMessage='';cloudOrderFeedbackId=null;cloudOrderFeedbackError=false;cloudRefreshSelection();
 }
-function cloudRemoveTrip(i){if(cloudOrderAction)return;const p=db.products[i],s=p?cloudTrip.get(p.cloudId):null;if(!s||cloudTripLocked(s))return;cloudTrip.delete(p.cloudId);nearbyExpandedTripCards.delete(p.cloudId);nearbyCollapsedOfferCards.delete(p.cloudId);cloudRefreshSelection()}
+function cloudRemoveTrip(i){if(cloudOrderAction)return;const p=db.products[i],s=p?cloudTrip.get(p.cloudId):null;if(!s||cloudTripLocked(s))return;cloudTrip.delete(p.cloudId);nearbyExpandedTripCards.delete(p.cloudId);nearbyExpandedOfferCards.delete(p.cloudId);cloudRefreshSelection()}
 function cloudPlanTrip(){
  if(!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}
  const trips=cloudTripItems().filter(o=>precisePickup(o.product)&&(o.booked||offerVisible(o.i)&&o.amount<=available(o.i)));if(!trips.length)return;

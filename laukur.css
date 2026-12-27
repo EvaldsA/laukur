@@ -381,6 +381,8 @@ html[data-laukur-theme=dark].nearby-map-mode #welcomeIntro .welcome-close{backgr
 
 .laukur-country-pin{display:grid!important;place-items:center}.map-country-marker{display:grid;place-items:center;box-sizing:border-box;line-height:1;font-family:system-ui,sans-serif;font-weight:750;color:#234d33;background:#edf3e9;border:1px solid #709578;border-radius:50%;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}.laukur-country-pin:hover .map-country-marker,.laukur-country-pin:focus .map-country-marker{opacity:1!important;outline:1px solid #28613d}html[data-laukur-theme=dark] .map-country-marker{background:#344a3c;color:#e3f0e2;border-color:#75957d}
 .map-sparse-pin .laukur-pin-content{width:62px;min-width:0;max-width:62px;height:23px;box-sizing:border-box;padding:2px 3px;gap:3px;border-width:1px;border-radius:9px;font-size:10px;overflow:visible;opacity:.7;box-shadow:none}
+/* Keep individual compact offers legible on the brighter day map. */
+html:not([data-laukur-theme=dark]) .map-sparse-pin .laukur-pin-content{opacity:1}
 .map-sparse-pin .laukur-pin-content .pin-emoji{font-size:14px}
 .map-sparse-pin .laukur-pin-content::after{width:6px;height:6px;bottom:-4px;left:calc(50% - 3px);border-width:1px}
 .map-sparse-pin:hover .laukur-pin-content,.map-sparse-pin:focus .laukur-pin-content{opacity:1}

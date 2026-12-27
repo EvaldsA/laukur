@@ -1576,10 +1576,19 @@ function drawMapUser(){
   if(mapUserMarker)mapUserMarker.setLatLng(mapUserPoint);
   else mapUserMarker=L.circleMarker(mapUserPoint,{radius:8,color:'white',weight:3,fillColor:'#287ad1',fillOpacity:1}).addTo(activeMap).bindTooltip('Tava atrašanās vieta');
 }
-function focusMapAround(point,radiusKm){
+function mapMotionReduced(){return typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches}
+const GPS_FOCUS_DURATION=1.05;
+function mapGPSFocus(map,point,zoom){
+ if(!map)return;
+ if(mapMotionReduced()||typeof map.flyTo!=='function'){map.setView(point,zoom,{animate:false});return}
+ map.flyTo(point,zoom,{animate:true,duration:GPS_FOCUS_DURATION,easeLinearity:.25});
+}
+function focusMapAround(point,radiusKm,smooth=false){
  if(!activeMap||activeMapMode!==0||!point)return;
  const [lat,lng]=point,dy=radiusKm/111.2,dx=radiusKm/(111.2*Math.max(.1,Math.cos(lat*Math.PI/180)));
- activeMap.fitBounds([[Math.max(-85,lat-dy),lng-dx],[Math.min(85,lat+dy),lng+dx]],{padding:[16,24],maxZoom:13,animate:false});
+ const bounds=[[Math.max(-85,lat-dy),lng-dx],[Math.min(85,lat+dy),lng+dx]],options={padding:[16,24],maxZoom:13,animate:false};
+ if(smooth&&!mapMotionReduced()&&typeof activeMap.flyToBounds==='function')activeMap.flyToBounds(bounds,{...options,animate:true,duration:GPS_FOCUS_DURATION,easeLinearity:.25});
+ else activeMap.fitBounds(bounds,options);
 }
 function maybeInitialMapLocation(){
  if(mapInitialLocationRequested||page!==0||detail>=0||publicSeller!==null)return;
@@ -1598,8 +1607,8 @@ function locateOnMap(automatic=false){
     mapUserPoint=[lat,lng];nearbyApplyDefaultScope();applyLaukurTheme();
     if(page===0&&detail<0&&publicSeller===null&&activeMap&&activeMapMode===0){
       drawMapUser();
-      if(nearbyScope==='near')focusMapAround(mapUserPoint,nearbyRadius);
-      else if(!automatic){if(nearbyScope!=='city')activeMap.setView(mapUserPoint,12)}
+      if(nearbyScope==='near')focusMapAround(mapUserPoint,nearbyRadius,!automatic);
+      else if(!automatic){if(nearbyScope!=='city')mapGPSFocus(activeMap,mapUserPoint,12)}
       else if(nearbyScope==='all'&&!mapInitialViewportChanged&&!nearbyProduct)focusMapAround(mapUserPoint,15);
     }
     if(automatic&&(!activeMap||activeMapMode!==0)&&!mapInitialViewportChanged)delete mapViewport[0];
@@ -5030,11 +5039,11 @@ function activeDriveStatusText(){
 }
 function activeDriveLocate(){
  const d=activeDrive;if(!d?.gps)return;
- d.follow=true;activeDriveResume();activeDriveCamera(true);activeDrivePaint();
+ d.follow=true;d.animateNextFocus=true;activeDriveResume();activeDriveCamera(true);activeDrivePaint();
 }
 function activeDriveManualCamera(){
  const d=activeDrive;if(!d||d.cameraMove||mapRequest?.route?.tripId!==d.id)return;
- d.follow=false;activeDrivePaintFollow();
+ d.follow=false;d.animateNextFocus=false;d.cameraFlight=null;activeDrivePaintFollow();
 }
 function activeDrivePaintFollow(){
  const b=$('activeDriveFollow');if(!b)return;const d=activeDrive;
@@ -5043,8 +5052,22 @@ function activeDrivePaintFollow(){
 }
 function activeDriveCamera(force=false){
  const d=activeDrive;if(!d?.follow||!d.gps||!d.point||Date.now()-d.lastFix>=25000||!activeMap||mapRequest?.route?.tripId!==d.id)return;
- const c=activeMap.getCenter();if(!force&&activeMap.getZoom()>=15&&livePickupDistance([c.lat,c.lng],d.point)<7)return;
- d.cameraMove=true;try{activeMap.setView(d.point,force?15:Math.max(15,activeMap.getZoom()),{animate:false})}finally{d.cameraMove=false}
+ const map=activeMap,c=map.getCenter(),zoom=map.getZoom(),focus=force||d.animateNextFocus||zoom<15;
+ if(!force&&d.cameraFlight&&Date.now()<d.cameraFlight.until)return;
+ if(!focus&&zoom>=15&&livePickupDistance([c.lat,c.lng],d.point)<7)return;
+ d.cameraMove=true;
+ try{
+  if(focus){
+   d.animateNextFocus=false;
+   map.stop();
+   if(!mapMotionReduced()&&typeof map.flyTo==='function'){
+    const flight={until:Date.now()+GPS_FOCUS_DURATION*1000+300};d.cameraFlight=flight;
+    const done=()=>{if(d.cameraFlight===flight)d.cameraFlight=null};
+    map.once('moveend',done);setTimeout(done,GPS_FOCUS_DURATION*1000+350);
+   }else d.cameraFlight=null;
+   mapGPSFocus(map,d.point,force?15:Math.max(15,zoom));
+  }else map.setView(d.point,Math.max(15,zoom),{animate:false});
+ }finally{d.cameraMove=false}
 }
 function activeDriveProjection(line,pt){
  if(!Array.isArray(line)||line.length<2||!routeNavigationPoint(pt))return null;

@@ -994,3 +994,49 @@ html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product sma
 @media(max-width:480px){.active-drive-panel{top:8px;padding:8px 10px}.active-drive-shortcut{top:calc(var(--map-side-top,60px) + 52px)}}
 
 .active-drive-marker i{position:absolute;inset:0;text-align:center;line-height:14px;font-style:normal;transform-origin:20px 20px;pointer-events:none}
+
+/* Header-controlled inbox panels: the actual header actions always remain accessible. */
+.header-icon.is-inbox-active{background:#e2f1e4;color:#214b34;border-color:#e2f1e4;box-shadow:0 0 0 2px #a5c7ac66}
+html[data-laukur-theme=dark] .header-icon.is-inbox-active{background:#d6eddb!important;color:#163d28!important;border-color:#d6eddb!important;box-shadow:0 0 0 2px #a4deb25c}
+#inboxDialog.inbox-dialog{position:fixed;inset:auto;top:calc(var(--inbox-top,60px) + 8px);right:calc(var(--inbox-right,0px) + 12px);bottom:auto;left:auto;margin:0;width:min(560px,calc(100vw - 24px));height:min(780px,calc(100dvh - var(--inbox-top,60px) - 20px));max-height:calc(100dvh - var(--inbox-top,60px) - 20px);max-width:calc(100vw - 24px);z-index:1500;border:1px solid #d5dfd1;border-radius:16px;box-shadow:0 12px 36px #12281c33;background:#f5f5eb;color:#23432e;overflow:hidden}
+#inboxDialog .inbox-top{padding:10px 14px;min-height:44px;background:#245c3b;color:#fff;flex-shrink:0}
+#inboxDialog .inbox-top strong{font-size:17px}
+#inboxDialog .inbox-content{padding:12px;min-height:0;overscroll-behavior:contain}
+#inboxDialog .inbox-card{border-radius:11px}
+#inboxDialog .inbox-card.notification-row{margin:0;padding:24px 10px 10px;min-height:64px;text-align:left}
+#inboxDialog .notification-row .notice-time{top:6px;right:9px}
+.inbox-notice-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px;position:sticky;top:-12px;z-index:1;padding:8px 0;background:#f5f5eb}
+.inbox-notice-toolbar>small{font-size:12px}
+.inbox-notice-toolbar>span{font-size:13px;font-weight:650;margin-right:auto}
+#inboxDialog .inbox-delete{background:#a53b36;color:#fff;border:1px solid #a53b36;padding:8px 10px;font-size:13px}
+#inboxDialog .inbox-clear-selection{background:transparent;color:inherit;border:1px solid #b8c5b7;padding:8px 10px;font-size:13px}
+.inbox-notice-group{margin:0 0 12px;border:1px solid #d7dfd0;border-radius:12px;padding:8px;background:#eef2e9}
+.inbox-group-heading{display:flex;gap:8px;align-items:center;min-height:34px;margin-bottom:4px;padding:0 2px}
+#inboxDialog .inbox-group-toggle{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:1;background:none;color:inherit;border:0;text-align:left;padding:7px 0;font:inherit;min-width:0}
+.inbox-group-heading>strong{flex:1}
+.inbox-group-heading strong{font-size:14px}
+.inbox-group-count{min-width:23px;border-radius:12px;background:#dce7d7;padding:3px 6px;text-align:center;font-size:12px;font-weight:700;color:#31573b}
+.inbox-notice-item{display:flex;align-items:center;gap:8px;margin:6px 0}
+#inboxDialog .inbox-notice-check{appearance:auto;-webkit-appearance:checkbox;accent-color:#34764b;width:18px;height:18px;min-width:18px;flex:0 0 18px;margin:0;padding:0;cursor:pointer}
+#inboxDialog .inbox-notice-item .inbox-card{flex:1;min-width:0}
+.inbox-notice-error{font-size:13px;color:#96342e}
+.inbox-notice-error button{font-size:12px;padding:6px 8px}
+html[data-laukur-theme=dark] #inboxDialog{background:#182823!important;color:#e8f4e9!important;border-color:#3b5a4b}
+html[data-laukur-theme=dark] #inboxDialog .inbox-top{background:#193e2d;color:#eef8ee}
+html[data-laukur-theme=dark] #inboxDialog :is(.inbox-card,.chat-context,.chat-bubble,.chat-bottom){background:#243a31!important;color:#edf6ed!important;border-color:#476457}
+html[data-laukur-theme=dark] #inboxDialog :is(.inbox-card.unread,.chat-row.mine .chat-bubble){background:#31503e!important;color:#f1faf0!important;border-color:#5a8066}
+html[data-laukur-theme=dark] #inboxDialog .inbox-avatar{background:#365748;color:#eff8ed}
+html[data-laukur-theme=dark] #inboxDialog :is(small,.inbox-meta,.inbox-empty,.chat-product-context,.notice-time){color:#bdd1c1!important}
+html[data-laukur-theme=dark] #inboxDialog :is(.chat-quick button,.inbox-clear-selection,.edit-repeat){background:#2a4337;color:#e3f2e5;border-color:#587462}
+html[data-laukur-theme=dark] #inboxDialog :is(.chat-form textarea,.chat-form input){background:#13241e;color:#f1f8f1;border-color:#567360;color-scheme:dark}
+html[data-laukur-theme=dark] #inboxDialog .chat-form textarea::placeholder{color:#b4c7b9}
+html[data-laukur-theme=dark] #inboxDialog .inbox-notice-toolbar{background:#182823}
+html[data-laukur-theme=dark] #inboxDialog .inbox-notice-group{background:#20352c;border-color:#405e4e}
+html[data-laukur-theme=dark] #inboxDialog .inbox-group-count{background:#355445;color:#e8f4e9}
+html[data-laukur-theme=dark] #inboxDialog .inbox-notice-error{color:#ffbcb5}
+@media(max-width:600px){
+ #inboxDialog.inbox-dialog{top:var(--inbox-top,60px);right:0;width:100%;max-width:100%;height:calc(100dvh - var(--inbox-top,60px));max-height:calc(100dvh - var(--inbox-top,60px));border-radius:0 0 12px 12px;border-left:0;border-right:0}
+ #inboxDialog .inbox-content{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+ #inboxDialog .inbox-card.notification-row{gap:7px}
+ #inboxDialog .inbox-notice-item .inbox-avatar{width:32px;height:32px;font-size:16px}
+}

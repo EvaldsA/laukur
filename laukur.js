@@ -4213,7 +4213,7 @@ function stripeAuthorizationControls(order,p){
   return h;
  }
  if(p.status==='authorized'&&order.status==='confirmed'&&order.buyer_id===cloudUser.id&&!p.release_requested_at&&!paymentCorrectionBlocked(p)){
-  h+='<small>Apstiprinot saņemšanu, tiks iekasēti '+esc(cloudAdminMoney(paymentFinalAmount(p)))+' testa vidē.</small><button type="button" class="stripe-check-button" data-id="'+id+'" data-amount="'+paymentFinalAmount(p)+'" onclick="'+(p.receipt_requested_at?'stripeFinishPayment(this.dataset.id,Number(this.dataset.amount))':'laukurReceiptOpen(this.dataset.id)')+'" '+busy+'>'+(p.receipt_requested_at?'Turpināt testa maksājuma pabeigšanu':'Atzīmēt saņemtu · tests')+'</button>';
+  h+='<small>'+ (order.is_demo?'Izdomāts piedāvājums — saņemšana tiek imitēta bez GPS vai koda. ':'Apstiprini saņemšanu ar GPS vai pārdevēja kodu. ')+'Tiks iekasēti '+esc(cloudAdminMoney(paymentFinalAmount(p)))+' testa vidē.</small><button type="button" class="stripe-check-button" data-id="'+id+'" data-amount="'+paymentFinalAmount(p)+'" onclick="'+(p.receipt_requested_at||order.is_demo?'stripeFinishPayment(this.dataset.id,Number(this.dataset.amount))':'laukurReceiptOpen(this.dataset.id)')+'" '+busy+'>'+(p.receipt_requested_at?'Turpināt testa maksājuma pabeigšanu':'Atzīmēt saņemtu · tests')+'</button>';
  }
  if(paymentCorrectionBlocked(p)&&order.status==='confirmed')h+='<small>Maksājums bloķēts līdz korekcijas saskaņošanai vai atsaukšanai.</small>';
  if(p.receipt_requested_at)return h;

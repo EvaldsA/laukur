@@ -620,6 +620,17 @@ html[data-laukur-theme=dark].nearby-map-mode .basket-remove{background:var(--nig
 /* Make pickup place names easy to scan in dark-mode offer and route panels. */
 html[data-laukur-theme=dark].nearby-map-mode :is(.pickup-group-head .pickup-location,.route-offer-main .pickup-location,.nearby-offer-title .pickup-location,.route-flow-stops small){color:var(--night-text,#e3efe7)!important;font-size:12px;font-weight:550;opacity:1}
 html[data-laukur-theme=dark].nearby-map-mode .pickup-group-head .pickup-location{line-height:1.35}
+
+.route-history:empty{display:none}
+.route-history{display:grid;gap:12px;margin:12px 0}
+.route-history-group{display:grid;gap:5px}
+.route-history-group>small{font-weight:700;color:var(--app-night-muted,#52675a);margin:0 2px 2px}
+.route-history-row{display:flex;align-items:stretch;gap:4px;min-width:0;background:var(--app-night-card,#fff);border:1px solid var(--app-night-line,#dfe6dc);border-radius:11px}
+.route-history-row .route-history-load{flex:1;min-width:0;min-height:44px;text-align:left;background:transparent;color:var(--app-night-green,#245c3b);border:0;padding:8px 10px;font-size:13px;font-weight:650;overflow-wrap:anywhere;white-space:normal}
+.route-history-row .route-history-star{flex:0 0 44px;width:44px;min-height:44px;background:transparent;border:0;color:var(--app-night-muted,#52675a);font-size:23px;padding:4px;line-height:1}
+.route-history-row .route-history-star.is-starred{color:#b68116}
+html[data-laukur-theme=dark] .route-history-row .route-history-star.is-starred{color:#f3cb65}
+.route-history-row button:focus-visible{outline:2px solid var(--app-night-green,#245c3b);outline-offset:-3px}
 </style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste" data-ui-title="header.chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi" data-ui-title="header.notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div></header><main id="main"></main><nav id="nav"></nav><dialog id="welcomeIntro" aria-labelledby="welcomeIntroTitle" aria-describedby="welcomeIntroDescription"><button type="button" class="welcome-close" onclick="welcomeIntroDecline()" aria-label="Izlaist pamācību" data-ui-label="welcome.skipGuide">×</button><h2 id="welcomeIntroTitle" data-ui-text="welcome.title">Esi sveicināts Laukur!</h2><p id="welcomeIntroDescription" data-ui-text="welcome.tagline" class="welcome-tagline">Atrodi lauku labumus apkārtnē vai dodoties ceļā!</p><button type="button" class="wide" onclick="startWelcomeGuide()" data-ui-text="profile.guide">Iepazīt Laukur · pamācība</button><button type="button" class="welcome-skip" onclick="welcomeIntroDecline()" data-ui-text="welcome.skip">Izlaist</button></dialog><dialog id="googleWelcome" aria-labelledby="googleWelcomeTitle" aria-describedby="googleWelcomeHint"><h2 id="googleWelcomeTitle" data-ui-text="welcome.signIn">Pieraksties Laukur!</h2><p id="googleWelcomeHint" data-ui-text="welcome.signInText">Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.</p><button id="googleWelcomeButton" type="button" class="welcome-go" onclick="googleWelcomeSignIn()"><span id="googleWelcomeIcon" class="social-google" aria-hidden="true">G</span><span id="googleWelcomeButtonLabel">Turpināt ar Google</span></button><p class="welcome-error" id="googleWelcomeError" role="status"></p><button type="button" class="welcome-skip" onclick="googleWelcomeSkip()" data-ui-text="welcome.guest">Turpināt bez konta</button></dialog><dialog id="laukurGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription"><div class="guide-spotlight" id="guideSpotlight" aria-hidden="true"></div><section class="guide-card" id="guideCard"><div class="guide-card-top"><span class="guide-progress" id="guideProgress"></span><button type="button" class="guide-skip" onclick="finishLaukurGuide()">Izlaist</button></div><div class="guide-progress-track" aria-hidden="true"><span id="guideProgressBar"></span></div><h2 id="guideTitle"></h2><p id="guideDescription" aria-live="polite"></p><div class="guide-actions"><button type="button" class="guide-previous" id="guidePrevious" onclick="moveLaukurGuide(-1)">Atpakaļ</button><button type="button" class="guide-next" id="guideNext" onclick="moveLaukurGuide(1)">Tālāk</button></div></section></dialog><dialog id="productPhotoDialog" aria-label="Produkta foto"><button type="button" class="photo-close" aria-label="Aizvērt foto" onclick="closeProductPhoto()">×</button><img id="productPhotoLarge" alt="Produkta foto"></dialog><dialog id="termsWelcome" aria-labelledby="termsWelcomeTitle" aria-describedby="termsWelcomeDescription"><h2 id="termsWelcomeTitle">Laukur lietošanas noteikumi</h2><p id="termsWelcomeDescription">Pirms turpini, iepazīsties ar Beta 0.1 noteikumu projektu. Laukur šobrīd darbojas testa vidē.</p><a class="terms-link" href="./terms.html" target="_blank" rel="noopener noreferrer">Lietošanas noteikumi · Beta 0.1 ↗</a><small class="terms-version">25.12.2026. · reāli maksājumi nav aktivizēti</small><label class="terms-agreement"><input id="termsAgreement" type="checkbox" onchange="termsPaint()"><span>Esmu iepazinies ar noteikumu projektu un piekrītu dalībai Laukur testa vidē.</span></label><p class="welcome-error" id="termsWelcomeError" role="status"></p><button id="termsConfirm" type="button" class="wide" onclick="termsConfirm()" disabled>Apstiprināt un turpināt</button><button id="termsRetry" type="button" class="wide" onclick="termsCheck()" hidden>Mēģināt vēlreiz</button><button id="termsDecline" type="button" class="welcome-skip" onclick="termsDecline()">Turpināt bez konta</button></dialog><dialog id="walletWelcome" aria-labelledby="walletWelcomeTitle" aria-describedby="walletWelcomeDescription"><h2 id="walletWelcomeTitle">Pievieno maksājumu karti</h2><p id="walletWelcomeDescription">Pievieno testa bankas karti, lai izmēģinātu produktu rezervēšanu ar maksājumu. Reāla nauda netiks iekasēta.</p><button type="button" class="wide" onclick="walletWelcomeAccept()">💳 Pievienot testa karti</button><button type="button" class="welcome-skip" onclick="walletWelcomeDecline()">Vēlāk</button></dialog><dialog id="guestAuthDialog" aria-labelledby="guestAuthTitle" aria-describedby="guestAuthText"><h2 id="guestAuthTitle">Nepieciešams pierakstīties</h2><p id="guestAuthText">Lai turpinātu, pieraksties savā Laukur kontā.</p><button type="button" class="wide" onclick="guestAuthSignIn()">Pierakstīties</button><button type="button" class="welcome-skip" onclick="$('guestAuthDialog').close()">Turpināt bez konta</button></dialog><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><aside id="quickRequest" class="quick-request" hidden role="region" aria-label="Jauns rezervācijas pieprasījums"></aside><dialog id="cloudProblemDialog" class="review-dialog cloud-cancel-dialog" aria-label="Ziņot par problēmu"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -1246,7 +1257,7 @@ async function calculateRoute(){
   if(!start||!end){routeError='Izvēlies pilsētu no saraksta vai izmanto GPS ikonu sākumpunktam.';refreshRouteResults();return}
   if(start[0]===end[0]&&start[1]===end[1]){routeError='Sākumpunktam un galamērķim jāatšķiras.';refreshRouteResults();return}
   if(!stopDeparture)stopDeparture=defaultDeparture();clearRoute();const cacheKey=JSON.stringify([start,end]),id=routeSerial;const cached=routeCache.get(cacheKey);
-  if(cached){routeLoadAlternatives(cached);refreshRouteResults();if(page===1&&detail<0&&publicSeller===null){fitMapOffers();window.scrollTo(0,0);}return}
+  if(cached){routeLoadAlternatives(cached);routeRemember(start);refreshRouteResults();if(page===1&&detail<0&&publicSeller===null){fitMapOffers();window.scrollTo(0,0);}return}
   routePending=true;refreshRouteResults();const controller=new AbortController();routeAbort=controller;
   try{
     const wait=Math.max(0,1000-(Date.now()-lastRouteRequest));if(wait)await new Promise(r=>setTimeout(r,wait));if(id!==routeSerial)return;
@@ -1264,7 +1275,7 @@ async function calculateRoute(){
       }
     }finally{clearTimeout(timeout)}
     if(!response.ok)throw Error('HTTP '+response.status);const json=await response.json(),options=routeReadAlternatives(json,cacheKey);
-    if(id!==routeSerial)return;routeLoadAlternatives(options);routeCache.set(cacheKey,options);if(routeCache.size>20)routeCache.delete(routeCache.keys().next().value);
+    if(id!==routeSerial)return;routeLoadAlternatives(options);routeRemember(start);routeCache.set(cacheKey,options);if(routeCache.size>20)routeCache.delete(routeCache.keys().next().value);
   }catch(e){if(id===routeSerial)routeError='Maršrutu pašlaik nevar aprēķināt. Pārbaudi internetu un mēģini vēlreiz.'}
   finally{if(id===routeSerial){routePending=false;routeAbort=null;refreshRouteResults();if(routeData&&page===1&&detail<0&&publicSeller===null){fitMapOffers();window.scrollTo(0,0);}}}
 }
@@ -2777,8 +2788,63 @@ function routeReserveContent(d){
  if(!d.ready)return routeUnavailableNote();
  return routeAutomaticStatus(d)+pickupSavingsHTML(d.selection)+(d.plan?'<div class="route-flow-stops">'+d.plan.stops.map((s,i)=>'<div><span class="route-stop-number">'+(i+1)+'</span><span><b>'+esc(s.seller)+'</b><small>'+esc(s.place||'')+' · ap '+esc(stopArrival(d.plan.arrivals[i],i))+'</small></span></div>').join('')+'</div>':'')+(!d.selected?'<p class="route-screen-note">Vēl nav atzīmētu produktu.</p>':'')+'<p class="route-summary-info">Braukšanas laiks ir aptuvens, bez tiešsaistes satiksmes datiem.</p>'+routeNavigationContent(d);
 }
+
+const routeHistoryStoragePrefix='laukur-route-history-v1:';
+const routeHistoryMemory=new Map();
+function routeHistoryKey(){return cloudUser?.id?routeHistoryStoragePrefix+cloudUser.id:''}
+function routeHistoryId(start,end){return JSON.stringify([normalizePlace(start),normalizePlace(end)])}
+function routeHistoryValidPoint(p){return Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180}
+function routeHistoryTrim(rows){
+ const unique=new Map();
+ for(const r of rows){
+  if(!r||typeof r.from!=='string'||typeof r.to!=='string'||!r.from.trim()||!r.to.trim()||!Number.isFinite(r.used)||!routeHistoryValidPoint(r.start))continue;
+  const id=routeHistoryId(r.from,r.to);
+  if(!unique.has(id))unique.set(id,{id,from:r.from,to:r.to,start:r.start,used:r.used,star:!!r.star});
+ }
+ const sorted=[...unique.values()].sort((a,b)=>b.used-a.used);
+ // Five most recent routes plus every starred route; never duplicate a favorite.
+ return sorted.filter((r,i)=>i<5||r.star);
+}
+function routeHistoryRead(){
+ const key=routeHistoryKey();if(!key)return [];
+ try{const raw=localStorage.getItem(key);if(raw!==null){const rows=JSON.parse(raw);if(Array.isArray(rows))return routeHistoryTrim(rows)}}catch(e){}
+ return routeHistoryMemory.get(key)||[];
+}
+function routeHistoryWrite(rows){
+ const key=routeHistoryKey();if(!key)return [];
+ const saved=routeHistoryTrim(rows);routeHistoryMemory.set(key,saved);
+ try{localStorage.setItem(key,JSON.stringify(saved))}catch(e){}
+ return saved;
+}
+function routeRemember(start){
+ if(!cloudUser||!routeData||!routeHistoryValidPoint(start))return;
+ const a=from.trim(),b=to.trim();if(!a||!b)return;
+ const id=routeHistoryId(a,b),rows=routeHistoryRead(),previous=rows.find(r=>r.id===id);
+ routeHistoryWrite([{id,from:a,to:b,start:[...start],used:Date.now(),star:!!previous?.star},...rows.filter(r=>r.id!==id)]);
+}
+function routeHistoryRows(){
+ const rows=routeHistoryRead();if(!rows.length)return '';
+ const group=(title,items)=>items.length?'<div class="route-history-group"><small>'+title+'</small>'+items.map(r=>'<div class="route-history-row"><button type="button" class="route-history-load" data-route-key="'+esc(r.id)+'" onclick="routeHistorySelect(this.dataset.routeKey)"><span>'+esc(r.from)+' → '+esc(r.to)+'</span></button><button type="button" class="route-history-star'+(r.star?' is-starred':'')+'" data-route-key="'+esc(r.id)+'" aria-pressed="'+r.star+'" aria-label="'+esc((r.star?'Noņemt no saglabātajiem: ':'Saglabāt maršrutu: ')+r.from+' → '+r.to)+'" onclick="routeHistoryToggle(this.dataset.routeKey)">'+(r.star?'★':'☆')+'</button></div>').join('')+'</div>':'';
+ return group('Saglabātie maršruti',rows.filter(r=>r.star))+group('Nesenie maršruti',rows.filter(r=>!r.star));
+}
+function routeHistoryToggle(id){
+ const rows=routeHistoryRead(),match=rows.find(r=>r.id===id);if(!match)return;
+ routeHistoryWrite(rows.map(r=>r.id===id?{...r,star:!r.star}:r));
+ const host=$('routeHistory');if(host){host.innerHTML=routeHistoryRows();[...host.querySelectorAll('.route-history-star')].find(b=>b.dataset.routeKey===id)?.focus({preventScroll:true})}
+}
+function routeHistorySelect(id){
+ const r=routeHistoryRead().find(x=>x.id===id);if(!r)return;
+ locationRequest++;locationPending=false;locationMessage='';from=r.from;to=r.to;
+ routeStartGPS={label:from,point:[...r.start]};stopDeparture=defaultDeparture();clearRoute();found=false;
+ const start=$('routeStart'),end=$('routeDestination'),departure=$('routeDeparture');
+ if(start)start.value=from;if(end)end.value=to;if(departure)departure.value=stopDeparture;
+ const status=document.querySelector('.location-status');if(status)status.textContent='';
+ paintLocationFieldButton('routeLocate',false);refreshRouteResults();
+ $('calculateRouteButton')?.focus({preventScroll:true});
+}
+
 function routeInputContent(){
- return '<datalist id="routePlaces">'+Object.keys(routePlaces).map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist><label for="routeStart">No kurienes?</label><div class="nearby-city-field route-start-field"><input id="routeStart" list="routePlaces" placeholder="Mana atrašanās vieta vai pilsēta" value="'+esc(from)+'" oninput="changeStart(this.value)">'+locationFieldButton('routeLocate','useMyLocation(true)',locationPending)+'</div><small class="location-status" role="status" aria-live="polite">'+esc(locationMessage)+'</small><label for="routeDestination">Uz kurieni?</label><input id="routeDestination" list="routePlaces" placeholder="Piem., Rīga" value="'+esc(to)+'" oninput="changeDestination(this.value)"><label for="routeDeparture">Izbraukšanas laiks</label><input id="routeDeparture" type="datetime-local" max="'+esc(reservationMaxDeparture())+'" value="'+esc(stopDeparture||defaultDeparture())+'" onchange="changeStopDeparture(this.value)"><small>Rezervācijas līdz 5 dienām uz priekšu.</small><button type="button" class="wide" id="calculateRouteButton" onclick="calculateRoute()" '+(!routeReady()||routePending||locationPending||!reservationWithinLimit(stopDeparture)?'disabled':'')+'>'+(routePending?'Aprēķina maršrutu…':'Aprēķināt maršrutu')+'</button><div id="routeInputStatus" role="status">'+routeInputStatus()+'</div><p class="route-screen-note">Maršruta aprēķinam sākuma un beigu koordinātas tiek nosūtītas OSRM demo pakalpojumam.</p>';
+ return '<datalist id="routePlaces">'+Object.keys(routePlaces).map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist><label for="routeStart">No kurienes?</label><div class="nearby-city-field route-start-field"><input id="routeStart" list="routePlaces" placeholder="Mana atrašanās vieta vai pilsēta" value="'+esc(from)+'" oninput="changeStart(this.value)">'+locationFieldButton('routeLocate','useMyLocation(true)',locationPending)+'</div><small class="location-status" role="status" aria-live="polite">'+esc(locationMessage)+'</small><label for="routeDestination">Uz kurieni?</label><input id="routeDestination" list="routePlaces" placeholder="Piem., Rīga" value="'+esc(to)+'" oninput="changeDestination(this.value)"><label for="routeDeparture">Izbraukšanas laiks</label><input id="routeDeparture" type="datetime-local" max="'+esc(reservationMaxDeparture())+'" value="'+esc(stopDeparture||defaultDeparture())+'" onchange="changeStopDeparture(this.value)"><small>Rezervācijas līdz 5 dienām uz priekšu.</small><button type="button" class="wide" id="calculateRouteButton" onclick="calculateRoute()" '+(!routeReady()||routePending||locationPending||!reservationWithinLimit(stopDeparture)?'disabled':'')+'>'+(routePending?'Aprēķina maršrutu…':'Aprēķināt maršrutu')+'</button><div id="routeInputStatus" role="status">'+routeInputStatus()+'</div><div id="routeHistory" class="route-history">'+routeHistoryRows()+'</div><p class="route-screen-note">Maršruta aprēķinam sākuma un beigu koordinātas tiek nosūtītas OSRM demo pakalpojumam.</p>';
 }
 function routeInputStatus(){return routeError?'<p class="route-error" role="alert">'+esc(routeError)+'</p>':routePending?'<p class="route-screen-note">Meklē braukšanas ceļu…</p>':''}
 function routeResults(d=routeDashboard()){

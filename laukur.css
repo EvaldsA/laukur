@@ -668,3 +668,42 @@ body.nearby-map-mode #nearbySheet[data-panel="offers"]:not([hidden]){
   top:60px;max-height:calc(100% - 76px);
  }
 }
+
+/* Compact purchase cards; seller request cards are unchanged. */
+.buyer-purchases .buyer-purchase-stop{padding:12px 13px;margin:9px 0;border-radius:15px;background:var(--app-night-card,#fff);border:1px solid var(--app-night-line,#dce5d8)}
+.buyer-purchase-stop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.buyer-purchase-stop-head>div{min-width:0;flex:1}
+.buyer-purchase-stop-head h3{font-size:15px;margin:0 0 3px;line-height:1.35;overflow-wrap:anywhere}
+.buyer-purchase-stop-head small{font-size:12px;color:var(--app-night-muted,#526b55);line-height:1.35;display:block}
+.buyer-purchases .buyer-purchase-stop-head .cloud-rating-badge{display:inline-block;margin:2px 0;white-space:nowrap;flex-shrink:0}
+.buyer-purchases .buyer-purchase-card{border-top:1px solid var(--app-night-line,#dce5d8);margin:10px 0 0;padding:10px 0 0}
+.buyer-purchase-top,.buyer-purchase-name{display:flex;align-items:center;gap:9px;min-width:0}
+.buyer-purchase-top{justify-content:space-between}
+.buyer-purchase-name>div{min-width:0;display:grid;gap:2px}
+.buyer-purchase-name b{font-size:16px;overflow-wrap:anywhere}
+.buyer-purchase-name small{font-size:12px;color:var(--app-night-muted,#526b55)}
+.buyer-purchase-icon{width:37px;height:37px;border-radius:11px;background:var(--app-night-panel,#edf3e9);display:grid;place-items:center;flex:none;font-size:23px}
+.buyer-purchase-price{white-space:nowrap;font-size:17px;font-variant-numeric:tabular-nums}
+.buyer-purchase-status-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px}
+.buyer-purchase-statuses{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;min-width:0}
+.buyer-purchases .reservation-status{font-size:12px;padding:3px 8px;margin:0;line-height:1.4}
+.buyer-pay-state{font-size:12px;line-height:1.35;color:var(--app-night-muted,#526b55)}
+.buyer-purchases .buyer-purchase-more{display:grid;place-items:center;flex:0 0 38px;width:38px;height:40px;border-radius:10px;border:1px solid var(--app-night-line,#dce5d8);background:var(--app-night-panel,#f2f5ef);color:var(--app-night-green,#245c3b);padding:0}
+.buyer-purchases .buyer-purchase-more[aria-expanded=true]{background:var(--app-night-greenSurface,#e4f0dc);border-color:var(--app-night-greenBorder,#28613d)}
+.buyer-purchase-more svg{width:21px;height:21px}
+.buyer-purchase-next{margin-top:7px;display:grid;gap:4px}
+.buyer-purchases .buyer-purchase-primary,.buyer-purchases .buyer-purchase-next>button{width:100%;font-size:14px;min-height:42px;padding:9px 12px;border-radius:11px}
+.buyer-purchase-message{font-size:12px;color:var(--app-night-muted,#526b55);line-height:1.4;overflow-wrap:anywhere}
+.buyer-purchase-details[hidden]{display:none!important}
+.buyer-purchase-details{margin-top:8px;padding:8px 0 2px;border-top:1px solid var(--app-night-line,#dce5d8)}
+.buyer-purchase-details>small{display:block;color:var(--app-night-muted,#526b55)}
+.buyer-purchase-menu{display:grid;gap:0}
+.buyer-purchases .buyer-purchase-menu-action{display:block;width:100%;background:transparent;color:var(--app-night-green,#245c3b);text-align:left;padding:10px 5px;min-height:40px;border:0;border-bottom:1px solid var(--app-night-line,#e3e9df);font-size:14px;border-radius:0;font-weight:600}
+.buyer-purchases .purchase-cancel-action{color:var(--app-night-red,#913b2c)}
+.buyer-purchases .buyer-purchase-menu-action:disabled{opacity:.55}
+.buyer-purchase-details .payment-test-status{margin:8px 0;padding:8px}
+.buyer-purchases .buyer-purchase-trip .stop-plan{margin:5px 0;padding:8px 0;border:0;box-shadow:none;background:transparent}
+.buyer-purchases .buyer-purchase-trip .stop-plan>.reservation-section-title{display:none}
+html[data-laukur-theme=dark] .buyer-purchases .buyer-purchase-stop{background:var(--night-card);border-color:var(--night-line)}
+html[data-laukur-theme=dark] .buyer-purchases .buyer-purchase-menu-action{color:var(--night-text)}
+html[data-laukur-theme=dark] .buyer-purchases .purchase-cancel-action{color:#f3a5a2}

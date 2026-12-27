@@ -376,7 +376,12 @@ function profileAccountHeading(){
 }
 function profileSettingsFold(){return profileFoldStart('settings','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('gear')+'</span><span class="profile-fold-label">Laukur iestatījumi</span>','profile-card profile-settings-fold')+mapThemeControl()+uiLanguageControl()+guideEntryHTML()+profileFoldEnd()}
 
-function profilePage(){return '<h2>'+uiHTML('nav.profile')+'</h2>'+'<div id="cloudAdminEntry" class="admin-entry">'+cloudAdminEntryHTML()+'</div><div id="stripeSandboxEntry" class="admin-entry">'+stripeSandboxEntryHTML()+'</div>'+cloudAuthView()+(cloudUser?'<div class="profile-legal-links"><a href="./terms.html">'+uiHTML('profile.terms')+' <span>Beta 0.1 ›</span></a></div>':'')+profileSettingsFold();}
+function profileLegalStatusRow(url,label,version,accepted){
+ const status=accepted?'Apstiprināts':'Nav apstiprināts';
+ return '<a href="'+esc(url)+'"><span class="profile-legal-label"><span class="profile-legal-check'+(accepted?' is-accepted':'')+'" role="img" aria-label="'+status+'" title="'+status+'">'+(accepted?'✓':'')+'</span>'+label+'</span><span class="profile-legal-version">'+esc(version)+' ›</span></a>';
+}
+function profileLegalLinks(){return cloudUser?'<div class="profile-legal-links">'+profileLegalStatusRow('./terms.html',uiHTML('profile.terms'),'Beta 0.1',termsAccepted())+'</div>':''}
+function profilePage(){return '<h2>'+uiHTML('nav.profile')+'</h2>'+'<div id="cloudAdminEntry" class="admin-entry">'+cloudAdminEntryHTML()+'</div><div id="stripeSandboxEntry" class="admin-entry">'+stripeSandboxEntryHTML()+'</div>'+cloudAuthView()+profileSettingsFold()+profileLegalLinks();}
 const navManualRefresh=new Set();
 async function refreshActiveNav(n){
  if(navManualRefresh.has(n))return;

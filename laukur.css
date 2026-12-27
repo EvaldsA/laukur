@@ -794,3 +794,8 @@ body.nearby-map-mode #nearbySheet[data-panel="info"]:not([hidden]){
   bottom:22px;max-height:calc(100% - 82px);
  }
 }
+
+/* A labelled sample, not a real reservation, uses the same dimensions and motion as the map queue. */
+.live-pickup-size-preview{display:grid;justify-items:center;gap:4px;padding:10px 0 7px;min-width:0}
+.live-preview-caption{font-size:11px;color:var(--app-night-muted,#526b55)}
+.live-pickup-size-preview .live-queue-row{max-width:100%;width:max-content;min-width:0}

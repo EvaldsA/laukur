@@ -294,7 +294,7 @@ function buildLaukurGuide(signedIn){
   steps.push(mapStep('Gaidāmie pircēji','Iestatījumos vari rādīt apstiprināto pircēju ierašanās laikus un mainīt auto vai teksta izmēru. Pircēja auto kartē redzams, ja viņš atļauj GPS kopīgošanu 30 minūtes pirms plānotās ierašanās.',['.live-pickup-queue-setting','#livePickupSizePreview','.live-pickup-map-settings','.nearby-tools-left'],'settings'));
  }else{
   steps.push(mapStep('Plāno braucienu pa ceļam','Sadaļā Pa ceļam vari norādīt sākumpunktu un galamērķi, atrast produktus maršruta tuvumā, izvēlēties pieturas un nosūtīt rezervācijas. Plānošanai pieraksties ar Google.',['.market-route-tab']));
-  steps.push(mapStep('Rezervācijas un maršruti','Pieraksties, lai rezervētu produktus tūlīt vai vēlāk, plānotu braucienu un sadaļā Pirkumi sekotu darījumiem.',['[data-guide-nav="2"]']));
+  steps.push(mapStep('Pirkumi un aktīvās rezervācijas','Pieraksties, lai rezervētu produktus tūlīt vai vēlāk, plānotu braucienu un sadaļā Pirkumi sekotu darījumiem.',['[data-guide-nav="2"]']));
   steps.push(mapStep('Pārdod savus produktus','Pēc pierakstīšanās Pārdot ļaus izveidot piedāvājumus piecos soļos, norādīt pieejamību un apstiprināt pircēju rezervācijas.',['[data-guide-nav="3"]']));
  }
  steps.push(mapStep('Kartes iestatījumi','Zobratiņā vari paslēpt kartes piedāvājumus, ieslēgt vai izslēgt testa datus un mainīt gaišo vai tumšo režīmu.',['.nearby-tools-left .nearby-tool','.map-theme-setting','.nearby-sheet-head'],'settings',{gearForeground:true}));

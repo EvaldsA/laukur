@@ -287,7 +287,7 @@ function buildLaukurGuide(signedIn){
   steps.push(mapStep('Pievieno maršrutam','Vairākiem pirkumiem atzīmē produktus ar ＋ Pievienot maršrutam. Maršruta plāns ļauj tos pārskatīt un nosūtīt rezervācijas kopā.',['.nearby-offer-actions','.nearby-trip-footer','.nearby-tools-top','.nearby-sheet-head'],'product',{sample:true}));
   steps.push({page:1,routeStep:1,title:'Plāno braucienu pa ceļam',description:'Norādi sākumpunktu, galamērķi un izbraukšanas laiku. Ja ir vairāki piemēroti ceļi, izvēlies sev vēlamo maršrutu kartē.',selectors:['#routeDestination','#routeStart','#calculateRouteButton','.market-route-tab']});
   steps.push({page:1,routeStep:2,title:'Pieci maršruta soļi',description:'Pēc aprēķina: Maršruts → Filtri → Piedāvājumi → Pārskats → Pieturas. Izvēlies kategorijas un rādiusu, atzīmē produktus kartē, pārskatā koriģē daudzumu un beigās nosūti rezervācijas. Zvaigznīte palīdz atrast produktus vienuviet.',selectors:['#routeRadius','.route-catalog-tabs','.route-flow-actions','.market-route-tab']});
-  steps.push({page:2,title:'Seko pirkumiem',description:'Pirkumos redzi rezervāciju statusu, maksājumu un vēsturi. Saņemšanas brīdī pārbaudi preces; apstiprini saņemšanu klātienē. Ja jālabo summa vai ir problēma, izmanto Palīdzība.',selectors:['#cloudBuyerOrders .seller-list-heading','#cloudBuyerOrders','[data-guide-nav="2"]']});
+  steps.push({page:2,title:'Seko pirkumiem',description:'Pirkumos redzi rezervāciju statusu, maksājumu un vēsturi. Saņemšanas brīdī pārbaudi preces; apstiprini saņemšanu klātienē. Ja jālabo summa vai ir problēma, izmanto Palīdzība.',selectors:['#cloudBuyerOrders .buyer-purchase-group','#cloudBuyerOrders','[data-guide-nav="2"]']});
   steps.push({page:3,title:'Pārdod piecos soļos',description:'Poga ＋ Pārdot atver produkta formu ar nosaukumu un ikonu, daudzumu un cenu, foto un aprakstu, adresi un derīguma termiņu, pēc tam kopsavilkumu. Ieteikumus vari pielāgot.',selectors:['.sell-menu-tile:nth-child(1)','.sell-menu','[data-guide-nav="3"]'],sellPanel:''});
   steps.push({page:3,title:'Pārvaldi pārdošanu',description:'Mani produkti rāda aktīvo piedāvājumu skaitu, ļauj rediģēt un publicēt atkārtoti. Rezervācijas pieprasījumi rāda gaidošos pieteikumus un vēsturi.',selectors:['.sell-menu','[data-guide-nav="3"]'],sellPanel:''});
   steps.push({page:3,title:'Iestati pieejamību',description:'Aktīvs bez termiņa atstāj piedāvājumus redzamus līdz izslēgšanai. Aktīvs darbojas, kamēr Laukur ir atvērts. Vari arī norādīt ilgumu, grafiku vai kļūt neaktīvs.',selectors:['.cloud-schedule-icons','.sell-availability-button','[data-guide-nav="3"]'],sellPanel:'availability'});
@@ -2821,7 +2821,7 @@ function reservationProduct(o,showSeller=false){
 }
 function reservationPage(){
  if(!cloudReady)return '<h2>'+uiHTML('nav.purchases')+'</h2><p>'+uiHTML('common.connecting')+'</p>';
- if(cloudUser)return '<h2>'+uiHTML('nav.purchases')+'</h2><div class="buyer-purchases"><div id="cloudBuyerOrders">'+cloudOrdersView(false)+'</div>'+buyerPurchaseTripHTML()+'</div>';
+ if(cloudUser)return '<h2>'+uiHTML('nav.purchases')+'</h2><div class="buyer-purchases"><div id="cloudBuyerOrders">'+cloudOrdersView(false)+'</div></div>';
  return '<h2>'+uiHTML('nav.purchases')+'</h2><article><p>'+uiHTML('purchases.signIn')+'</p><button type="button" class="wide" onclick="guestAuthSignIn()">'+uiHTML('common.signIn')+'</button></article>';
 }
 function myPublication(p){return !!p&&(p.cloud?cloudUser?.id===p.sellerId:p.owned===true||p.icon==='🌱')}
@@ -4896,7 +4896,7 @@ function buyerTripSnapshot(selection,plan,payload){
 function buyerTripRemember(id,snapshot){
  buyerTripsEpoch++;buyerTripsLoading=false;buyerTripsReady=true;
  const t={id,buyer_id:cloudUser.id,plan:snapshot.plan,created_at:new Date().toISOString(),buyer_trip_reservations:snapshot.ids.map(reservation_id=>({reservation_id}))};
- buyerTrips=[t,...buyerTrips.filter(x=>x.id!==id)];buyerTripExpanded.add(id);buyerTripRouteId=id;
+ buyerTrips=[t,...buyerTrips.filter(x=>x.id!==id)];buyerTripExpanded.add(id);buyerPurchaseGroupOpen.add('planned');buyerTripRouteId=id;
  if(page!==1)buyerTripLeaveRoute();
 }
 function buyerTripLeaveRoute(){
@@ -4906,6 +4906,10 @@ function buyerTripLeaveRoute(){
  buyerTripRouteId=null;clearRoute();routeDirectPickup=null;routeDirectStops=false;from='';to='';routeStartGPS=null;
 }
 function buyerTripToggle(el){if(!el.isConnected)return;if(el.open){buyerTripExpanded.add(el.dataset.tripId);buyerTripCollapsed.delete(el.dataset.tripId)}else{buyerTripExpanded.delete(el.dataset.tripId);buyerTripCollapsed.add(el.dataset.tripId)}}
+function buyerTripOrderSummary(o){
+ if(['pending','confirmed'].includes(o.status))return cloudBuyerOrderCard(o);
+ return '<div class="saved-trip-finished"><span>'+esc(o.icon||'🧺')+' '+esc(o.product_name)+' · '+esc(o.quantity)+' '+esc(o.unit)+'</span><small>'+esc(cloudStatusLabels[o.status]||o.status)+'</small></div>';
+}
 function buyerTripCard(t){
  const p=t.plan||{},stops=Array.isArray(p.stops)?p.stops:[],orders=buyerTripOrders(t),orderMap=new Map(orders.map(o=>[o.id,o])),active=orders.filter(o=>['pending','confirmed'].includes(o.status)),pending=orders.filter(o=>o.status==='pending').length;
  const total=orders.filter(o=>!['rejected','cancelled'].includes(o.status)).reduce((sum,o)=>sum+(cloudPaymentTests.has(o.id)?paymentFinalAmount(cloudPaymentTests.get(o.id)):Number(o.quantity)*Number(o.price_cents)),0);
@@ -4915,10 +4919,10 @@ function buyerTripCard(t){
  const money='€'+(total/100).toFixed(2);
  const stopRows=stops.map((stop,i)=>{
   const rows=(Array.isArray(stop.reservation_ids)?stop.reservation_ids:[]).map(id=>orderMap.get(id)).filter(Boolean);
-  return '<section class="saved-trip-stop"><div class="saved-trip-stop-head"><span class="trip-summary-number">'+(p.direct?'B':i+1)+'</span><div><b>'+esc(stop.seller||stop.place||'Pietura')+'</b><small>'+esc(stop.place||'')+'</small></div><small>'+esc(pickupEtaLabel(rows.find(o=>o.pickup_eta)?.pickup_eta||stop.eta))+'</small></div>'+rows.map(o=>cloudBuyerOrderCard(o)).join('')+'</section>';
+  return '<section class="saved-trip-stop"><div class="saved-trip-stop-head"><span class="trip-summary-number">'+(p.direct?'B':i+1)+'</span><div><b>'+esc(stop.seller||stop.place||'Pietura')+'</b><small>'+esc(stop.place||'')+'</small></div><small>'+esc(pickupEtaLabel(rows.find(o=>o.pickup_eta)?.pickup_eta||stop.eta))+'</small></div>'+rows.map(buyerTripOrderSummary).join('')+'</section>';
  }).join('');
  const shown=new Set(stops.flatMap(x=>Array.isArray(x.reservation_ids)?x.reservation_ids:[]));
- const remaining=orders.filter(o=>!shown.has(o.id)).map(o=>cloudBuyerOrderCard(o)).join('');
+ const remaining=orders.filter(o=>!shown.has(o.id)).map(buyerTripOrderSummary).join('');
  return '<article class="saved-trip-card"><div class="saved-trip-heading"><div><b>'+esc(p.from||'Sākumpunkts')+' → '+esc(p.to||'Galamērķis')+'</b><small>'+esc(date)+'</small></div><button type="button" class="saved-trip-delete" data-id="'+esc(t.id)+'" onclick="buyerTripOpenDelete(this.dataset.id)" aria-label="Dzēst braucienu" title="Dzēst braucienu">×</button></div><div class="saved-trip-status '+(pending?'trip-status-pulse':'')+'">'+esc(status)+'</div><div class="trip-summary-metrics"><span><small>Attālums</small><b>'+esc(Number.isFinite(p.distance)?routeKm(p.distance/1000):'—')+'</b></span><span><small>Ilgums</small><b>'+esc(Number.isFinite(p.duration)?routeTime(p.duration):'—')+'</b></span><span><small>Pirkumi</small><b>'+money+'</b></span></div><details data-trip-id="'+esc(t.id)+'" '+(open?'open':'')+' ontoggle="buyerTripToggle(this)"><summary>Pieturas · '+stops.length+'</summary><div class="trip-summary-stop trip-summary-endpoint"><span class="trip-summary-number">A</span><b>'+esc(p.from||'Sākumpunkts')+'</b></div>'+stopRows+remaining+(!p.direct?'<div class="trip-summary-stop trip-summary-endpoint"><span class="trip-summary-number">B</span><b>'+esc(p.to||'Galamērķis')+'</b></div>':'')+'</details><div class="saved-trip-actions"><button type="button" data-id="'+esc(t.id)+'" onclick="buyerTripFocusMap(this.dataset.id)">Rādīt kartē</button><button type="button" class="route-step-secondary" data-id="'+esc(t.id)+'" onclick="buyerTripOpenNavigation(this.dataset.id)" '+(!orders.some(o=>o.status==='confirmed')?'disabled':'')+'>Doties ceļā</button></div></article>';
 }
 function buyerTripMapRoute(t){
@@ -4981,6 +4985,42 @@ function cloudHistoryFold(seller,history){
  const open=seller?cloudSellerHistoryOpen:cloudBuyerHistoryOpen;
  return '<details class="seller-history-fold" '+(open?'open':'')+' ontoggle="cloudHistoryToggle(this,'+seller+')"><summary><span>'+(seller?'Rezervāciju vēsture':'Pirkumu vēsture')+'</span><span class="sell-count">'+history.length+'</span></summary><div data-order-history>'+(open?(cloudOrderGroups(history,seller)||'<p class="sell-empty">Vēsture vēl ir tukša.</p>'):'')+'</div></details>';
 }
+function buyerPurchaseGroups(rows=cloudOrders.filter(o=>o.buyer_id===cloudUser?.id)){
+ const planned=buyerTrips.filter(buyerTripActive),linked=new Set(planned.flatMap(buyerTripIds));
+ const active=o=>['pending','confirmed'].includes(o.status);
+ const recent=(a,b)=>Date.parse(b.updated_at||b.created_at)-Date.parse(a.updated_at||a.created_at);
+ const ongoing=rows.filter(o=>active(o)&&!linked.has(o.id)).sort(recent);
+ const terminal=rows.filter(o=>!active(o)).sort(recent);
+ const unrated=cloudReviewReady?terminal.filter(o=>o.status==='received'&&!cloudReviewMine(o.id)):[];
+ const ids=new Set(unrated.map(o=>o.id)),history=terminal.filter(o=>!ids.has(o.id));
+ return {planned,ongoing,unrated,history};
+}
+function buyerPurchaseGroupContent(key){
+ const g=buyerPurchaseGroups();
+ if(key==='planned')return g.planned.map(buyerTripCard).join('')+buyerPurchaseTripHTML();
+ return cloudOrderGroups(key==='active'?g.ongoing:key==='unrated'?g.unrated:g.history,false);
+}
+function buyerPurchaseGroupToggle(el){
+ if(!el.isConnected)return;
+ const key=el.dataset.purchaseGroup,host=el.querySelector('[data-purchase-group-body]');if(!host)return;
+ if(el.open){buyerPurchaseGroupOpen.add(key);if(!host.childNodes.length)host.innerHTML=buyerPurchaseGroupContent(key)}
+ else{buyerPurchaseGroupOpen.delete(key);host.replaceChildren()}
+}
+function buyerPurchaseFold(key,label,count,content){
+ if(!count)return '';
+ const open=buyerPurchaseGroupOpen.has(key);
+ return '<details class="seller-history-fold buyer-purchase-group" data-purchase-group="'+key+'" '+(open?'open':'')+' ontoggle="buyerPurchaseGroupToggle(this)"><summary><span>'+esc(label)+'</span><span class="sell-count">'+count+'</span></summary><div data-purchase-group-body>'+(open?content():'')+'</div></details>';
+}
+function buyerPurchaseOpenOrder(o){
+ if(!o)return;
+ if(['pending','confirmed'].includes(o.status)){
+  const trip=buyerTripForOrder(o.id);
+  if(trip&&buyerTripActive(trip)){buyerPurchaseGroupOpen.add('planned');buyerTripExpanded.add(trip.id);buyerTripCollapsed.delete(trip.id)}
+  else{buyerPurchaseGroupOpen.add('active');if(!buyerTripsReady)buyerPurchaseGroupOpen.add('planned')}
+ }else if(o.status==='received'&&!cloudReviewMine(o.id)){
+  buyerPurchaseGroupOpen.add('unrated');if(!cloudReviewReady)buyerPurchaseGroupOpen.add('history');
+ }else buyerPurchaseGroupOpen.add('history');
+}
 function cloudOrdersView(seller){
  const user=cloudUser?.id;if(!user)return '';
  const rows=cloudOrders.filter(o=>seller?o.seller_id===user:o.buyer_id===user);
@@ -4993,10 +5033,16 @@ function cloudOrdersView(seller){
   h+=cloudHistoryFold(true,history);
   return h;
  }
- const planned=buyerTrips.filter(buyerTripActive),linked=buyerTripLinkedActiveIds(),ongoing=rows.filter(o=>!linked.has(o.id)&&['pending','confirmed'].includes(o.status)),history=rows.filter(o=>!linked.has(o.id)&&!['pending','confirmed'].includes(o.status)).sort((a,b)=>Date.parse(b.updated_at||b.created_at)-Date.parse(a.updated_at||a.created_at));
- h+='<div class="seller-list-heading"><strong>Plānotie braucieni</strong><span class="sell-count">'+planned.length+'</span></div>'+(buyerTripsError?'<p role="status">'+esc(buyerTripsError)+'</p>':'')+(planned.map(buyerTripCard).join('')||'<p class="sell-empty">'+(!buyerTripsReady&&!buyerTripsError?'Ielādē braucienus…':'Nav plānotu braucienu.')+'</p>');
- h+='<div class="seller-list-heading"><strong>Aktīvās rezervācijas</strong><span class="sell-count">'+ongoing.length+'</span></div>'+(cloudOrderGroups(ongoing,false)||'<p class="sell-empty">Nav aktīvu rezervāciju.</p><button onclick="go(0)">Atrast produktus</button>');
- h+=cloudHistoryFold(false,history);
+ const groups=buyerPurchaseGroups(rows);
+ if(buyerTripsError)h+='<p role="status">'+esc(buyerTripsError)+'</p>';
+ else if(!buyerTripsReady)h+='<p class="sell-empty" role="status">Ielādē braucienus…</p>';
+ if(!cloudReviewReady&&rows.some(o=>o.status==='received'))h+='<p class="sell-empty" role="status">'+(cloudReviewError?'Neizdevās ielādēt vērtējumus.':'Ielādē vērtējumus…')+'</p>';
+ const draft=cloudTrip.size>0;
+ h+=buyerPurchaseFold('planned','Plānotie braucieni',groups.planned.length+(draft?1:0),()=>groups.planned.map(buyerTripCard).join('')+buyerPurchaseTripHTML());
+ h+=buyerPurchaseFold('active','Aktīvās rezervācijas',groups.ongoing.length,()=>cloudOrderGroups(groups.ongoing,false));
+ h+=buyerPurchaseFold('unrated','Gaida vērtējumu',groups.unrated.length,()=>cloudOrderGroups(groups.unrated,false));
+ h+=buyerPurchaseFold('history','Pirkumu vēsture',groups.history.length,()=>cloudOrderGroups(groups.history,false));
+ if(!groups.planned.length&&!draft&&!groups.ongoing.length&&!groups.unrated.length&&!groups.history.length&&buyerTripsReady)h+='<p class="sell-empty">Pirkumu vēl nav.</p>';
  return h;
 }
 
@@ -5235,9 +5281,9 @@ setInterval(pickupPaintCountdowns,1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){livePickupGeneration++;livePickupDelete([...livePickupConsent.keys()]);livePickupRows=[];livePickupDraw()}else{livePickupLastSend=0;livePickupTick();livePickupPoll(true)}});
 window.addEventListener('pagehide',()=>livePickupStopAll(false));
 
-const buyerPurchaseDetailsOpen=new Set();
+const buyerPurchaseDetailsOpen=new Set(),buyerPurchaseGroupOpen=new Set();
 let buyerPurchaseTripOpen=false;
-function buyerPurchaseReset(){buyerPurchaseDetailsOpen.clear();buyerPurchaseTripOpen=false}
+function buyerPurchaseReset(){buyerPurchaseDetailsOpen.clear();buyerPurchaseGroupOpen.clear();buyerPurchaseTripOpen=false}
 function buyerPurchaseToggle(button){
  const id=button.dataset.id,details=$(button.getAttribute('aria-controls'));if(!details)return;
  const open=button.getAttribute('aria-expanded')!=='true';if(open)buyerPurchaseDetailsOpen.add(id);else buyerPurchaseDetailsOpen.delete(id);
@@ -5388,7 +5434,7 @@ async function cloudChangeStatus(id,status,reason=null,expectedStatus=null,picku
   const {data,error}=await cloudClient.from('reservations').update(payload).eq('id',id).eq('status',old.status).select(CLOUD_ORDER_COLS).maybeSingle();
   if(error)throw error;if(!data)throw Error('changed');
   if(cloudUser?.id!==user||cloudAuthGeneration!==epoch)return;
-  cloudOrdersEpoch++;cloudOrdersBusy=false;cloudOrders=cloudOrders.map(o=>o.id===id?data:o);cloudPruneTrip();if(status==='received')cloudBuyerHistoryOpen=true;cloudPaintOrders();if(page===0||page===1)cloudRefreshSelection();cloudLoadReservations();cloudLoadProducts();cloudLoadMarket();if(status==='received'&&data.buyer_id===user)cloudOpenReview(id);
+  cloudOrdersEpoch++;cloudOrdersBusy=false;cloudOrders=cloudOrders.map(o=>o.id===id?data:o);cloudPruneTrip();if(status==='received'){buyerPurchaseGroupOpen.add('unrated');if(!cloudReviewReady)buyerPurchaseGroupOpen.add('history')}cloudPaintOrders();if(page===0||page===1)cloudRefreshSelection();cloudLoadReservations();cloudLoadProducts();cloudLoadMarket();if(status==='received'&&data.buyer_id===user)cloudOpenReview(id);
  }catch(e){if(cloudUser?.id===user&&cloudAuthGeneration===epoch){alert(e?.message?.includes('pickup exceeds payment authorization')?'Saņemšanas laiks pārsniedz maksājuma autorizācijas termiņu.':e?.message?.includes('product unavailable')?'Nepietiek pieejamā daudzuma vai produkts vairs nav aktīvs.':'Statusu neizdevās mainīt. Atjauno rezervācijas.');cloudLoadReservations()}}
  finally{if(cloudUser?.id===user&&cloudAuthGeneration===epoch){cloudOrderAction=false;if(page===0||page===1)cloudRefreshSelection()}}
 }
@@ -5398,7 +5444,7 @@ function cloudNoticeText(o){
  if(o.status==='cancelled')return (o.cancelled_by==='seller'?'Pārdevējs '+o.seller_name:'Pircējs '+o.buyer_name)+' atcēla rezervāciju';
  return o.seller_id===cloudUser.id?(o.status==='pending'?'Jauns pieprasījums no '+o.buyer_name:cloudStatusLabels[o.status]+' · '+o.buyer_name):cloudStatusLabels[o.status]+' · '+o.seller_name;
 }
-function cloudOpenOrderNotice(id){const o=cloudOrderById(id);if(!o||!cloudUser)return;const seller=o.seller_id===cloudUser.id;if(seller&&o.status!=='pending')cloudSellerHistoryOpen=true;if(!seller){buyerPurchaseDetailsOpen.add(id);const trip=buyerTripForOrder(id);if(trip&&buyerTripActive(trip))buyerTripExpanded.add(trip.id);else if(!['pending','confirmed'].includes(o.status))cloudBuyerHistoryOpen=true}closeInbox();go(seller?3:2,seller?'requests':'');if(!seller){cloudPaintOrders();requestAnimationFrame(()=>$('problem-order-'+id)?.scrollIntoView({block:'center',behavior:'smooth'}))}}
+function cloudOpenOrderNotice(id){const o=cloudOrderById(id);if(!o||!cloudUser)return;const seller=o.seller_id===cloudUser.id;if(seller&&o.status!=='pending')cloudSellerHistoryOpen=true;if(!seller){buyerPurchaseDetailsOpen.add(id);buyerPurchaseOpenOrder(o)}closeInbox();go(seller?3:2,seller?'requests':'');if(!seller){cloudPaintOrders();requestAnimationFrame(()=>$('problem-order-'+id)?.scrollIntoView({block:'center',behavior:'smooth'}))}}
 function cloudNoticeCount(){return cloudNoticeReadReady?cloudNoticeRows().filter(o=>!cloudSeenNotices.has(cloudNoticeKey(o))).length:0}
 function cloudProblemNoticeStorage(){return 'laukur-problem-notice-pending-v1:'+cloudUser?.id}
 function resetCloudProblemNotices(){
@@ -5468,7 +5514,7 @@ function cloudOpenSellerRefundNotice(id){
  if(!cloudUser)return;closeInbox();cloudSellerHistoryOpen=true;go(3,'requests');requestAnimationFrame(()=>{const card=$('seller-refund-order-'+id);if(card)card.scrollIntoView({block:'center',behavior:'smooth'})});
 }
 function cloudOpenProblemNotice(id){
- if(!cloudUser)return;closeInbox();cloudBuyerHistoryOpen=true;buyerPurchaseDetailsOpen.add(id);go(2);cloudPaintOrders();
+ if(!cloudUser)return;closeInbox();const o=cloudOrderById(id);if(o)buyerPurchaseOpenOrder(o);else for(const key of ['planned','active','unrated','history'])buyerPurchaseGroupOpen.add(key);buyerPurchaseDetailsOpen.add(id);go(2);cloudPaintOrders();
  requestAnimationFrame(()=>{const card=$('problem-order-'+id);if(card)card.scrollIntoView({block:'center',behavior:'smooth'})});
 }
 function cloudOpenNotices(refresh=false){

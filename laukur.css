@@ -380,12 +380,12 @@ html[data-laukur-theme=dark].nearby-map-mode #welcomeIntro .welcome-close{backgr
 .laukur-cluster-count.map-compact-count{opacity:var(--cluster-opacity,1);transition:opacity .15s ease}.laukur-compact-pin:focus .map-compact-count,.laukur-compact-pin:hover .map-compact-count,.laukur-cluster-count.map-compact-count.is-selected{opacity:1}@media(prefers-reduced-motion:reduce){.laukur-cluster-count.map-compact-count{transition:none}}
 
 .laukur-country-pin{display:grid!important;place-items:center}.map-country-marker{display:grid;place-items:center;box-sizing:border-box;line-height:1;font-family:system-ui,sans-serif;font-weight:750;color:#234d33;background:#edf3e9;border:1px solid #709578;border-radius:50%;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}.laukur-country-pin:hover .map-country-marker,.laukur-country-pin:focus .map-country-marker{opacity:1!important;outline:1px solid #28613d}html[data-laukur-theme=dark] .map-country-marker{background:#344a3c;color:#e3f0e2;border-color:#75957d}
-.map-sparse-pin .laukur-pin-content{width:62px;min-width:0;max-width:62px;height:23px;box-sizing:border-box;padding:2px 3px;gap:3px;border-width:1px;border-radius:9px;font-size:10px;overflow:visible;opacity:.7;box-shadow:none}
+.map-sparse-pin .laukur-pin-content{width:max-content;min-width:54px;max-width:76px;height:23px;box-sizing:border-box;padding:2px 2px;gap:2px;border-width:1px;border-radius:9px;font-size:10px;overflow:visible;opacity:.8;box-shadow:none}
 /* Keep individual compact offers legible on the brighter day map. */
-html:not([data-laukur-theme=dark]) .map-sparse-pin .laukur-pin-content{opacity:1}
+html:not([data-laukur-theme=dark]) .map-sparse-pin .laukur-pin-content{opacity:.8}
 .map-sparse-pin .laukur-pin-content .pin-emoji{font-size:14px}
 .map-sparse-pin .laukur-pin-content::after{width:6px;height:6px;bottom:-4px;left:calc(50% - 3px);border-width:1px}
-.map-sparse-pin:hover .laukur-pin-content,.map-sparse-pin:focus .laukur-pin-content{opacity:1}
+.map-sparse-pin:hover .laukur-pin-content,.map-sparse-pin:focus .laukur-pin-content,html:not([data-laukur-theme=dark]) .map-sparse-pin:hover .laukur-pin-content,html:not([data-laukur-theme=dark]) .map-sparse-pin:focus .laukur-pin-content{opacity:1}
 @keyframes purchase-nav-refresh{50%{opacity:.42}}nav [data-guide-nav][aria-busy="true"] b,.admin-tabs button[aria-busy="true"]{animation:purchase-nav-refresh .85s ease-in-out infinite} @media(prefers-reduced-motion:reduce){nav [data-guide-nav][aria-busy="true"] b,.admin-tabs button[aria-busy="true"]{animation:none;opacity:.65}}
 
 /* Only the two map modes and the four bottom navigation tabs use translucent inactive fills. */
@@ -604,7 +604,7 @@ dialog#laukurGuide{--laukur-dialog-shift:0px;--laukur-dialog-scale:1}
 /* Same seller + exact pickup: compact icons, count and a single stop. */
 .laukur-pin-content.map-pickup-bundle{width:84px;min-width:84px;max-width:84px;gap:1px;padding:4px 3px;border-radius:11px;box-sizing:border-box;flex-wrap:nowrap}
 .pickup-pin-icon{display:inline-grid;place-items:center;flex:0 1 15px;width:15px;min-width:0;font-size:14px;line-height:1;overflow:hidden}.pickup-pin-count{flex:0 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:10px;line-height:1;padding:3px 3px;border-radius:8px;background:var(--app-night-greenSurface,#e3eedf);color:var(--app-night-green,#245c3b)}
-.map-sparse-pin .laukur-pin-content.map-pickup-bundle{width:62px;min-width:62px;max-width:62px;height:23px;padding:2px;gap:1px}.map-sparse-pin .pickup-pin-icon{flex-basis:13px;width:13px;font-size:12px}.map-sparse-pin .pickup-pin-icon.icon-2{display:none}.map-sparse-pin .pickup-pin-count{font-size:10px;padding:2px}
+.map-sparse-pin .laukur-pin-content.map-pickup-bundle{width:59px;min-width:59px;max-width:59px;height:23px;padding:2px;gap:1px}.map-sparse-pin .pickup-pin-icon{flex-basis:13px;width:13px;font-size:12px}.map-sparse-pin .pickup-pin-icon.icon-2{display:none}.map-sparse-pin .pickup-pin-count{font-size:10px;padding:2px}
 .map-compact-count.pickup-compact-count{border:2px solid var(--app-night-greenBorder,#28613d);font-weight:750}
 .pickup-group-section{border:1px solid var(--app-night-line,#dce5d8);border-radius:13px;padding:8px;margin:6px 0 10px;background:var(--app-night-panel,#f7f9f5);min-width:0}
 .pickup-group-head{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;padding:2px 0 5px}

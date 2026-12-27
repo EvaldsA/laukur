@@ -4648,12 +4648,12 @@ function livePickupSellerSettings(){return cloudUser?'<label class="map-settings
 function livePickupSellerOrders(){return cloudUser?cloudOrders.filter(o=>o.seller_id===cloudUser.id&&o.status==='confirmed'&&livePickupWindow(o)).sort((a,b)=>Date.parse(a.pickup_eta)-Date.parse(b.pickup_eta)):[]}
 function livePickupColor(key){if(!livePickupColors.has(key))livePickupColors.set(key,livePickupPalette[livePickupColors.size%livePickupPalette.length]);return livePickupColors.get(key)}
 function livePickupFresh(row){return row&&livePickupOwner===cloudUser?.id&&Date.now()-Date.parse(row.updated_at)<90000}
-function livePickupCarSVG(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10 7 5h10l2 5M3 11l2-1h14l2 1v7H3zM6 18v2m12-2v2M6 14h2m8 0h2"/></svg>'}
+function livePickupCarSVG(){return '<svg viewBox="0 0 40 24" fill="none" aria-hidden="true"><path d="M2.5 13.2 5 10.5l4.8-.9 4.3-5.3h11.3l6.3 5.2 4.4 1.4 1.9 2.4v4.8h-4a5 5 0 0 0-9.6 0H15a5 5 0 0 0-9.6 0H2.5Z" fill="currentColor" stroke="var(--live-car-outline,#ffffff)" stroke-width="1.1" stroke-linejoin="round"/><path d="m11.9 9.6 3.3-4h5.1v4zm10 0v-4h3.1l4.9 4Z" fill="#ffffff" opacity=".8"/><path d="M22 11.6h2.7M34.3 12.5l2.2.7" stroke="#fff" stroke-width="1" stroke-linecap="round"/><circle cx="10.2" cy="18.2" r="3.6" fill="#29343b" stroke="#fff" stroke-width=".8"/><circle cx="29.2" cy="18.2" r="3.6" fill="#29343b" stroke="#fff" stroke-width=".8"/><circle cx="10.2" cy="18.2" r="1.25" fill="#dbe1e3"/><circle cx="29.2" cy="18.2" r="1.25" fill="#dbe1e3"/></svg>'}
 function livePickupQueueHTML(){
  if(!livePickupSellerVisible())return '';const seen=new Set(),rows=[],orders=livePickupSellerOrders();
  for(const o of orders){
   if(seen.has(o.buyer_id))continue;seen.add(o.buyer_id);
-  const related=orders.filter(x=>x.buyer_id===o.buyer_id),live=livePickupRows.find(r=>related.some(x=>x.id===r.reservation_id)&&livePickupFresh(r)),color=livePickupColor(o.buyer_id),eta=new Date(o.pickup_eta).toLocaleTimeString('lv-LV',{hour:'2-digit',minute:'2-digit'});
+  const related=orders.filter(x=>x.buyer_id===o.buyer_id),live=livePickupRows.find(r=>related.some(x=>x.id===r.reservation_id)&&livePickupFresh(r)),color=livePickupColor(o.buyer_id),eta=new Date(o.pickup_eta).toLocaleTimeString('lv-LV',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   rows.push('<div class="live-queue-row" style="--live-car:'+color+'"><span class="live-queue-car">'+livePickupCarSVG()+'</span><span class="live-queue-label"><b>'+esc(eta)+'</b><small>'+esc(o.buyer_name||'Pircējs')+' · '+(live?'GPS':'Plānots')+'</small></span></div>');
  }
  return rows.join('');

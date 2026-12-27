@@ -1187,7 +1187,7 @@ function mapWorldSummaryGroups(rows,map){
  const size=map.getSize();
  return rows.map(r=>{
   const coords=[r.south,r.west,r.north,r.east].map(Number),pickupCount=Number(r.pickup_count),productCount=Number(r.product_count);
-  if(!coords.every(Number.isFinite)||coords[0]>coords[2]||coords[1]>coords[3]||pickupCount<9||!Number.isFinite(productCount))return null;
+  if(!coords.every(Number.isFinite)||coords[0]>coords[2]||coords[1]>coords[3]||pickupCount<8||!Number.isFinite(productCount))return null;
   const [south,west,north,east]=coords,country=MAP_BALTIC_COUNTRIES[r.country_code]||mapCountryData?.find(c=>c.id===r.country_code)||null;
   const points=[[south,west],[north,east]],point=country?.center||[(south+north)/2,(west+east)/2],q=map.latLngToContainerPoint(point);
   return {country,points,point,items:[],pickupCount,productCount,compact:true,national:true,buffered:q.x<0||q.x>size.x||q.y<0||q.y>size.y};
@@ -1279,12 +1279,12 @@ function mapSparseShapes(pt,selected){const pad=selected?3:0;return [{l:pt.x-38-
 function mapCompactSize(count,zoom){return count===1?22:count<10?(zoom<=7?24:28):count<100?30:36}
 function routeSelectionMap(){return page===1&&mapRequest?.mode===1&&!!routeData&&!routePicking()}
 function mapVisualGroups(items,map,zoom,dimensions=null){
- if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom).filter(g=>routeSelectionMap()||mapPickupCount(g)>=9);
+ if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom).filter(g=>routeSelectionMap()||mapPickupCount(g)>=8);
  const size=map.getSize(),inside=(pt,pad=0)=>pt.x>=-pad&&pt.x<=size.x+pad&&pt.y>=-pad&&pt.y<=size.y+pad;
  const visible=items.filter(p=>{const c=productCoords(p);return c&&inside(map.latLngToContainerPoint(c))});
  const sparse=mapSparseView(map,zoom),base=clusterMapItems(visible,map,zoom,sparse),wide=sparse||zoom<MAP_DETAIL_CLUSTER_ZOOM;
  if(!base.length)return [];
- if(mapNationalView(map,zoom))return base.filter(g=>routeSelectionMap()||mapPickupCount(g)>=9).map(g=>({...g,compact:true}));
+ if(mapNationalView(map,zoom))return base.filter(g=>routeSelectionMap()||mapPickupCount(g)>=8).map(g=>({...g,compact:true}));
  const singles=groupMapItems(visible).filter(g=>g.items.length===1||mapIsPickupBundle(g)).map(g=>({...g,points:[g.point]}));
  const dims=sparse?null:dimensions||mapPinDimensions(singles,map);
  const candidates=singles.map(g=>{const p=g.items[0],pt=map.latLngToContainerPoint(g.point),shapes=sparse?mapSparseShapes(pt,mapGroupSelected(g)):mapMarkerShapes(g,pt,dims);return {p,g,pt,shapes,key:String(p.cloudId||p.testId||p.i),type:String(p.name||p.icon).toLocaleLowerCase('lv')}});
@@ -1340,7 +1340,7 @@ function mapVisualGroups(items,map,zoom,dimensions=null){
 }
 // Pre-render a small reserve of compact markers outside the visible viewport.
 function mapBufferedGroups(items,map,zoom,dimensions=null){
- if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom).filter(g=>routeSelectionMap()||mapPickupCount(g)>=9);
+ if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom).filter(g=>routeSelectionMap()||mapPickupCount(g)>=8);
  const sparse=mapSparseView(map,zoom),national=mapNationalView(map,zoom),visible=mapVisualGroups(items,map,zoom,dimensions),size=map.getSize(),buckets=new Map();
  for(const p of items){
   const point=productCoords(p);if(!point)continue;const q=map.latLngToContainerPoint(point);
@@ -1350,7 +1350,7 @@ function mapBufferedGroups(items,map,zoom,dimensions=null){
   const side=q.x<0?'left':q.x>size.x?'right':q.y<0?'top':'bottom';
   if(!buckets.has(side))buckets.set(side,[]);buckets.get(side).push(p)
  }
- const buffered=[];for(const outside of buckets.values())for(const g of clusterMapItems(outside,map,zoom,sparse))if(routeSelectionMap()||(national?mapPickupCount(g)>=9:!sparse||mapPickupCount(g)>=7))buffered.push({...g,compact:true,buffered:true});
+ const buffered=[];for(const outside of buckets.values())for(const g of clusterMapItems(outside,map,zoom,sparse))if(routeSelectionMap()||(national?mapPickupCount(g)>=8:!sparse||mapPickupCount(g)>=7))buffered.push({...g,compact:true,buffered:true});
  return [...buffered,...visible];
 }
 function mapClusterOpacity(count,zoom,selected=false){

@@ -733,3 +733,14 @@ html[data-laukur-theme=dark] .route-catalog-tabs button{color:var(--night-text)}
 html[data-laukur-theme=dark] .route-catalog-tabs button[aria-pressed=true]{background:var(--night-card);border-color:var(--night-line);color:var(--night-green)}
 
 .route-catalog-selection{display:block;font-size:12px;line-height:1.35;margin:0 2px 6px;overflow-wrap:anywhere}.route-catalog-selection:empty{display:none}
+
+/* Search is available in the full product catalog; preserve an active search when switching tabs. */
+.route-catalog-search[hidden],.route-catalog-query-active[hidden]{display:none!important}
+.route-catalog-search label{font-size:12px}
+.route-catalog-search input{font-size:14px;padding:8px 10px;margin:4px 0 7px}
+.route-catalog-query-active{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--app-night-control,#edf2e9);border-radius:8px;padding:3px 6px 3px 9px;margin:3px 0 6px}
+.route-catalog-query-active small{overflow-wrap:anywhere;min-width:0}
+.route-catalog-query-active button{padding:3px 8px;line-height:1;font-size:18px;margin:0;color:var(--app-night-text,#23432e);background:transparent;border:0}
+.route-stop-wait{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 8px}
+.route-stop-wait label{font-size:13px;font-weight:650;min-width:0;margin:0}
+.route-stop-wait select{width:100px;flex:0 0 100px;padding:7px 8px;font-size:14px;margin:0}

@@ -957,3 +957,12 @@ html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product sma
 .saved-trip-map-panel{position:absolute;z-index:5;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--app-night-line,#dce5d8);border-radius:14px;background:var(--app-night-card,#fff);color:var(--app-night-text,#23432e);box-shadow:0 3px 14px #173a3040;font-size:13px}
 .saved-trip-map-panel button{font-size:12px;margin:0;min-height:36px;padding:8px 12px}
 @media(max-width:380px){.saved-trip-card{padding:9px}.saved-trip-stop-head>small{max-width:84px;font-size:11px}.saved-trip-map-panel{gap:6px}.saved-trip-nav{grid-template-columns:1fr 1fr}.saved-trip-nav b{grid-column:1/-1}}
+
+/* Compact collapsible purchase categories. */
+.buyer-purchase-group{margin:8px 0 0}
+.buyer-purchase-group>summary{min-height:44px;padding:10px 0;line-height:1.35}
+.buyer-purchase-group>summary>span:first-of-type{overflow-wrap:anywhere;min-width:0}
+.buyer-purchase-group .buyer-purchase-trip{margin-top:8px}
+.saved-trip-finished{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;color:var(--app-night-muted,#52675a);font-size:12px;border-top:1px solid var(--app-night-line,#dce5d8)}
+.saved-trip-finished>span{min-width:0;overflow-wrap:anywhere}
+.saved-trip-finished small{flex:none;color:inherit;font-size:11px}

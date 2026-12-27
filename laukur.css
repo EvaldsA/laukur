@@ -1040,3 +1040,13 @@ html[data-laukur-theme=dark] #inboxDialog .inbox-notice-error{color:#ffbcb5}
  #inboxDialog .inbox-card.notification-row{gap:7px}
  #inboxDialog .inbox-notice-item .inbox-avatar{width:32px;height:32px;font-size:16px}
 }
+
+/* Direct departure action and icon-only journey help. */
+.active-drive-launch{display:flex;align-items:center;gap:4px;min-width:0;flex:1}
+.active-drive-launch>button:first-child{flex:1;min-width:0;margin:0;white-space:normal}
+.route-flow-footer .active-drive-launch>button:first-child{min-height:44px;font-size:13px}
+.saved-trip-actions{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+button.active-drive-info-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;min-height:36px;padding:0!important;margin:0!important;border:0!important;background:transparent!important;color:var(--app-night-green,#28613d)!important;box-shadow:none;border-radius:50%}
+.active-drive-info-icon svg{display:block;width:21px;height:21px;pointer-events:none}
+.active-drive-info-icon:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+.active-drive-panel #buyerReplacementOffer:empty{display:none}

@@ -2595,7 +2595,7 @@ function routeStopsFooter(d){
  const s=routeNavigationState(d),back='<button type="button" class="route-step-secondary" onclick="routeNavigateStep(6)">‹ Pārskats</button>';
  if(!s.total)return back+'<button type="button" onclick="routeMinimizePanel()">Karte</button>';
  if(s.sent!==s.total||cloudOrderAction)return back+'<button type="button" onclick="routeSendFromStops()" '+(!s.canSend?'disabled':'')+'>'+(cloudOrderAction?'Nosūta…':'Sūtīt rezervācijas un rādīt maršrutu')+'</button>';
- return back+(buyerTripRouteId&&buyerTripById(buyerTripRouteId)?'<button type="button" onclick="activeDriveAsk(buyerTripRouteId)">Doties ceļā</button>':routeNavigationAppButton('google',s.enabled)+routeNavigationAppButton('waze',s.enabled));
+ return back+(buyerTripRouteId&&buyerTripById(buyerTripRouteId)?activeDriveLaunchHTML(buyerTripRouteId):routeNavigationAppButton('google',s.enabled)+routeNavigationAppButton('waze',s.enabled));
 }
 function routeStopBookingLabel(group){
  if(!group?.items?.length||!cloudOrdersReady||cloudOrdersError)return '';
@@ -2706,7 +2706,7 @@ function routeTopSummary(d){
   const pickup=routeDirectPickup?.pickupEta,scheduled=pickup&&Number.isFinite(Date.parse(pickup)),depart=scheduled?Date.parse(pickup)-d.plan.duration*1000:null;
   const schedule=scheduled?'<small>Saņemšana: '+esc(pickupEtaLabel(pickup))+'</small><small>'+esc(depart<Date.now()?'Lai ierastos laikā, jāizbrauc agrāk.':'Izbraukšana ap '+pickupEtaLabel(depart))+'</small>':'';
   const status=cloudOrderAction?'Nosūta rezervācijas…':state.sent===state.total&&state.total?(state.waiting?'Gaida pārdevēja apstiprinājumu':'✓ Rezervācijas apstiprinātas'):!state.ready?'Pārbauda rezervācijas…':!state.canSend?'Pārbaudi produktu pieejamību un rezervāciju statusu.':'';
-  return '<div class="route-full-summary" style="display:grid;gap:6px"><span><strong>'+esc(g.seller)+(g.place?' · '+esc(g.place):'')+'</strong><small>'+esc(routeKm(d.plan.distance/1000)+' · '+routeTime(d.plan.duration))+'</small>'+schedule+(status?'<small role="status">'+esc(status)+'</small>':'')+'</span>'+routeTripSummaryHTML(d)+cloudFeedbackHTML()+'<div class="route-flow-footer" style="padding:0;border:0;background:transparent;box-shadow:none">'+(state.sent===state.total&&state.total?(buyerTripRouteId&&buyerTripById(buyerTripRouteId)?'<button type="button" onclick="activeDriveAsk(buyerTripRouteId)">Doties ceļā</button>':routeNavigationAppButton('google',state.enabled)+routeNavigationAppButton('waze',state.enabled)):'<button type="button" onclick="routeSendFromStops()" '+(!state.canSend?'disabled':'')+'>'+(cloudOrderAction?'Nosūta…':'Sūtīt rezervācijas un rādīt maršrutu')+'</button>')+'</div></div>';
+  return '<div class="route-full-summary" style="display:grid;gap:6px"><span><strong>'+esc(g.seller)+(g.place?' · '+esc(g.place):'')+'</strong><small>'+esc(routeKm(d.plan.distance/1000)+' · '+routeTime(d.plan.duration))+'</small>'+schedule+(status?'<small role="status">'+esc(status)+'</small>':'')+'</span>'+routeTripSummaryHTML(d)+cloudFeedbackHTML()+'<div class="route-flow-footer" style="padding:0;border:0;background:transparent;box-shadow:none">'+(state.sent===state.total&&state.total?(buyerTripRouteId&&buyerTripById(buyerTripRouteId)?activeDriveLaunchHTML(buyerTripRouteId):routeNavigationAppButton('google',state.enabled)+routeNavigationAppButton('waze',state.enabled)):'<button type="button" onclick="routeSendFromStops()" '+(!state.canSend?'disabled':'')+'>'+(cloudOrderAction?'Nosūta…':'Sūtīt rezervācijas un rādīt maršrutu')+'</button>')+'</div></div>';
  }
  return d.ready?'<button type="button" class="route-full-summary" onclick="'+(routeAllOptions.length>1&&!routePicking()?'routeReopenAlternatives()':'routeToggleStep(1)')+'" aria-label="Rediģēt maršrutu"><span><strong>'+esc(from)+' → '+esc(to)+'</strong><small>'+esc(routePicking()?routeOptionLabel(routeData):routeStepSubtitle(2,d))+(testOffersEnabled?' · TESTA DATI':'')+'</small></span><span class="route-edit-label">Mainīt ›</span></button>':'';
 }
@@ -4971,11 +4971,11 @@ function buyerTripCard(t){
  }).join('');
  const shown=new Set(stops.flatMap(x=>Array.isArray(x.reservation_ids)?x.reservation_ids:[]));
  const remaining=orders.filter(o=>!shown.has(o.id)).map(buyerTripOrderSummary).join('');
- return '<article class="saved-trip-card"><div class="saved-trip-heading"><div><b>'+esc(p.from||'Sākumpunkts')+' → '+esc(p.to||'Galamērķis')+'</b><small>'+esc(date)+'</small></div><button type="button" class="saved-trip-delete" data-id="'+esc(t.id)+'" onclick="buyerTripOpenDelete(this.dataset.id)" aria-label="Dzēst braucienu" title="Dzēst braucienu">×</button></div><div class="saved-trip-status '+(pending?'trip-status-pulse':'')+'">'+esc(status)+'</div><div class="trip-summary-metrics"><span><small>Attālums</small><b>'+esc(Number.isFinite(p.distance)?routeKm(p.distance/1000):'—')+'</b></span><span><small>Ilgums</small><b>'+esc(Number.isFinite(p.duration)?routeTime(p.duration):'—')+'</b></span><span><small>Pirkumi</small><b>'+money+'</b></span></div><details data-trip-id="'+esc(t.id)+'" '+(open?'open':'')+' ontoggle="buyerTripToggle(this)"><summary>Pieturas · '+stops.length+'</summary><div class="trip-summary-stop trip-summary-endpoint"><span class="trip-summary-number">A</span><b>'+esc(p.from||'Sākumpunkts')+'</b></div>'+stopRows+remaining+(!p.direct?'<div class="trip-summary-stop trip-summary-endpoint"><span class="trip-summary-number">B</span><b>'+esc(p.to||'Galamērķis')+'</b></div>':'')+'</details><div class="saved-trip-actions"><button type="button" data-id="'+esc(t.id)+'" onclick="buyerTripFocusMap(this.dataset.id)">'+(buyerReplacementOrders(t).length?'Meklēt aizvietotāju':'Rādīt kartē')+'</button><button type="button" class="route-step-secondary" data-id="'+esc(t.id)+'" onclick="activeDriveAsk(this.dataset.id)" '+(!active.length?'disabled':'')+'>'+(activeDrive?.id===t.id?'Turpināt braucienu':'Doties ceļā')+'</button></div></article>';
+ return '<article class="saved-trip-card"><div class="saved-trip-heading"><div><b>'+esc(p.from||'Sākumpunkts')+' → '+esc(p.to||'Galamērķis')+'</b><small>'+esc(date)+'</small></div><button type="button" class="saved-trip-delete" data-id="'+esc(t.id)+'" onclick="buyerTripOpenDelete(this.dataset.id)" aria-label="Dzēst braucienu" title="Dzēst braucienu">×</button></div><div class="saved-trip-status '+(pending?'trip-status-pulse':'')+'">'+esc(status)+'</div><div class="trip-summary-metrics"><span><small>Attālums</small><b>'+esc(Number.isFinite(p.distance)?routeKm(p.distance/1000):'—')+'</b></span><span><small>Ilgums</small><b>'+esc(Number.isFinite(p.duration)?routeTime(p.duration):'—')+'</b></span><span><small>Pirkumi</small><b>'+money+'</b></span></div><details data-trip-id="'+esc(t.id)+'" '+(open?'open':'')+' ontoggle="buyerTripToggle(this)"><summary>Pieturas · '+stops.length+'</summary><div class="trip-summary-stop trip-summary-endpoint"><span class="trip-summary-number">A</span><b>'+esc(p.from||'Sākumpunkts')+'</b></div>'+stopRows+remaining+(!p.direct?'<div class="trip-summary-stop trip-summary-endpoint"><span class="trip-summary-number">B</span><b>'+esc(p.to||'Galamērķis')+'</b></div>':'')+'</details><div class="saved-trip-actions"><button type="button" data-id="'+esc(t.id)+'" onclick="buyerTripFocusMap(this.dataset.id)">'+(buyerReplacementOrders(t).length?'Meklēt aizvietotāju':'Rādīt kartē')+'</button>'+activeDriveLaunchHTML(t.id,!!active.length,true)+'</div></article>';
 }
 
 /* Foreground, device-only journey tracking. Reservation status remains server-authoritative. */
-let activeDrive=null,activeDriveWatch=null,activeDriveMarker=null,activeDriveProgressLayer=null,activeDriveStartTarget=null,activeDriveReplacement=null;
+let activeDrive=null,activeDriveWatch=null,activeDriveMarker=null,activeDriveProgressLayer=null,activeDriveReplacement=null;
 const activeDriveColors={confirmed:'#287747',pending:'#B96F12',rejected:'#BC3939',received:'#747E80',unknown:'#747E80'};
 const activeDriveLabels={confirmed:'Apstiprināts',pending:'Gaida apstiprinājumu',rejected:'Noraidīts / atcelts',received:'Saņemts',unknown:'Pārbauda statusu'};
 function activeDriveState(o){return !o?'unknown':o.status==='confirmed'?'confirmed':o.status==='pending'?'pending':o.status==='received'?'received':['rejected','cancelled'].includes(o.status)?'rejected':'unknown'}
@@ -5000,8 +5000,8 @@ function activeDrivePause(){
  activeDriveClearLayers();
 }
 function activeDriveReset(){
- activeDrivePause();activeDrive=null;activeDriveStartTarget=null;activeDriveReplacement?.controller?.abort();activeDriveReplacement=null;
- for(const id of ['activeDriveStartDialog','activeDriveReplacementDialog']){const d=$(id);if(d?.open)d.close()}
+ activeDrivePause();activeDrive=null;activeDriveReplacement?.controller?.abort();activeDriveReplacement=null;
+ for(const id of ['activeDriveInfoDialog','activeDriveReplacementDialog']){const d=$(id);if(d?.open)d.close()}
 }
 function activeDriveLegendHTML(){
  const pin=(background,label)=>'<span class="stop-map-pin saved-stop-pin" style="background:'+background+';flex-shrink:0;width:15px;height:15px;box-sizing:border-box;border-width:1px;font:700 9px/1 system-ui;box-shadow:0 1px 3px #0005" aria-hidden="true">'+label+'</span>';
@@ -5016,17 +5016,23 @@ function activeDriveLegendHTML(){
   row(mixed,'5','Vairākas krāsas – rezervācijām pieturā ir dažādi statusi')+
  '</ul></div>';
 }
-function activeDriveAsk(id){
- const t=buyerTripById(id);if(!t||!buyerTripMapRoute(t)||!buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status)))return;
- if(activeDrive?.id===id){buyerTripFocusMap(id);return}
- const d=buyerTripDialog('activeDriveStartDialog','Uzsākt braucienu');activeDriveStartTarget=id;
- const waiting=buyerTripOrders(t).filter(o=>o.status==='pending').length;
- d.innerHTML='<div class="cloud-cancel-form"><h3>Doties ceļā?</h3>'+(activeDrive?'<p>Pašreizējais brauciena režīms tiks pārtraukts. Rezervācijas netiks atceltas.</p>':'')+(waiting?'<p>'+waiting+' rezervācijas vēl gaida apstiprinājumu. Pirms saņemšanas pārbaudi statusu.</p>':'')+activeDriveLegendHTML()+'<button type="button" class="wide" onclick="activeDriveStart(true)">Sākt ar GPS</button><button type="button" class="wide route-step-secondary" onclick="activeDriveStart(false)">Sākt bez GPS</button><button type="button" class="welcome-skip" onclick="this.closest(\'dialog\').close()">Vēlāk</button></div>';
+function activeDriveInfoIcon(id){
+ return '<button type="button" class="active-drive-info-icon" data-id="'+esc(id)+'" onclick="activeDriveInfo(this.dataset.id)" aria-label="Brauciena informācija" title="Pieturu apzīmējumi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".7" fill="currentColor" stroke="none"/></svg></button>';
+}
+function activeDriveLaunchHTML(id,canStart=true,secondary=false){
+ return '<div class="active-drive-launch"><button type="button"'+(secondary?' class="route-step-secondary"':'')+' data-id="'+esc(id)+'" onclick="activeDriveStart(this.dataset.id)" '+(!canStart?'disabled':'')+'>'+(activeDrive?.id===id?'Turpināt braucienu':'Doties ceļā')+'</button>'+activeDriveInfoIcon(id)+'</div>';
+}
+function activeDriveInfo(id){
+ const t=buyerTripById(id);if(!t||!buyerTripMapRoute(t)||!cloudUser)return;
+ const d=buyerTripDialog('activeDriveInfoDialog','Brauciena informācija'),orders=buyerTripOrders(t),waiting=orders.filter(o=>o.status==='pending').length;
+ const canStart=activeDrive?.id!==id&&orders.some(o=>['pending','confirmed'].includes(o.status));
+ d.innerHTML='<div class="cloud-cancel-form"><h3>Brauciena informācija</h3>'+(canStart&&activeDrive?'<p>Uzsākot šo braucienu, pašreizējais brauciena režīms tiks pārtraukts. Rezervācijas netiks atceltas.</p>':'')+(waiting?'<p>'+waiting+(waiting===1?' rezervācija':' rezervācijas')+' vēl gaida apstiprinājumu. Pirms saņemšanas pārbaudi statusu.</p>':'')+activeDriveLegendHTML()+(canStart?'<button type="button" class="wide route-step-secondary" data-id="'+esc(id)+'" onclick="activeDriveStart(this.dataset.id,false)">Sākt bez GPS</button>':'')+'<button type="button" class="welcome-skip" onclick="this.closest(\'dialog\').close()">Aizvērt</button></div>';
  if(!d.open)d.showModal();
 }
-function activeDriveStart(gps){
- const id=activeDriveStartTarget,t=buyerTripById(id),route=buyerTripMapRoute(t);
+function activeDriveStart(id,gps=true){
+ const t=buyerTripById(id),route=buyerTripMapRoute(t);
  if(!t||!route||!cloudUser||!buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status)))return;
+ if(activeDrive?.id===id){buyerTripFocusMap(id);return}
  activeDriveReset();
  activeDrive={id,uid:cloudUser.id,gps:!!gps,line:t.plan.line,duration:Number(t.plan.duration)||0,distance:Number(t.plan.distance)||0,point:null,projection:null,heading:null,follow:!!gps,cameraMove:false,lastFix:0,off:0,lastRoute:0,controller:null,needsRoute:false,gpsMessage:gps?'Gaida GPS signālu…':'GPS izslēgts',routeMessage:'',signature:'',targetsKey:null};
  buyerTripFocusMap(id);activeDriveSyncStatuses();activeDriveResume();
@@ -5040,7 +5046,7 @@ function activeDriveReturn(){if(activeDrive&&cloudUser?.id===activeDrive.uid)buy
 function activeDrivePanel(t){
  const on=activeDrive?.id===t?.id,canStart=buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status));
  queueMicrotask(buyerReplacementRefresh);
- return '<section class="saved-trip-map-panel active-drive-panel"><div class="active-drive-panel-title"><b>'+(on?'🚗 Aktīvs brauciens':'Saglabātais brauciens')+'</b><button type="button" class="route-step-secondary" onclick="buyerTripCloseMap()">Pirkumi</button></div>'+(on?'<div id="activeDriveStatus" class="active-drive-status" role="status">'+esc(activeDriveStatusText())+'</div><div class="active-drive-actions"><button type="button" id="activeDriveFollow" class="active-drive-follow" aria-label="Atsākt GPS sekošanu" aria-pressed="false" onclick="activeDriveLocate()" '+(!activeDrive.gps?'disabled':'')+'>'+mapIcon('locate')+'</button><button type="button" onclick="buyerTripOpenNavigation(buyerTripMapId)">Navigācija</button><button type="button" class="route-step-secondary" onclick="activeDriveFinish()">Beigt</button></div>':'<button type="button" '+(!canStart?'disabled':'')+' onclick="activeDriveAsk(buyerTripMapId)">Doties ceļā</button>')+'<div id="buyerReplacementOffer" aria-live="polite"></div></section>';
+ return '<section class="saved-trip-map-panel active-drive-panel">'+(on?'<div class="active-drive-panel-title"><b>🚗 Aktīvs brauciens</b>'+activeDriveInfoIcon(t.id)+'</div><div id="activeDriveStatus" class="active-drive-status" role="status">'+esc(activeDriveStatusText())+'</div><div class="active-drive-actions"><button type="button" id="activeDriveFollow" class="active-drive-follow" aria-label="Atsākt GPS sekošanu" aria-pressed="false" onclick="activeDriveLocate()" '+(!activeDrive.gps?'disabled':'')+'>'+mapIcon('locate')+'</button><button type="button" onclick="buyerTripOpenNavigation(buyerTripMapId)">Navigācija</button><button type="button" class="route-step-secondary" onclick="activeDriveFinish()">Beigt</button></div>':activeDriveLaunchHTML(t.id,canStart))+'<div id="buyerReplacementOffer" aria-live="polite"></div></section>';
 }
 function activeDriveStatusText(){
  const d=activeDrive;if(!d)return '';

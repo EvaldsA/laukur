@@ -4472,7 +4472,19 @@ async function stripePaymentAction(id,action,amount){
   if(action==='release'){const d=await invoke();if(still())stripeAuthorizationActions.set(id,{message:d.released?'Testa summa atbrīvota.':'Gaidām Stripe apstiprinājumu par summas atbrīvošanu.'});return}
   const StripeClass=await stripeLoadJs();if(!still())return;
   let d=await invoke();if(!still())return;
-  if(d.awaitingWebhook){stripeAuthorizationActions.set(id,{message:'Gaidām Stripe webhook apstiprinājumu. Atjauno statusu vai turpini pēc brīža.'});return}
+  // The signed payment_intent.created event can arrive just after the first response.
+  // Retry the same idempotent authorization session, never create a second payment.
+  for(const delay of [800,1600,3200]){
+   if(!d.awaitingWebhook)break;
+   stripeAuthorizationActions.set(id,{busy:true,message:'Sagatavojam testa maksājumu…'});cloudPaintOrders();
+   await new Promise(resolve=>setTimeout(resolve,delay));if(!still())return;
+   const current=cloudOrderById(id),payment=cloudPaymentTests.get(id);
+   if(current?.status!=='pending'||payment?.release_requested_at||['authorized','captured','cancelled','expired','refunded'].includes(payment?.status)){
+    stripeAuthorizationActions.delete(id);return;
+   }
+   d=await invoke();if(!still())return;
+  }
+  if(d.awaitingWebhook){stripeAuthorizationActions.set(id,{message:'Stripe vēl apstrādā testa maksājumu. Ja statuss nemainās, pēc brīža turpini autorizāciju.'});return}
   if(!/^pk_test_/.test(d.publishableKey||'')||!/^pi_.*_secret_/.test(d.clientSecret||'')||d.amountCents!==amount||!/^pm_[A-Za-z0-9]+$/.test(d.paymentMethodId||''))throw Error('Nederīga Stripe autorizācijas sesija.');
   const stripe=StripeClass(d.publishableKey);
   const result=await stripe.confirmCardPayment(d.clientSecret,{payment_method:d.paymentMethodId});
@@ -4480,7 +4492,7 @@ async function stripePaymentAction(id,action,amount){
   if(result.error)throw Error(result.error.message||'Karte noraidīta. Mēģini vēlreiz.');
   stripeAuthorizationActions.set(id,{message:'Stripe apstrādā testa autorizāciju. Gaidām parakstītu apstiprinājumu.'});
  }catch(e){if(still())stripeAuthorizationActions.set(id,{message:String(e?.message||'Darbība neizdevās.').slice(0,250)})}
- finally{if(still()){const current=stripeAuthorizationActions.get(id);if(current?.busy)stripeAuthorizationActions.set(id,{message:current.message});cloudLoadPaymentTests();cloudPaintOrders()}}
+ finally{if(still()){const current=stripeAuthorizationActions.get(id);if(current?.busy)stripeAuthorizationActions.set(id,{message:current.message});cloudLoadPaymentTests();cloudLoadReservations();cloudPaintOrders()}}
 }
 async function stripeFinishPayment(id,amount){
  const order=cloudOrderById(id),payment=cloudPaymentTests.get(id),uid=cloudUser?.id,v=stripeSandboxVersion,still=()=>cloudUser?.id===uid&&v===stripeSandboxVersion;

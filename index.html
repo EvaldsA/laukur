@@ -581,9 +581,9 @@ dialog#laukurGuide{--laukur-dialog-shift:0px;--laukur-dialog-scale:1}
 }
 
 /* Same seller + exact pickup: compact icons, count and a single stop. */
-.laukur-pin-content.map-pickup-bundle{width:84px;min-width:84px;max-width:84px;gap:2px;padding:4px 3px;border-radius:11px;box-sizing:border-box}
-.pickup-pin-icon{font-size:15px;line-height:1}.pickup-pin-count{font-size:11px;line-height:1;padding:3px 4px;border-radius:8px;background:var(--app-night-greenSurface,#e3eedf);color:var(--app-night-green,#245c3b)}
-.map-sparse-pin .laukur-pin-content.map-pickup-bundle{width:62px;min-width:62px;max-width:62px;height:23px;padding:2px;gap:2px}.map-sparse-pin .pickup-pin-icon{font-size:13px}.map-sparse-pin .pickup-pin-icon.icon-2{display:none}.map-sparse-pin .pickup-pin-count{font-size:10px;padding:2px}
+.laukur-pin-content.map-pickup-bundle{width:84px;min-width:84px;max-width:84px;gap:1px;padding:4px 3px;border-radius:11px;box-sizing:border-box;flex-wrap:nowrap}
+.pickup-pin-icon{display:inline-grid;place-items:center;flex:0 1 15px;width:15px;min-width:0;font-size:14px;line-height:1;overflow:hidden}.pickup-pin-count{flex:0 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:10px;line-height:1;padding:3px 3px;border-radius:8px;background:var(--app-night-greenSurface,#e3eedf);color:var(--app-night-green,#245c3b)}
+.map-sparse-pin .laukur-pin-content.map-pickup-bundle{width:62px;min-width:62px;max-width:62px;height:23px;padding:2px;gap:1px}.map-sparse-pin .pickup-pin-icon{flex-basis:13px;width:13px;font-size:12px}.map-sparse-pin .pickup-pin-icon.icon-2{display:none}.map-sparse-pin .pickup-pin-count{font-size:10px;padding:2px}
 .map-compact-count.pickup-compact-count{border:2px solid var(--app-night-greenBorder,#28613d);font-weight:750}
 .pickup-group-section{border:1px solid var(--app-night-line,#dce5d8);border-radius:13px;padding:8px;margin:6px 0 10px;background:var(--app-night-panel,#f7f9f5);min-width:0}
 .pickup-group-head{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;padding:2px 0 5px}

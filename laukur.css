@@ -843,3 +843,26 @@ body.nearby-map-mode #nearbySheet[data-panel="info"]:not([hidden]){
 
 /* Keep the arrival countdown crisp on dark map panels and the size preview. */
 html[data-laukur-theme=dark] .live-queue-label b,html[data-laukur-theme=dark] .live-queue-label b [data-pickup-countdown]{color:#fff}
+
+/* Compact selected products in a multi-product map pickup sheet. */
+.nearby-trip-selected{border:1px solid var(--app-night-greenBorder,#a7c3a5);border-radius:11px;background:var(--app-night-greenSurface,#eaf2e6);margin:7px 0;min-width:0;overflow:hidden;color:var(--app-night-text,#23432e)}
+.nearby-trip-selected-row{display:flex;align-items:center;gap:4px;padding:3px 5px}
+.nearby-trip-selected-row .nearby-trip-selected-toggle{display:flex;align-items:center;min-width:0;flex:1;gap:6px;padding:6px 3px;text-align:left;background:transparent;color:inherit;border:0;border-radius:7px;min-height:44px;font-size:13px;margin:0}
+.nearby-trip-selected-check{color:var(--app-night-green,#28613d);font-weight:750;flex-shrink:0}
+.nearby-trip-selected-icon{font-size:20px;flex-shrink:0}
+.nearby-trip-selected-name{display:grid;min-width:0;flex:1;gap:3px}
+.nearby-trip-selected-name b{overflow-wrap:anywhere;line-height:1.2}
+.nearby-trip-selected-name small{font-size:11px;color:var(--app-night-muted,#526b55);line-height:1.2}
+.nearby-trip-selected-price{font-size:13px;white-space:nowrap;flex-shrink:0}
+.nearby-trip-chevron{font-size:14px;flex-shrink:0;color:var(--app-night-muted,#526b55)}
+.nearby-trip-selected-row .nearby-trip-remove{flex:0 0 30px;width:30px;height:34px;background:var(--app-night-control,#edf1e9);color:var(--app-night-muted,#526b55);border:0;border-radius:8px;font-size:21px;padding:0;line-height:1;margin:0}
+.nearby-trip-selected-row button:focus-visible{outline:2px solid var(--app-night-greenBorder,#28613d);outline-offset:1px}
+.nearby-trip-selected.is-open>div:not(.nearby-trip-selected-row){padding:0 4px 4px}
+.nearby-trip-selected.is-open .nearby-offer-item{margin:0}
+.nearby-trip-footer{padding:9px 14px;flex-shrink:0;border-top:1px solid var(--app-night-line,#dce5d8);background:var(--app-night-card,#fff)}
+.nearby-trip-footer button{min-height:44px;margin:0;width:100%;font-size:14px}
+html[data-laukur-theme=dark].nearby-map-mode .nearby-trip-selected{background:#30483a;border-color:#6b9b76;color:var(--night-text)}
+html[data-laukur-theme=dark].nearby-map-mode .nearby-trip-selected-check{color:var(--night-green)}
+html[data-laukur-theme=dark].nearby-map-mode :is(.nearby-trip-selected-name small,.nearby-trip-chevron){color:var(--night-muted)}
+html[data-laukur-theme=dark].nearby-map-mode .nearby-trip-remove{background:var(--night-control);color:var(--night-text)}
+html[data-laukur-theme=dark].nearby-map-mode .nearby-trip-footer{background:var(--night-panel);border-color:var(--night-line)}

@@ -1351,7 +1351,7 @@ async function calculateStops(){
   if(!routeData||routePicking())return;const selection=selectedStops(),{stops,key}=selection;if(!stops.length||stops.length>10||stopPlanPending===key)return;
   if(!stopDeparture)stopDeparture=defaultDeparture();
   clearStopPlan();const id=stopSerial,base=routeData,cached=stopPlanCache.get(key);
-  if(cached){stopPlan=cached;refreshRouteResults();if(page===1&&detail<0&&publicSeller===null)fitMapOffers();return}
+  if(cached){stopPlan=cached;refreshRouteResults();return}
   stopPlanPending=key;refreshRouteResults();const controller=new AbortController();stopAbort=controller;
   try{
     const wait=Math.max(0,1000-(Date.now()-lastRouteRequest));if(wait)await new Promise(r=>setTimeout(r,wait));if(id!==stopSerial)return;
@@ -1364,7 +1364,8 @@ async function calculateStops(){
     const result={key,line,distance:r.distance,duration:r.duration,start:line[0],end:line.at(-1),stops:stops.map(g=>({point:g.point,seller:g.seller,place:g.place})),arrivals};
     stopPlanCache.set(key,result);if(stopPlanCache.size>20)stopPlanCache.delete(stopPlanCache.keys().next().value);if(selectedStops().key===key)stopPlan=result;
   }catch(e){if(id===stopSerial){stopPlanError='Braucienu ar pieturām neizdevās aprēķināt. Mēģini vēlreiz.';stopPlanErrorKey=key}}
-  finally{if(id===stopSerial){stopPlanPending='';stopAbort=null;refreshRouteResults();if(activeStopPlan()&&page===1&&detail<0&&publicSeller===null)fitMapOffers()}}
+  // Recalculating stops updates the route line without moving the user's map viewport.
+  finally{if(id===stopSerial){stopPlanPending='';stopAbort=null;refreshRouteResults()}}
 }
 function saveSelectedTrip(batch){
   if(!routeData)return;const sel=selectedStops(),plan=activeStopPlan(sel);if(!plan)return;

@@ -744,3 +744,11 @@ html[data-laukur-theme=dark] .route-catalog-tabs button[aria-pressed=true]{backg
 .route-stop-wait{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 8px}
 .route-stop-wait label{font-size:13px;font-weight:650;min-width:0;margin:0}
 .route-stop-wait select{width:100px;flex:0 0 100px;padding:7px 8px;font-size:14px;margin:0}
+
+/* Map preferences are independent of nearby offer filters. */
+.map-settings-toggle{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--app-night-line,#dce5d8);font-size:14px;font-weight:650}
+.map-settings-toggle input[type=checkbox]{flex:0 0 19px;width:19px;height:19px;margin:1px 0 0;padding:0;accent-color:var(--app-night-greenBorder,#28613d)}
+.map-settings-toggle span{min-width:0;flex:1}
+.map-settings-toggle small{display:block;font-size:12px;font-weight:400;margin:4px 0 0;line-height:1.35}
+body.nearby-map-mode #nearbySheet[data-panel="info"]{background:rgba(255,255,255,.9)}
+html[data-laukur-theme=dark].nearby-map-mode body #nearbySheet[data-panel="info"]{background:rgba(29,43,40,.9);color:var(--night-text);border-color:var(--night-line)}

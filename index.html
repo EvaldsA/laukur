@@ -235,8 +235,8 @@ nav .sell-nav-icon{position:relative;display:inline-block}nav .sell-nav-dot{posi
 .route-category-chip>span:first-child{font-size:23px;line-height:1.1}.route-category-chip[aria-pressed=true]{background:var(--app-night-greenSurface,#e2eee0);color:var(--app-night-green,#245c3b);border:2px solid var(--app-night-greenBorder,#28613d);padding:6px 2px;font-weight:700;box-shadow:inset 0 0 0 1px #fff}
 .route-category-chip:focus-visible{outline:2px solid var(--app-night-greenBorder,#245c3b);outline-offset:2px}
 .route-category-chip{position:relative}.route-category-star{position:absolute;top:3px;right:4px;font-size:15px;line-height:1;color:#a86b13;text-shadow:0 1px 1px #fff8}.route-category-star[hidden]{display:none}.route-same-stop-hint{margin:6px 0 10px;display:grid;gap:6px}.route-same-stop-hint:empty{display:none}.route-same-stop-hint small{color:var(--app-night-muted,#526b57);font-size:12px;line-height:1.35}.route-same-stop-hint .route-step-secondary{margin:0}.route-same-stop-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 6px}.route-same-stop-heading h3{margin:0;font-size:15px}.route-same-stop-heading .route-category-star{position:static}html[data-laukur-theme=dark] .route-category-star{color:#ffd27c;text-shadow:none}
-@keyframes route-category-star-pulse{0%,100%{color:var(--route-star-gold,#a86b13);transform:scale(1);opacity:.88}50%{color:var(--route-star-green,#377e4a);transform:scale(1.16);opacity:1}}
-html[data-laukur-theme=dark] .route-category-star{--route-star-gold:#ffd27c;--route-star-green:#8fcca4}
+@keyframes route-category-star-pulse{0%,100%{color:var(--route-star-deep,#b17a12);transform:scale(1);opacity:.92}50%{color:var(--route-star-light,#f5c842);transform:scale(1.16);opacity:1}}
+html[data-laukur-theme=dark] .route-category-star{--route-star-deep:#c99124;--route-star-light:#ffe58a}
 @media(prefers-reduced-motion:no-preference){.route-category-chip .route-category-star:not([hidden]){animation:route-category-star-pulse 2.8s ease-in-out infinite;transform-origin:center}}
 
 @media(max-width:350px){.route-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

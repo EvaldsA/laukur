@@ -936,3 +936,24 @@ html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product sma
 @keyframes laukur-status-pulse{0%,100%{opacity:1}50%{opacity:.55}}
 @media(prefers-reduced-motion:reduce){.trip-status-pulse{animation:none}}
 @media(max-width:360px){.buyer-purchases .buyer-inline-status{max-width:95px;font-size:10px;padding-inline:5px}.trip-summary-stop{gap:5px}.trip-summary-meta{max-width:90px}}
+
+/* Private upcoming trips, grouped by the original route and seller. */
+.saved-trip-card{display:grid;gap:10px;padding:12px;border:1px solid var(--app-night-line,#dce5d8);border-radius:16px;background:var(--app-night-card,#fff);color:var(--app-night-text,#23432e);margin:8px 0 14px;min-width:0}
+.saved-trip-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.saved-trip-heading>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.saved-trip-heading small,.saved-trip-stop-head small{color:var(--app-night-muted,#52675a);font-size:12px;line-height:1.35}
+.saved-trip-delete{flex:none;width:36px;height:36px;min-height:36px;padding:0;border:1px solid var(--app-night-line,#dce5d8);border-radius:11px;background:var(--app-night-greenSurface,#edf2e8);color:var(--app-night-text,#23432e);font-size:23px;line-height:1}
+.saved-trip-status{text-align:center;color:var(--app-night-green,#28613d);font-weight:700;font-size:13px}
+.saved-trip-card details>summary{cursor:pointer;font-weight:700;padding:5px 0}
+.saved-trip-stop{margin:8px 0;border-top:1px solid var(--app-night-line,#dce5d8);padding-top:8px;min-width:0}
+.saved-trip-stop-head{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:7px;min-width:0}
+.saved-trip-stop-head>div{display:grid;min-width:0;overflow-wrap:anywhere}
+.saved-trip-stop-head>small{text-align:right;max-width:110px}
+.saved-trip-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.saved-trip-actions button{margin:0;min-width:0;white-space:normal}
+.saved-trip-nav{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--app-night-line,#dce5d8);font-size:13px}
+.saved-trip-nav a{color:var(--app-night-green,#28613d);font-weight:700;white-space:nowrap}
+.workspace-backdrop.saved-trip-map-backdrop{pointer-events:auto}
+.saved-trip-map-panel{position:absolute;z-index:5;top:10px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--app-night-line,#dce5d8);border-radius:14px;background:var(--app-night-card,#fff);color:var(--app-night-text,#23432e);box-shadow:0 3px 14px #173a3040;font-size:13px}
+.saved-trip-map-panel button{font-size:12px;margin:0;min-height:36px;padding:8px 12px}
+@media(max-width:380px){.saved-trip-card{padding:9px}.saved-trip-stop-head>small{max-width:84px;font-size:11px}.saved-trip-map-panel{gap:6px}.saved-trip-nav{grid-template-columns:1fr 1fr}.saved-trip-nav b{grid-column:1/-1}}

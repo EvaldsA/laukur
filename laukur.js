@@ -2495,7 +2495,7 @@ function routeProductsContent(d){
 }
 function routeReviewContent(d){
  if(!d.ready)return routeUnavailableNote();
- return cloudTrip.size?'<div id="routeSelectedOffers" class="route-primary-products">'+pickupSavingsHTML(d.selection)+routeTripSummaryHTML(d)+cloudTripView(true)+'</div>':'<div id="routeSelectedOffers" class="route-primary-products"><h3>Maršrutam atzīmētie produkti</h3><p class="route-screen-note">Vēl nav atzīmētu produktu.</p><button type="button" class="wide route-step-secondary" onclick="routeNavigateStep(3)">Skatīt piedāvājumus</button>'+cloudFeedbackHTML()+'</div>';
+ return cloudTrip.size?'<div id="routeSelectedOffers" class="route-primary-products">'+cloudTripView(true)+'</div>':'<div id="routeSelectedOffers" class="route-primary-products"><h3>Maršrutam atzīmētie produkti</h3><p class="route-screen-note">Vēl nav atzīmētu produktu.</p><button type="button" class="wide route-step-secondary" onclick="routeNavigateStep(3)">Skatīt piedāvājumus</button>'+cloudFeedbackHTML()+'</div>';
 }
 // External navigation is released only for actual active reservation records, not button clicks.
 function routeNavigationPoint(p){return Array.isArray(p)&&p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180}

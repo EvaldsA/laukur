@@ -718,3 +718,18 @@ html[data-laukur-theme=dark] .buyer-purchases .purchase-cancel-action{color:#f3a
 .pickup-sound-settings .pickup-sound-tone select{flex:1;min-width:0;width:auto;margin:0;padding:8px 10px;min-height:36px;font-size:14px;border-radius:9px}
 .pickup-sound-settings .profile-note{font-size:12px;margin:8px 0 0;line-height:1.35}
 @media(max-width:400px){.pickup-sound-settings .cloud-watch-row label{font-size:13px;gap:6px}.pickup-sound-settings .cloud-watch-row button{font-size:12px;padding-inline:8px}}
+
+/* Independent route filter catalog tabs; the chosen filters survive tab switches. */
+.route-catalog-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;margin:5px 0 7px;background:var(--app-night-control,#edf2e9);border-radius:11px}
+.route-catalog-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:5px 8px;border:1px solid transparent;border-radius:8px;color:var(--app-night-text,#23432e);background:transparent;font-size:13px;font-weight:650}
+.route-catalog-tabs button span{font-size:20px;line-height:1}
+.route-catalog-tabs button[aria-pressed=true]{background:var(--app-night-card,#fff);border-color:var(--app-night-line,#d4e0d1);color:var(--app-night-green,#245c3b)}
+.route-catalog-content{max-height:min(310px,42dvh);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 2px 4px;scrollbar-width:thin}
+.route-catalog-content .route-category-grid{margin:0 0 7px}
+.route-catalog-heading{font-size:12px;font-weight:650;color:var(--app-night-muted,#526b55);margin:7px 0 5px}
+.route-catalog-empty{font-size:12px;color:var(--app-night-muted,#526b55);margin:6px 0 8px}
+html[data-laukur-theme=dark] .route-catalog-tabs{background:var(--night-control)}
+html[data-laukur-theme=dark] .route-catalog-tabs button{color:var(--night-text)}
+html[data-laukur-theme=dark] .route-catalog-tabs button[aria-pressed=true]{background:var(--night-card);border-color:var(--night-line);color:var(--night-green)}
+
+.route-catalog-selection{display:block;font-size:12px;line-height:1.35;margin:0 2px 6px;overflow-wrap:anywhere}.route-catalog-selection:empty{display:none}

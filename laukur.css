@@ -781,5 +781,16 @@ html[data-laukur-theme=dark] .live-queue-row{background:rgba(29,43,40,.9)}
 .live-pickup-car{width:var(--live-map-icon,36px);height:var(--live-map-icon,36px)}
 .live-pickup-car svg{width:var(--live-map-icon,36px)}
 
-/* Information opens next to the right-side map controls on wider screens. */
-@media(min-width:600px){body.nearby-map-mode #nearbySheet[data-panel="info"]:not([hidden]){left:auto;right:calc(var(--map-edge-right,10px) + var(--map-side-size,46px) + var(--map-panel-gap,10px))}}
+/* Keep the info sheet alongside its bottom-right button, not at the top. */
+body.nearby-map-mode #nearbySheet[data-panel="info"]:not([hidden]){
+ --info-sheet-offset:calc(var(--map-edge-right,max(10px,env(safe-area-inset-right,0px))) + 56px);
+ top:auto;bottom:30px;left:auto;right:var(--info-sheet-offset);margin:0;
+ width:min(420px,calc(100% - var(--info-sheet-offset) - 8px));
+ max-height:min(700px,calc(100% - 104px));
+}
+@media(max-height:520px){
+ body.nearby-map-mode #nearbySheet[data-panel="info"]:not([hidden]){
+  --info-sheet-offset:calc(var(--map-edge-right,max(10px,env(safe-area-inset-right,0px))) + 98px);
+  bottom:22px;max-height:calc(100% - 82px);
+ }
+}

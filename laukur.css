@@ -780,3 +780,6 @@ html[data-laukur-theme=dark] .live-queue-row{background:rgba(29,43,40,.9)}
 .live-queue-label small{font-size:var(--live-queue-detail,10px)}
 .live-pickup-car{width:var(--live-map-icon,36px);height:var(--live-map-icon,36px)}
 .live-pickup-car svg{width:var(--live-map-icon,36px)}
+
+/* Information opens next to the right-side map controls on wider screens. */
+@media(min-width:600px){body.nearby-map-mode #nearbySheet[data-panel="info"]:not([hidden]){left:auto;right:calc(var(--map-edge-right,10px) + var(--map-side-size,46px) + var(--map-panel-gap,10px))}}

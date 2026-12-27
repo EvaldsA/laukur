@@ -521,8 +521,11 @@ body.nearby-map-mode>nav{max-width:680px;margin-inline:auto}
 .workspace-panel-head .nearby-tool{width:38px;height:38px;min-width:38px;box-shadow:none;background:var(--app-night-card,#fff);border-radius:12px}
 .workspace-panel-body{min-height:0;flex:1 1 auto;padding:0 16px 16px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-gutter:stable}
 .workspace-panel-body>h2:first-child{margin-top:0}
-body.nearby-map-mode .route-fullscreen #routeFlowSheet{background:rgba(255,255,255,.9)}
-html[data-laukur-theme=dark].workspace-overlay-mode .workspace-panel,html[data-laukur-theme=dark].nearby-map-mode body .route-fullscreen #routeFlowSheet{background:rgba(29,43,40,.9);color:var(--night-text);border-color:var(--night-line)}
+body.nearby-map-mode .route-fullscreen #routeFlowSheet,
+body.nearby-map-mode #nearbySheet[data-panel="offers"]{background:rgba(255,255,255,.9)}
+html[data-laukur-theme=dark].workspace-overlay-mode .workspace-panel,
+html[data-laukur-theme=dark].nearby-map-mode body .route-fullscreen #routeFlowSheet,
+html[data-laukur-theme=dark].nearby-map-mode body #nearbySheet[data-panel="offers"]{background:rgba(29,43,40,.9);color:var(--night-text);border-color:var(--night-line)}
 html[data-laukur-theme=dark].workspace-overlay-mode .workspace-panel :is(input,textarea,select){background:#14231e;color:var(--app-night-text);border-color:var(--app-night-line);accent-color:#75b68a}
 html[data-laukur-theme=dark].workspace-overlay-mode .workspace-panel :is(a,a:visited){color:var(--app-night-green)}
 @media(max-width:599px){.workspace-panel{top:8px;bottom:8px}.workspace-panel-body{padding-inline:12px;scrollbar-gutter:auto}}

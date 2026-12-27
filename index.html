@@ -602,7 +602,7 @@ dialog#laukurGuide{--laukur-dialog-shift:0px;--laukur-dialog-scale:1}
 .map-compact-count.pickup-compact-count{border:2px solid var(--app-night-greenBorder,#28613d);font-weight:750}
 .pickup-group-section{border:1px solid var(--app-night-line,#dce5d8);border-radius:13px;padding:8px;margin:6px 0 10px;background:var(--app-night-panel,#f7f9f5);min-width:0}
 .pickup-group-head{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;padding:2px 0 5px}
-.pickup-group-head>div{min-width:0;display:grid;gap:2px}.pickup-group-head strong{font-size:13px;overflow-wrap:anywhere;line-height:1.2}.pickup-group-head small{font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+.pickup-group-head>div{min-width:0;display:grid;gap:2px}.pickup-group-head .route-group-meta{justify-items:end;flex-shrink:0;text-align:right}.route-group-meta .route-group-time{font-size:10px;font-weight:650;color:var(--app-night-text,#23432e);line-height:1.2}.route-offer-tile.route-group-tile{min-height:68px}.pickup-group-head strong{font-size:13px;overflow-wrap:anywhere;line-height:1.2}.pickup-group-head small{font-size:11px;line-height:1.25;overflow-wrap:anywhere}
 .pickup-stop-badge{align-self:start;flex-shrink:0;font-size:10px;line-height:1.2;font-weight:650;padding:4px 6px;border-radius:9px;background:var(--app-night-greenSurface,#e3eedf);color:var(--app-night-green,#245c3b);white-space:nowrap}
 .map-pickup-group+.map-pickup-group{border-top:1px solid var(--app-night-line,#dce5d8);padding-top:7px;margin-top:8px}.leaflet-popup-content .pickup-group-head{flex-wrap:wrap}.leaflet-popup-content .pickup-map-choice[aria-pressed=true]{background:var(--app-night-greenSurface,#d6edda);color:var(--app-night-green,#245c3b);border-color:var(--app-night-greenBorder,#38834b)}
 .route-offer-sort{display:flex;gap:8px;align-items:center;margin:0 0 6px}.route-offer-sort label{font-size:12px;flex-shrink:0}.route-offer-sort select{font-size:13px;margin:0;padding:8px 10px;min-width:0}
@@ -1466,9 +1466,9 @@ function pickupGroups(entries,getProduct=x=>x){
  return [...groups.values()];
 }
 function pickupDistinctNames(items){return new Set(items.map(p=>String(p.name||p.icon||'').trim().toLocaleLowerCase('lv'))).size}
-function pickupGroupHeader(g,count=g.entries.length){
- const p=g.product;
- return '<div class="pickup-group-head"><div><strong>'+esc(demoSellerDisplay(p))+'</strong>'+(!p.testOffer&&p.cloud?cloudRatingHTML(p.sellerId,'seller'):'')+'<small class="pickup-location">📍 '+esc(p.place||'Saņemšanas vieta')+'</small></div><span class="pickup-stop-badge">'+count+' prod. · 1 pietura</span></div>';
+function pickupGroupHeader(g,count=g.entries.length,timeLabel=''){
+ const p=g.product,badge='<span class="pickup-stop-badge">'+count+' prod. · 1 pietura</span>';
+ return '<div class="pickup-group-head"><div><strong>'+esc(demoSellerDisplay(p))+'</strong>'+(!p.testOffer&&p.cloud?cloudRatingHTML(p.sellerId,'seller'):'')+'<small class="pickup-location">📍 '+esc(p.place||'Saņemšanas vieta')+'</small></div>'+(timeLabel?'<div class="route-group-meta">'+badge+'<small class="route-group-time">'+esc(timeLabel)+'</small></div>':badge)+'</div>';
 }
 // Geographic bubbles count unique seller + pickup point; individual cards still show products.
 const mapPickupCountCache=new WeakMap();
@@ -2561,10 +2561,11 @@ function routeOfferGroups(ordered){
 }
 function routeOfferGroupsHTML(ordered){
  let html='',singles=[];
- const flush=()=>{if(singles.length){html+='<div class="route-offer-grid" aria-label="Piedāvājumi">'+singles.map(routeOfferTile).join('')+'</div>';singles=[]}};
+ const flush=()=>{if(singles.length){html+='<div class="route-offer-grid" aria-label="Piedāvājumi">'+singles.map(item=>routeOfferTile(item)).join('')+'</div>';singles=[]}};
  for(const g of routeOfferGroups(ordered)){
   if(g.entries.length===1){singles.push(g.entries[0]);continue}
-  flush();html+='<section class="pickup-group-section">'+pickupGroupHeader(g)+(g.existing?'<small class="pickup-saving-note">✓ Jau plānota pietura</small>':'')+'<div class="route-offer-grid" aria-label="Produkti vienā pieturā">'+g.entries.map(routeOfferTile).join('')+'</div></section>';
+  const time=Number.isFinite(g.seconds)?'≈ '+routeTime(g.seconds)+' līdz pieturai':'Laiks nav zināms';
+  flush();html+='<section class="pickup-group-section">'+pickupGroupHeader(g,g.entries.length,time)+(g.existing?'<small class="pickup-saving-note">✓ Jau plānota pietura</small>':'')+'<div class="route-offer-grid" aria-label="Produkti vienā pieturā">'+g.entries.map(item=>routeOfferTile(item,false)).join('')+'</div></section>';
  }
  flush();return html;
 }
@@ -2581,11 +2582,11 @@ function pickupSavingsHTML(selection){
  const count=selection.stops.reduce((sum,g)=>sum+g.items.length,0),saved=count-selection.stops.length;
  return saved>0?'<small class="pickup-saving-note">'+count+' produkti · '+selection.stops.length+' '+(selection.stops.length===1?'pietura':'pieturas')+' · par '+(saved*stopWait)+' min mazāk saņemšanai nekā katram produktam atsevišķi.</small>':'';
 }
-function routeOfferTile(item){
+function routeOfferTile(item,showTime=true){
  const {p,seconds}=item,selected=p.cloud?cloudTrip.has(p.cloudId):db.cart.some(o=>o.i===p.i);
  const time=Number.isFinite(seconds)?'≈ '+routeTime(seconds):'Laiks nav zināms';
  const price=p.price!=null&&Number.isFinite(Number(p.price))?'€'+Number(p.price).toFixed(2):'',unit=String(p.unit||'').trim();
- return '<button type="button" class="route-offer-tile'+(selected?' is-selected':'')+(p.testOffer?' is-test-offer':'')+'" id="routeOfferTile'+p.i+'" onclick="routeTogglePotential('+p.i+')" aria-pressed="'+selected+'" '+(!routePotentialCanToggle(p)?'disabled':'')+' aria-label="'+esc(p.name+(price?', '+price+(unit?' / '+unit:''):'')+', '+time+(p.testOffer?', testa piedāvājums':'')+(selected?', pievienots maršrutam':''))+'">'+(selected?'<span class="route-tile-check" aria-hidden="true">✓</span>':p.testOffer?'<span class="test-tile-badge" aria-hidden="true">T</span>':'')+'<span class="route-tile-icon" aria-hidden="true">'+esc(p.icon||'🧺')+'</span><strong class="route-tile-name">'+esc(p.name)+'</strong>'+(price?'<span class="route-tile-price">'+esc(price)+(unit?'<span class="route-tile-unit">/'+esc(unit)+'</span>':'')+'</span>':'')+'<small>'+esc(time)+'</small></button>';
+ return '<button type="button" class="route-offer-tile'+(!showTime?' route-group-tile':'')+(selected?' is-selected':'')+(p.testOffer?' is-test-offer':'')+'" id="routeOfferTile'+p.i+'" onclick="routeTogglePotential('+p.i+')" aria-pressed="'+selected+'" '+(!routePotentialCanToggle(p)?'disabled':'')+' aria-label="'+esc(p.name+(price?', '+price+(unit?' / '+unit:''):'')+', '+time+(p.testOffer?', testa piedāvājums':'')+(selected?', pievienots maršrutam':''))+'">'+(selected?'<span class="route-tile-check" aria-hidden="true">✓</span>':p.testOffer?'<span class="test-tile-badge" aria-hidden="true">T</span>':'')+'<span class="route-tile-icon" aria-hidden="true">'+esc(p.icon||'🧺')+'</span><strong class="route-tile-name">'+esc(p.name)+'</strong>'+(price?'<span class="route-tile-price">'+esc(price)+(unit?'<span class="route-tile-unit">/'+esc(unit)+'</span>':'')+'</span>':'')+(showTime?'<small>'+esc(time)+'</small>':'')+'</button>';
 }
 function routePotentialCanToggle(p){
  if(!p||!p.cloud||!cloudUser||cloudOrderAction)return false;

@@ -1270,9 +1270,12 @@ function mapSparseView(map,zoom){
 function mapNationalView(map,zoom){
  if(zoom<=7)return true;
  const b=map.getBounds(),c=map.getCenter();
- return map.distance([c.lat,b.getWest()],[c.lat,b.getEast()])>=400000||map.distance([b.getSouth(),c.lng],[b.getNorth(),c.lng])>=270000;
+ // A tall viewport alone is not a full-country view. Keep the regional overview
+ // while there is still useful geographic detail horizontally.
+ const width=map.distance([c.lat,b.getWest()],[c.lat,b.getEast()]),height=map.distance([b.getSouth(),c.lng],[b.getNorth(),c.lng]);
+ return width>=400000&&height>=200000;
 }
-function mapSparseShapes(pt,selected){const pad=selected?3:0;return [{l:pt.x-31-pad,h:pt.x+31+pad,t:pt.y-27-pad,b:pt.y+pad}]}
+function mapSparseShapes(pt,selected){const pad=selected?3:0;return [{l:pt.x-38-pad,h:pt.x+38+pad,t:pt.y-27-pad,b:pt.y+pad}]}
 function mapCompactSize(count,zoom){return count===1?22:count<10?(zoom<=7?24:28):count<100?30:36}
 function routeSelectionMap(){return page===1&&mapRequest?.mode===1&&!!routeData&&!routePicking()}
 function mapVisualGroups(items,map,zoom,dimensions=null){
@@ -1287,6 +1290,15 @@ function mapVisualGroups(items,map,zoom,dimensions=null){
  const candidates=singles.map(g=>{const p=g.items[0],pt=map.latLngToContainerPoint(g.point),shapes=sparse?mapSparseShapes(pt,mapGroupSelected(g)):mapMarkerShapes(g,pt,dims);return {p,g,pt,shapes,key:String(p.cloudId||p.testId||p.i),type:String(p.name||p.icon).toLocaleLowerCase('lv')}});
  // Keep detailed, already-separated pins as they are at local zoom.
  const primary=[],chosen=new Set(),types=new Set(),occupied=[];
+ // On the regional overview, favour cards that would otherwise be hidden.
+ // Do not turn a visible 7+ pickup cluster into an invisible smaller cluster.
+ const clusterByItem=new Map();if(sparse&&!routeSelectionMap())for(const g of base)for(const p of g.items)clusterByItem.set(p,g);
+ const canFeature=c=>{
+  if(!sparse||routeSelectionMap()||mapGroupSelected(c.g))return true;
+  const g=clusterByItem.get(c.p);if(!g||mapPickupCount(g)<7)return true;
+  const card=new Set(c.g.items);
+  return mapPickupCount({items:g.items.filter(p=>!chosen.has(p)&&!card.has(p))})>=7;
+ };
  const add=c=>{primary.push({...c.g,primary:true,sparse});for(const p of c.g.items)chosen.add(p);for(const p of c.g.items)types.add(String(p.name||p.icon).toLocaleLowerCase('lv'));occupied.push(...c.shapes)};
  if(!wide){const existing=new Set(base.filter(g=>g.items.length===1||mapIsPickupBundle(g)).map(g=>g.items[0]));for(const c of candidates)if(existing.has(c.p))add(c)}
  const available=candidates.filter(c=>c.shapes.every(s=>s.l>=4&&s.h<=size.x-4&&s.t>=4&&s.b<=size.y-4));
@@ -1294,14 +1306,14 @@ function mapVisualGroups(items,map,zoom,dimensions=null){
  while(primary.length<(sparse?6:10)){
   let best=null,score=-Infinity;
   for(const c of available){
-   if(chosen.has(c.p)||c.shapes.some(s=>occupied.some(q=>mapShapesOverlap(s,q))))continue;
+   if(chosen.has(c.p)||!canFeature(c)||c.shapes.some(s=>occupied.some(q=>mapShapesOverlap(s,q))))continue;
    const distance=primary.length?Math.min(...primary.map(g=>{const p=map.latLngToContainerPoint(g.point);return Math.hypot(p.x-c.pt.x,p.y-c.pt.y)})):span-Math.hypot(c.pt.x-size.x/2,c.pt.y-size.y/2);
    const v=(mapGroupSelected(c.g)?4:0)+(!types.has(c.type)?.55:0)+(c.g.items.length>1?.25:0)+distance/span;
    if(v>score||(v===score&&(!best||c.key<best.key))){best=c;score=v}
   }
   if(!best)break;add(best);
  }
- if(!primary.length&&candidates.length){const c=candidates.reduce((a,b)=>Math.hypot(a.pt.x-size.x/2,a.pt.y-size.y/2)<=Math.hypot(b.pt.x-size.x/2,b.pt.y-size.y/2)?a:b);add(c)}
+ if(!primary.length&&candidates.length){const eligible=candidates.filter(canFeature);if(eligible.length){const c=eligible.reduce((a,b)=>Math.hypot(a.pt.x-size.x/2,a.pt.y-size.y/2)<=Math.hypot(b.pt.x-size.x/2,b.pt.y-size.y/2)?a:b);add(c)}}
  const remaining=[];
  for(const g of base){
   const rest=g.items.filter(p=>!chosen.has(p));if(!rest.length||(sparse&&mapPickupCount({items:rest})<7&&!routeSelectionMap()))continue;
@@ -1383,7 +1395,7 @@ function updateMapMarkers(){
     }else if((single||bundle)&&!compact){
       const html=bundle?mapBundlePinHTML(g,selected):mapSinglePinHTML(first,selected);
       title=(bundle?demoSellerDisplay(first)+' · '+g.items.length+' produkti · 1 pietura':first.name)+' · '+first.place+(first.testOffer?' · TESTA PIEDĀVĀJUMS':'');
-      icon=L.divIcon({className:'laukur-pin'+(g.sparse?' map-sparse-pin':''),html,iconSize:g.sparse?[62,27]:bundle?[84,36]:[76,36],iconAnchor:g.sparse?[31,27]:bundle?[42,36]:[38,36],popupAnchor:g.sparse?[0,-26]:[0,-35]});
+      icon=L.divIcon({className:'laukur-pin'+(g.sparse?' map-sparse-pin':''),html,iconSize:g.sparse?(bundle?[59,27]:[54,27]):bundle?[84,36]:[76,36],iconAnchor:g.sparse?(bundle?[29.5,27]:[27,27]):bundle?[42,36]:[38,36],popupAnchor:g.sparse?[0,-26]:[0,-35]});
     }else{
       const count=mapPickupCount(g),n=mapCompactSize(count,zoom),[dx,dy]=g.offset||[0,0];
       title=bundle?demoSellerDisplay(first)+' · '+mapPickupSummary(g):single?first.name+' · '+first.place+(first.testOffer?' · TESTA PIEDĀVĀJUMS':''):mapPickupSummary(g)+' · '+(g.points.length===1?first.place:'tuvumā')+(g.items.some(p=>p.testOffer)?' · ietver testa datus':'');

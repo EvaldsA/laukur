@@ -279,7 +279,7 @@ function buildLaukurGuide(signedIn){
  const steps=[
   mapStep('Iepazīsti karti','Ar pogu Apkārtnē meklē tuvākos produktus. Izvēlies kartīti tieši kartē, lai apskatītu piedāvājumu un sāktu rezervāciju. Attālinot karti, piedāvājumi apvienojas ciparotos apļos; pietuvini, lai redzētu atsevišķas kartītes.',['.market-nearby-tab']),
   mapStep('Meklē apkārtnē','Atver Apkārtnē. Izvēlies produktu un meklēšanu savā apkārtnē, pilsētā vai visā Latvijā. Pilsētas un apkārtnes rādiusu vari mainīt.',['.nearby-scope','#nearbyProduct','.nearby-sheet-head'],'offers',{contextSelector:'#nearbySheet[data-panel="offers"]'}),
-  mapStep('Salīdzini piedāvājumus','Piedāvājumi ir sakārtoti produktu kategorijās. Izvērs kategoriju un salīdzini cenas, attālumu vai produktus, ko iespējams paņemt vienā pieturā.',['.nearby-category-toggle','.nearby-results-label','#nearbyProduct','.nearby-sheet-head'],'offers'),
+  mapStep('Salīdzini piedāvājumus','Piedāvājumi ir sakārtoti produktu kategorijās. Izvērs kategoriju un salīdzini cenas, attālumu vai produktus, ko iespējams paņemt vienā pieturā.',['.nearby-category-toggle','.nearby-results-label','#nearbyProduct','.nearby-sheet-head'],'offers',{contextSelector:'#nearbySheet[data-panel="offers"]'}),
   mapStep('Apskati produktu',signedIn?'Apskati cenu, aprakstu un foto. Ar − un + maini daudzumu un redzi kopējo cenu.':'Apskati cenu, aprakstu un foto. Ar − un + izvēlies daudzumu un redzi kopējo cenu. Lai rezervētu, pieraksties.',['#nearbySheet[data-panel="product"] .nearby-offer-item','.nearby-sheet-head','.market-nearby-tab'],'product',{sample:true,fullProduct:true})
  ];
  if(signedIn){

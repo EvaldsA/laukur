@@ -888,3 +888,9 @@ html[data-laukur-theme=dark] #cloudSingleReserveDialog{
 html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product{background:var(--app-night-card);color:var(--app-night-text)}
 html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product b{color:var(--app-night-text)}
 html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product small{color:var(--app-night-muted)}
+
+/* Place the live sizing example beside its own visibility setting. */
+.live-pickup-queue-setting{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--app-night-line,#dce5d8)}
+.live-pickup-queue-setting .map-settings-toggle{flex:1 1 124px;padding:0;border-bottom:0;align-items:center;min-width:0}
+.live-pickup-queue-setting .live-pickup-size-preview{flex:0 0 auto;padding:0;margin-inline-start:auto;max-width:100%}
+.live-pickup-queue-setting .live-queue-label{white-space:nowrap}

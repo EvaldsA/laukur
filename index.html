@@ -522,7 +522,7 @@ html[data-laukur-theme=dark].workspace-overlay-mode .workspace-panel :is(a,a:vis
 @media(max-height:520px){.workspace-panel{top:4px;bottom:4px}.workspace-panel-head{padding-top:2px}.workspace-panel-head .nearby-tool{width:34px;height:34px;min-width:34px}}
 
 /* Route potential stops retain their selection when panels are minimized. */
-.route-offer-tile.is-selected,.route-offer-tile.is-test-offer.is-selected{background:#d6edda!important;border-color:#38834b!important;color:#163d24!important}.route-offer-tile.is-selected small{color:#315c3c}.route-selected-offers{display:grid;gap:10px;margin-top:16px;scroll-margin-top:8px}.route-selected-offers h3{margin:0}.route-selected-card .basket-remove{margin-left:auto;align-self:flex-start;flex-shrink:0}.route-selected-jump{margin-bottom:8px}.laukur-pin-content.map-route-selected,.map-compact-count.map-route-selected,.map-country-marker.map-route-selected{background:#d6edda!important;border-color:#38834b!important;color:#163d24!important;box-shadow:0 0 0 2px #38834b!important;opacity:1!important}
+.route-offer-tile.is-selected,.route-offer-tile.is-test-offer.is-selected{background:#d6edda!important;border-color:#38834b!important;color:#163d24!important}.route-offer-tile.is-selected small{color:#315c3c}.route-selected-offers{display:grid;gap:10px;margin-top:16px;scroll-margin-top:8px}.route-selected-offers h3{margin:0}.route-selected-card .basket-remove{margin-left:auto;align-self:flex-start;flex-shrink:0}.route-selected-jump{margin-bottom:8px}.route-flow-sheet .route-primary-products>.stop-plan{margin:0 0 12px}.route-other-offers{margin:12px 0 4px}.route-other-offers-toggle{display:flex;align-items:center;gap:8px;text-align:left;width:100%;min-height:44px;background:var(--app-night-control,#edf3eb);border:1px solid var(--app-night-line,#ccdccc);color:var(--app-night-text,#23432e);border-radius:12px;padding:10px 12px;font-weight:650}.route-other-offers-toggle>span:first-child{flex:1;min-width:0}.route-other-offers-toggle .sell-count{flex-shrink:0}.route-other-offers-arrow{font-size:18px;line-height:1}.route-other-offers-body{padding-top:10px}.route-other-offers-body[hidden]{display:none}.laukur-pin-content.map-route-selected,.map-compact-count.map-route-selected,.map-country-marker.map-route-selected{background:#d6edda!important;border-color:#38834b!important;color:#163d24!important;box-shadow:0 0 0 2px #38834b!important;opacity:1!important}
 
 /* Consistent panel motion. The map and ordinary data refreshes do not animate. */
 .laukur-panel-ghost{position:fixed!important;pointer-events:none!important;z-index:90!important;isolation:isolate;overflow:hidden!important}
@@ -2405,7 +2405,7 @@ function routeStopPopup(route,index){
  return '<h3>'+esc('Pietura '+(index+1)+' · '+(g?.seller||point.seller))+'</h3><p>'+esc(point.place||'')+'</p><strong>Ierašanās ap '+esc(stopArrival(route.arrivals[index],index))+'</strong><p>'+stopWait+' min saņemšanai</p>'+(g?g.items.map(o=>'<small>'+esc(o.icon)+' '+esc(o.name)+' · '+o.amount+' '+esc(o.unit)+'</small>').join(''):'');
 }
 
-const routeStepTitles=['','Maršruts','Filtri','Piedāvājumi pa ceļam','Rezervācijas un pieturas','Izvēlies maršrutu'];
+const routeStepTitles=['','Maršruts','Filtri','Piedāvājumi pa ceļam','Maršruta pieturas','Izvēlies maršrutu'];
 let routeOpenSteps=new Set([1]),routeFilterOpen=false,routeOfferPreviewTimer=null,routeOfferDetailKey=null,routeOfferGridScroll=0;
 function routeDashboard(){
  const ready=!!routeData,picking=routePicking(),items=ready&&!picking?routeMatches():[],shown=ready?(picking?routeData:displayedRoute()):null,selection=ready?selectedStops():null,plan=ready&&!picking?activeStopPlan(selection):null;
@@ -2415,7 +2415,7 @@ function routeStepSubtitle(n,d){
  if(n===1){const a=from.trim(),b=to.trim();return a||b?(a||'Sākumpunkts')+' → '+(b||'Galamērķis'):'Norādi sākumpunktu un galamērķi'}
  if(n===2){if(!d.ready)return 'Pēc maršruta aprēķina';if(d.selection.stops.length&&!d.plan)return routeKm(d.shown.distance/1000)+' · '+(d.selection.stops.length>10||stopPlanErrorKey===d.selection.key?'Pieturas vēl jāaprēķina':'Pārrēķina pieturas…');return routeKm(d.shown.distance/1000)+' · '+routeTime(routeTotalSeconds(d))+(d.selection.stops.length?' · '+d.selection.stops.length+' '+(d.selection.stops.length===1?'pietura':'pieturas'):'')}
  if(n===3)return d.ready?d.items.length+' piedāvājumi'+(d.selected?' · '+d.selected+' atzīmēti':''):'Atzīmē vēlamos produktus';
- if(n===4)return d.selected?d.selected+' '+(d.selected===1?'produkts':'produkti'):'Pārskati un nosūti pieprasījumus';
+ if(n===4)return d.selected?d.selected+' '+(d.selected===1?'produkts':'produkti'):'Pārskati maršruta pieturas';
  return '';
 }
 function routeStepShell(n,body,d){
@@ -2485,7 +2485,8 @@ function routeMapContent(d){
  return '<div class="route-summary"><div><strong>'+routeKm(d.shown.distance/1000)+'</strong><small>'+(d.shown===routeData?'Attālums':'Attālums ar pieturām')+'</small></div><div><strong>'+routeTime(routeTotalSeconds(d))+'</strong><small>'+(d.plan?'Ar saņemšanas pauzēm':'Aptuvenais braukšanas laiks')+'</small></div></div>'+routeAutomaticStatus(d)+map(routeMapItems(d))+'<p class="route-summary-info">Maršruts no OSRM (bez tiešsaistes satiksmes datiem). Produktu attālums mērīts taisnā līnijā līdz maršrutam.</p>'+(cloudUser?cloudMarketStatus():'')+'<button type="button" class="wide" onclick="routeNavigateStep(3)">Skatīt piedāvājumus ('+d.items.length+')</button>';
 }
 function routeProductKey(p){return p.testOffer?'fixture:'+p.testId:p.cloud?'cloud:'+p.cloudId:'demo:'+p.i}
-function routeResetOfferDetail(){routeOfferDetailKey=null;routeOfferGridScroll=0}
+let routeOtherOffersOpen=null;
+function routeResetOfferDetail(){routeOfferDetailKey=null;routeOfferGridScroll=0;routeOtherOffersOpen=null}
 let routeOfferSort='stops';
 function routeSetOfferSort(value){if(!['stops','time','price'].includes(value))return;routeOfferSort=value;refreshRouteResults()}
 function routeOfferSortControl(){
@@ -2547,7 +2548,8 @@ function routePotentialCanToggle(p){
 function routeTogglePotential(i){
  if(page!==1||!routeData||routePicking())return false;
  const p=db.products[i];if(!routePotentialCanToggle(p&&{...p,i}))return false;
- routeCancelOfferPreview();cloudToggleTrip(i);return true;
+ const first=!cloudTrip.size&&routeCurrentStep()===3&&routeOtherOffersOpen===null;
+ routeCancelOfferPreview();cloudToggleTrip(i);if(first&&cloudTrip.size){const body=$('routeFlowBody');if(body)body.scrollTop=0}return true;
 }
 function routeOpenOffer(i){return routeTogglePotential(i)}
 function routeSelectedProducts(){
@@ -2573,15 +2575,22 @@ function routeBackToOffers(){
  const body=$('routeFlowBody');if(body)body.scrollTop=scroll;
  if(previous)$('routeOfferTile'+previous.i)?.focus({preventScroll:true});
 }
+function routeToggleOtherOffers(){
+ const open=routeOtherOffersOpen??!cloudTrip.size;
+ routeOtherOffersOpen=!open;refreshRouteResults();
+}
 function routeProductsContent(d){
  if(!d.ready)return routeUnavailableNote();
  const status=cloudMarketLoading?'<p role="status">Ielādē piedāvājumus…</p>':cloudMarketError?cloudMarketStatus():marketTruncated?'<p role="status">Rādīta daļa maršruta piedāvājumu. Samazini meklēšanas rādiusu.</p>':'';
- const ordered=routeOrderedOffers(d),selected=routeOrderedOffers({...d,items:routeSelectedProducts()});
- return status+routeOfferSortControl()+(selected.length?'<button type="button" class="wide route-step-secondary route-selected-jump" onclick="routeScrollToSelected()">↓ Atzīmētie produkti · '+selected.length+'</button>':'<p class="route-screen-note">Atzīmē produktus kartē vai šeit — tie automātiski kļūs par plānotajām pieturām.</p>')+(ordered.length?routeOfferGroupsHTML(ordered):'<p class="route-screen-note">Nav atbilstošu piedāvājumu.</p>')+'<div id="routeSelectedOffers" class="route-selected-offers"><h3>Atzīmētie produkti · '+selected.length+'</h3>'+(selected.length?pickupSavingsHTML(d.selection)+routeSelectedGroupsHTML(selected)+'<small>Atzīmēšana pati par sevi neko nerezervē.</small>':'<p class="route-screen-note">Vēl nav atzīmētu produktu.</p>')+'</div>';
+ const remaining=d.items.filter(p=>p.cloud?!cloudTrip.has(p.cloudId):!db.cart.some(o=>o.i===p.i));
+ const open=routeOtherOffersOpen??!cloudTrip.size;
+ const selected=cloudTrip.size?'<div id="routeSelectedOffers" class="route-primary-products">'+pickupSavingsHTML(d.selection)+cloudTripView()+'</div>':'<div id="routeSelectedOffers" class="route-primary-products"><h3>Maršrutam atzīmētie produkti</h3><p class="route-screen-note">Vēl nav atzīmētu produktu. Pievieno tos kartē vai piedāvājumu sarakstā.</p>'+cloudFeedbackHTML()+'</div>';
+ const other='<section class="route-other-offers"><button type="button" class="route-other-offers-toggle" id="routeOtherOffersToggle" aria-expanded="'+open+'" aria-controls="routeOtherOffersBody" onclick="routeToggleOtherOffers()"><span>Pārējie piedāvājumi</span><span class="sell-count">'+remaining.length+'</span><span class="route-other-offers-arrow" aria-hidden="true">'+(open?'⌃':'⌄')+'</span></button><div class="route-other-offers-body" id="routeOtherOffersBody" '+(open?'':'hidden')+'>'+(open?(remaining.length?routeOfferSortControl()+routeOfferGroupsHTML(routeOrderedOffers({...d,items:remaining})):'<p class="route-screen-note">Nav citu atbilstošu piedāvājumu.</p>'):'')+'</div></section>';
+ return selected+status+other;
 }
 function routeReserveContent(d){
  if(!d.ready)return routeUnavailableNote();
- return routeAutomaticStatus(d)+pickupSavingsHTML(d.selection)+(d.plan?'<div class="route-flow-stops">'+d.plan.stops.map((s,i)=>'<div><span class="route-stop-number">'+(i+1)+'</span><span><b>'+esc(s.seller)+'</b><small>'+esc(s.place||'')+' · ap '+esc(stopArrival(d.plan.arrivals[i],i))+'</small></span></div>').join('')+'</div>':'')+(cartView()||'<p class="route-screen-note">Vēl nav atzīmētu produktu.</p>')+'<p class="route-summary-info">Braukšanas laiks ir aptuvens, bez tiešsaistes satiksmes datiem.</p>';
+ return routeAutomaticStatus(d)+pickupSavingsHTML(d.selection)+(d.plan?'<div class="route-flow-stops">'+d.plan.stops.map((s,i)=>'<div><span class="route-stop-number">'+(i+1)+'</span><span><b>'+esc(s.seller)+'</b><small>'+esc(s.place||'')+' · ap '+esc(stopArrival(d.plan.arrivals[i],i))+'</small></span></div>').join('')+'</div>':'')+(!d.selected?'<p class="route-screen-note">Vēl nav atzīmētu produktu.</p>':'')+'<p class="route-summary-info">Braukšanas laiks ir aptuvens, bez tiešsaistes satiksmes datiem.</p>';
 }
 function routeInputContent(){
  return '<datalist id="routePlaces">'+Object.keys(routePlaces).map(name=>'<option value="'+esc(name)+'"></option>').join('')+'</datalist><label for="routeStart">No kurienes?</label><div class="nearby-city-field route-start-field"><input id="routeStart" list="routePlaces" placeholder="Mana atrašanās vieta vai pilsēta" value="'+esc(from)+'" oninput="changeStart(this.value)">'+locationFieldButton('routeLocate','useMyLocation(true)',locationPending)+'</div><small class="location-status" role="status" aria-live="polite">'+esc(locationMessage)+'</small><label for="routeDestination">Uz kurieni?</label><input id="routeDestination" list="routePlaces" placeholder="Piem., Rīga" value="'+esc(to)+'" oninput="changeDestination(this.value)"><label for="routeDeparture">Izbraukšanas laiks</label><input id="routeDeparture" type="datetime-local" max="'+esc(reservationMaxDeparture())+'" value="'+esc(stopDeparture||defaultDeparture())+'" onchange="changeStopDeparture(this.value)"><small>Rezervācijas līdz 5 dienām uz priekšu.</small><button type="button" class="wide" id="calculateRouteButton" onclick="calculateRoute()" '+(!routeReady()||routePending||locationPending||!reservationWithinLimit(stopDeparture)?'disabled':'')+'>'+(routePending?'Aprēķina maršrutu…':'Aprēķināt maršrutu')+'</button><div id="routeInputStatus" role="status">'+routeInputStatus()+'</div><p class="route-screen-note">Maršruta aprēķinam sākuma un beigu koordinātas tiek nosūtītas OSRM demo pakalpojumam.</p>';
@@ -2625,7 +2634,7 @@ function routeFlowFooter(n,d){
  if(n===2&&cloudMarketError)return '<button type="button" class="wide" onclick="cloudLoadMarket()">Atjaunot piedāvājumus</button>';
  if(n===2)return '<button type="button" class="route-step-secondary" onclick="routeMinimizePanel()">Atlasīt kartē</button><button type="button" onclick="routePreviewOffers()" '+(!marketScopeReady()?'disabled':'')+'>'+(marketScopeReady()?'Skatīt piedāvājumus':'Ielādē piedāvājumus…')+' (<span id="routeFilteredCount">'+d.items.length+'</span>)</button>';
  if(n===3)return '<button type="button" class="route-step-secondary" onclick="routeMinimizePanel()">Karte</button><button type="button" onclick="routeNavigateStep(4)" '+(!d.selected?'disabled':'')+'>Pieturas · '+(d.selection?.stops.length||0)+'</button>';
- if(n===4)return '<button type="button" class="route-step-secondary" onclick="routeNavigateStep(3)">‹ Produkti</button><button type="button" onclick="routeViewFinalMap()" '+(d.selection?.stops.length&&!d.plan?'disabled':'')+'>'+(d.plan?'Rādīt maršrutu ar pieturām':'Atvērt karti')+'</button>';
+ if(n===4)return '<button type="button" class="route-step-secondary" onclick="routeNavigateStep(3)">‹ Piedāvājumi</button><button type="button" onclick="routeViewFinalMap()" '+(d.selection?.stops.length&&!d.plan?'disabled':'')+'>'+(d.plan?'Rādīt maršrutu ar pieturām':'Atvērt karti')+'</button>';
  return '';
 }
 function routePage(){

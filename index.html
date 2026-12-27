@@ -1972,8 +1972,8 @@ function nearbyAdvanceCityAuto(data,scope){
  const previous=nearbyCityRadius,next=nearbyCityAdaptiveDecision(data.products,data.truncated,nearbyCityAutoPhase,nearbyCityStartRadius,previous,center,scope.demo===true);
  nearbyCityAutoPhase=next.phase;nearbyCityRadius=next.radius;return previous!==next.radius;
 }
-function nearbyItems(base=nearbyBaseItems(),forMap=false){
- let items=base.filter(p=>!nearbyProduct||p.name===nearbyProduct);
+function nearbyItems(base=nearbyBaseItems(),forMap=false,ignoreProduct=false){
+ let items=base.filter(p=>ignoreProduct||!nearbyProduct||p.name===nearbyProduct);
  if(!forMap&&nearbyScope==='all'&&!nearbyScopeChosen&&marketCurrent?.scope.kind==='viewport')items=items.filter(p=>marketPointIn(marketViewport(0),p));
  if(nearbyScope==='city'){if(nearbyCity)items=items.filter(p=>nearbyCityMatchProduct(p,nearbyCity));else if(!forMap)return []}
  if(nearbyScope==='near'){
@@ -2127,10 +2127,11 @@ function nearbyGroupedResults(items){
  if(!items.length)return '';
  const sort=nearbySortControl();
  if(nearbyProduct)return sort+nearbySortedCards(items);
- const groups=new Map();for(const p of items){const icon=productIconSet.has(p.iconOverride)?p.iconOverride:productIconSet.has(p.icon)?p.icon:automaticProductIcon(p.name,p.category);const key=routeCategoryGroups.find(g=>g[3].includes(icon))?.[0]||'other';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p)}
- const first=routeCategoryGroups.find(g=>groups.has(g[0]))?.[0];
+ const groups=new Map();for(const p of items){const key=categoryGroupKey(p);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p)}
+ const ordered=rankCategoryEntries(routeCategoryGroups,items,categoryGroupKey).filter(([key])=>groups.has(key));
+ const first=ordered[0]?.[0];
  const open=guideIsActive()&&laukurGuideIndex===2?(groups.has(nearbyOpenCategory)?nearbyOpenCategory:first):nearbyOpenCategory;
- return sort+routeCategoryGroups.filter(([key])=>groups.has(key)).map(([key,icon,label])=>{
+ return sort+ordered.map(([key,icon,label])=>{
   const offers=groups.get(key),expanded=open===key;
   return '<section class="nearby-category"><button type="button" class="nearby-category-toggle" data-category="'+key+'" aria-expanded="'+expanded+'" aria-controls="nearbyCategory-'+key+'" onclick="nearbyToggleCategory(this.dataset.category)"><span class="category-icon" aria-hidden="true">'+icon+'</span><span>'+esc(label)+'</span><span class="category-count">'+offers.length+'</span><span class="category-chevron" aria-hidden="true">'+(expanded?'⌃':'⌄')+'</span></button><div id="nearbyCategory-'+key+'" class="nearby-category-body" '+(expanded?'':'hidden')+'>'+(expanded?nearbySortedCards(offers):'')+'</div></section>';
  }).join('');
@@ -2159,7 +2160,8 @@ function nearbySheet(items,options,unknown){
  return '<section class="nearby-sheet" id="nearbySheet" data-panel="'+esc(nearbyPanel)+'" aria-label="'+esc(title)+'"><div class="nearby-sheet-head"><h2>'+esc(title)+'</h2>'+nearbyTool('close','Aizvērt paneli',"nearbyPanel='';render()")+'</div><div class="nearby-sheet-body" id="nearbySheetBody">'+content+'</div></section>';
 }
 function nearbyPage(){
- const base=nearbyBaseItems(),options=[...new Set([...base.map(p=>p.name),...(nearbyScope==='all'&&nearbyScopeChosen&&nearbyProduct?[...marketCache.values()].flatMap(x=>x.products.filter(p=>testOffersEnabled||!p.testOffer).map(p=>p.name)):[])])].sort((a,b)=>a.localeCompare(b,'lv'));
+ const base=nearbyBaseItems(),scopeItems=nearbyPanel==='offers'?nearbyItems(base,false,true):[],options=[...new Set([...base.map(p=>p.name),...(nearbyScope==='all'&&nearbyScopeChosen&&nearbyProduct?[...marketCache.values()].flatMap(x=>x.products.filter(p=>testOffersEnabled||!p.testOffer).map(p=>p.name)):[])])],nameCounts=countCategoryEntries(scopeItems,p=>p.name);
+ options.sort((a,b)=>(nameCounts.get(b)||0)-(nameCounts.get(a)||0)||a.localeCompare(b,'lv'));
  if(nearbyProduct&&!options.includes(nearbyProduct))options.push(nearbyProduct);
  const items=nearbyItems(base),mapItems=nearbyItems(base,true),unknown=mapItems.filter(p=>!productCoords(p)).length,tripCount=cloudUser?cloudTrip.size:0;
  const pane=(name)=>'aria-expanded="'+(nearbyPanel===name)+'" aria-controls="nearbySheet"';
@@ -2198,6 +2200,7 @@ function refreshRouteResults(){
  const btn=$('calculateRouteButton');if(btn){btn.disabled=locationPending||routePending||!routeReady()||!reservationWithinLimit(stopDeparture);btn.textContent=routePending?'Aprēķina maršrutu…':'Aprēķināt maršrutu'}
  const status=$('routeInputStatus');if(status)status.innerHTML=routeInputStatus();
  const count=$('routeFilteredCount');if(count)count.textContent=String(d.items.length);
+ if(n===2)routePaintCategories();
  mountMap();
 }
 function routeAmount(i){const p=db.products[i];if(!p)return 0;return Math.max(1,Math.min(available(i),routeAmounts.get(i)??db.cart.find(o=>o.i===i)?.amount??1))}
@@ -2291,23 +2294,41 @@ const routeCategoryGroups=[
  ['other','🌱','Citi',['🌱']]
 ];
 const routeCategorySet=new Set();
+// Use listing counts, not mixed quantities (kg/l/pieces). Preserve the canonical
+// category order for ties, and never reorder the name/icon classification rules.
+function categoryOfferIcon(p){return productIconSet.has(p.iconOverride)?p.iconOverride:productIconSet.has(p.icon)?p.icon:automaticProductIcon(p.name,p.category)}
+function categoryGroupKey(p){const icon=categoryOfferIcon(p);return routeCategoryGroups.find(g=>g[3].includes(icon))?.[0]||'other'}
+function countCategoryEntries(items,keyFor){
+ const counts=new Map(),seen=new Set();for(const p of items){const id=p.cloudId;if(id&&seen.has(id))continue;if(id)seen.add(id);const key=keyFor(p);counts.set(key,(counts.get(key)||0)+1)}return counts;
+}
+function rankCategoryEntries(entries,items,keyFor){const counts=countCategoryEntries(items,keyFor);return [...entries].sort((a,b)=>(counts.get(b[0])||0)-(counts.get(a[0])||0))}
+function loadedCategoryOffers(){return db.products.filter((p,i)=>p&&offerVisible(i))}
+function routeRankedCategories(){
+ const offers=loadedCategoryOffers().filter(p=>marketInScope(p)&&(!routeData||routeDistance(p)<=radius));
+ return rankCategoryEntries(routeCategoryGroups,offers,categoryGroupKey);
+}
+function rankedProductIcons(){return rankCategoryEntries(productIconGroups,loadedCategoryOffers(),categoryOfferIcon)}
 function routeCategoryMatches(p){
  if(!routeCategorySet.size)return true;
- const icon=productIconSet.has(p.icon)?p.icon:automaticProductIcon(p.name,p.category);
- const group=routeCategoryGroups.find(g=>g[3].includes(icon));
- return routeCategorySet.has(group?.[0]||'other');
+ return routeCategorySet.has(categoryGroupKey(p));
 }
 function routeCategoryButtons(){
- return '<div class="route-category-grid" role="group" aria-label="Produktu kategorijas">'+[['all','🧺','Visi'],...routeCategoryGroups].map(([key,icon,label])=>'<button type="button" class="route-category-chip" data-route-category="'+key+'" aria-pressed="'+(key==='all'?!routeCategorySet.size:routeCategorySet.has(key))+'" onclick="routeToggleCategory(this.dataset.routeCategory)"><span aria-hidden="true">'+icon+'</span><span>'+esc(label)+'</span></button>').join('')+'</div>';
+ return '<div class="route-category-grid" role="group" aria-label="Produktu kategorijas">'+[['all','🧺','Visi'],...routeRankedCategories()].map(([key,icon,label])=>'<button type="button" class="route-category-chip" data-route-category="'+key+'" aria-pressed="'+(key==='all'?!routeCategorySet.size:routeCategorySet.has(key))+'" onclick="routeToggleCategory(this.dataset.routeCategory)"><span aria-hidden="true">'+icon+'</span><span>'+esc(label)+'</span></button>').join('')+'</div>';
 }
 function routePaintCategories(){
- document.querySelectorAll('[data-route-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.routeCategory==='all'?!routeCategorySet.size:routeCategorySet.has(b.dataset.routeCategory))));
+ const grid=document.querySelector('.route-category-grid');if(!grid)return;
+ const buttons=new Map([...grid.querySelectorAll('[data-route-category]')].map(b=>[b.dataset.routeCategory,b]));
+ const order=['all',...routeRankedCategories().map(g=>g[0])],current=[...buttons.keys()];
+ if(order.some((key,i)=>key!==current[i])){
+  const focused=document.activeElement;for(const key of order){const b=buttons.get(key);if(b)grid.append(b)}if(focused&&grid.contains(focused))focused.focus({preventScroll:true});
+ }
+ for(const [key,b] of buttons)b.setAttribute('aria-pressed',String(key==='all'?!routeCategorySet.size:routeCategorySet.has(key)));
 }
 function routeToggleCategory(key){
  if(key==='all')routeCategorySet.clear();else if(routeCategoryGroups.some(g=>g[0]===key)){if(routeCategorySet.has(key))routeCategorySet.delete(key);else routeCategorySet.add(key)}else return;
  routePaintCategories();refreshRouteResults();
 }
-function routeFilterSummary(){return radius+' km · '+(routeCategorySet.size?routeCategoryGroups.filter(g=>routeCategorySet.has(g[0])).map(g=>g[2]).join(', '):'Visi produkti')+(query.trim()?' · '+query.trim():'')+' · '+stopWait+' min/pietura'}
+function routeFilterSummary(){return radius+' km · '+(routeCategorySet.size?routeRankedCategories().filter(g=>routeCategorySet.has(g[0])).map(g=>g[2]).join(', '):'Visi produkti')+(query.trim()?' · '+query.trim():'')+' · '+stopWait+' min/pietura'}
 function routeFilters(){
  return '<div class="route-filter-fields"><label for="routeRadius">Attālums no maršruta</label><select id="routeRadius" onchange="routeSetRadius(this.value)">'+[1,5,10,20].map(n=>'<option value="'+n+'" '+(radius===n?'selected':'')+'>'+n+' km</option>').join('')+'</select>'+(routeAllOptions.length>1?'<button type="button" class="wide route-filter-clear" onclick="routeReopenAlternatives()">Salīdzināt maršrutus</button>':'')+'<label>Produktu kategorijas</label>'+routeCategoryButtons()+'<label for="routeQuery">Meklēt produktu (pēc izvēles)</label><input id="routeQuery" placeholder="Zemenes, olas, medus..." value="'+esc(query)+'" oninput="query=this.value;refreshRouteResults()"><label for="routeStopWait">Laiks katrā pieturā</label><select id="routeStopWait" onchange="changeStopWait(this.value)">'+[5,10].map(n=>'<option value="'+n+'" '+(n===stopWait?'selected':'')+'>'+n+' min</option>').join('')+'</select>'+testOfferSwitch()+'<button type="button" class="wide route-filter-clear" onclick="routeClearFilters()">Notīrīt filtrus</button></div><p class="route-summary-info">Attālums mērīts taisnā līnijā līdz maršrutam.</p>';
 }
@@ -2675,7 +2696,7 @@ async function sellLoadPriceAdvice(ctx,req){
  sellPriceAdvicePaint();
 }
 function productIconField(d){
-  return '<div class="product-icon-field"><span id="productIconPreview" class="product-icon-preview" aria-live="polite">'+esc(chosenProductIcon(d))+'</span><div><label for="productIconChoice">Produkta kategorija un ikona</label><select id="productIconChoice"><option value="">Automātiski · '+esc(productCategoryForIcon(automaticProductIcon(d.name)))+'</option>'+productIconGroups.map(([icon,label])=>'<option value="'+esc(icon)+'" '+(d.iconOverride===icon?'selected':'')+'>'+esc(icon)+' '+esc(label)+'</option>').join('')+'</select></div></div>';
+  return '<div class="product-icon-field"><span id="productIconPreview" class="product-icon-preview" aria-live="polite">'+esc(chosenProductIcon(d))+'</span><div><label for="productIconChoice">Produkta kategorija un ikona</label><select id="productIconChoice"><option value="">Automātiski · '+esc(productCategoryForIcon(automaticProductIcon(d.name)))+'</option>'+rankedProductIcons().map(([icon,label])=>'<option value="'+esc(icon)+'" '+(d.iconOverride===icon?'selected':'')+'>'+esc(icon)+' '+esc(label)+'</option>').join('')+'</select></div></div>';
 }
 let cloudProducts=[],cloudProductsLoading=false,cloudProductsError=false,cloudProductsReady=false,cloudProductsEpoch=0,cloudAuthGeneration=0,cloudPublishing=false,cloudPublishMessage='',cloudPublishPending=null;
 const CLOUD_PRODUCT_COLUMNS='id,seller_id,name,category,unit,price_cents,quantity,area,is_active,available_until,created_at,icon,latitude,longitude,photo_path,description,is_demo';

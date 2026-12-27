@@ -635,3 +635,36 @@ html[data-laukur-theme=dark] .route-history-row .route-history-star.is-starred{c
 .route-flow-stops .route-stop-focus{margin-left:auto;flex:0 0 36px;width:36px;height:36px;min-height:36px;padding:4px;background:var(--app-night-card,#edf3eb);border:1px solid var(--app-night-line,#dfe6dc);color:var(--app-night-green,#245c3b);font-size:20px;line-height:1;border-radius:9px}
 
 .sell-wizard-heading .sell-draft-reset{background:transparent;color:var(--app-night-muted,#52675a);border:0;font-size:12px;padding:4px 5px;text-decoration:underline;white-space:nowrap;min-height:32px}
+
+/* The map is a neutral landing view; the upper tabs open each search mode. */
+body.nearby-map-mode #main .nearby-mode>.market-tabs>button{
+ border:1px solid transparent;border-radius:11px;
+}
+body.nearby-map-mode #main .nearby-mode>.market-tabs>button[aria-pressed="false"]{
+ border-color:rgba(36,92,59,.32);
+}
+html[data-laukur-theme=dark] body.nearby-map-mode #main .nearby-mode>.market-tabs>button[aria-pressed="false"]{
+ border-color:rgba(181,215,193,.35);
+}
+body.nearby-map-mode #main .nearby-mode>.market-tabs.market-tabs-guest{
+ grid-template-columns:1fr;max-width:198px;margin-inline:auto;
+}
+/* Keep the offers sheet below the buttons; the other map sheets retain their own anchors. */
+body.nearby-map-mode #nearbySheet[data-panel="offers"]:not([hidden]){
+ max-height:min(87%,calc(100% - 90px));
+}
+@media(min-width:600px){
+ body.nearby-map-mode #nearbySheet[data-panel="offers"]:not([hidden]){
+  top:var(--map-side-top,78px);bottom:auto;
+  left:clamp(10px,calc(50% - 200px),calc(100% - 430px));right:auto;
+  width:min(420px,calc(100% - 20px));max-height:min(700px,calc(100% - var(--map-side-top,78px) - 16px));
+ }
+ body.nearby-map-mode .guest-map #nearbySheet[data-panel="offers"]:not([hidden]){
+  top:78px;left:50%;transform:translateX(-50%);max-height:min(700px,calc(100% - 94px));
+ }
+}
+@media(min-width:600px) and (max-height:520px){
+ body.nearby-map-mode .guest-map #nearbySheet[data-panel="offers"]:not([hidden]){
+  top:60px;max-height:calc(100% - 76px);
+ }
+}

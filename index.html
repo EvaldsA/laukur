@@ -542,6 +542,43 @@ dialog#laukurGuide{--laukur-dialog-shift:0px;--laukur-dialog-scale:1}
  }
  @supports not (transition-behavior:allow-discrete){.quick-request:not([hidden]){animation:laukur-dialog-enter 220ms cubic-bezier(.2,.8,.2,1) both}}
 }
+
+/* Route controls share one dock on larger displays; phones retain their bottom sheet. */
+.route-control-dock{display:contents}
+@media(min-width:600px) and (min-height:560px){
+ body.nearby-map-mode .route-fullscreen .route-control-dock{
+  position:absolute;z-index:5;top:66px;right:var(--map-edge-right,10px);bottom:16px;
+  width:min(540px,76%,calc(100% - 24px));display:grid;grid-template-columns:minmax(0,1fr) 108px;
+  grid-template-rows:auto minmax(0,1fr);gap:10px;align-items:start;pointer-events:none;
+ }
+ body.nearby-map-mode .route-fullscreen .route-control-dock>*{pointer-events:auto}
+ body.nearby-map-mode .route-fullscreen .route-control-dock #routeTopSummary{
+  position:relative;inset:auto;grid-column:1/-1;grid-row:1;width:min(440px,100%);max-width:none;margin:0;justify-self:end;
+ }
+ body.nearby-map-mode .route-fullscreen .route-control-dock #routeTopSummary:empty,
+ body.nearby-map-mode .route-fullscreen .route-control-dock #routePanelTools:empty{display:none}
+ body.nearby-map-mode .route-fullscreen .route-control-dock #routePanelTools{
+  position:relative;inset:auto;grid-column:2;grid-row:2;width:100%;max-width:none;margin:0;align-self:start;
+ }
+ body.nearby-map-mode .route-fullscreen .route-control-dock .route-flow-actions{grid-template-columns:1fr}
+ body.nearby-map-mode .route-fullscreen .route-control-dock .route-flow-tool{min-height:54px}
+ body.nearby-map-mode .route-fullscreen .route-control-dock #routeFlowSheet{
+  position:relative;inset:auto;grid-column:1;grid-row:2;justify-self:end;align-self:start;
+  width:100%;max-width:420px;max-height:min(700px,100%);min-height:0;margin:0;transform:none;
+ }
+ body.nearby-map-mode .route-fullscreen .route-control-dock #routeFlowSheet:is([data-step="1"],[data-step="5"]){
+  grid-column:1/-1;width:min(440px,100%);max-width:none;transform:none;
+ }
+ body.nearby-map-mode .route-fullscreen:not(.route-ready) .route-control-dock #routeFlowSheet{
+  grid-row:1/3;max-height:min(700px,100%);
+ }
+}
+@media(max-width:599px), (max-height:559px){
+ body.nearby-map-mode .route-fullscreen .route-control-dock #routeFlowSheet:is([data-step="1"],[data-step="5"]){
+  top:auto;bottom:16px;left:8px;right:8px;width:auto;max-width:440px;margin-inline:auto;transform:none;
+ }
+ body.nearby-map-mode .route-fullscreen .route-control-dock #routeFlowSheet[data-step="5"]{max-height:min(60%,calc(100% - 100px))}
+}
 </style><header><div class="header-top"><b>laukur.</b><div class="header-actions"><button type="button" class="header-icon" id="chatHeader" onclick="openInbox('chats')" aria-label="Sarakste" title="Sarakste" data-ui-title="header.chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/><path d="M8 11.5h9"/></svg><span class="inbox-badge" id="chatBadge" hidden></span></button><button type="button" class="header-icon" id="noticeHeader" onclick="openInbox('notices')" aria-label="Paziņojumi" title="Paziņojumi" data-ui-title="header.notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="inbox-badge" id="noticeBadge" hidden></span></button></div></div></header><main id="main"></main><nav id="nav"></nav><dialog id="welcomeIntro" aria-labelledby="welcomeIntroTitle" aria-describedby="welcomeIntroDescription"><button type="button" class="welcome-close" onclick="welcomeIntroDecline()" aria-label="Izlaist pamācību" data-ui-label="welcome.skipGuide">×</button><h2 id="welcomeIntroTitle" data-ui-text="welcome.title">Esi sveicināts Laukur!</h2><p id="welcomeIntroDescription" data-ui-text="welcome.tagline" class="welcome-tagline">Atrodi lauku labumus apkārtnē vai dodoties ceļā!</p><button type="button" class="wide" onclick="startWelcomeGuide()" data-ui-text="profile.guide">Iepazīt Laukur · pamācība</button><button type="button" class="welcome-skip" onclick="welcomeIntroDecline()" data-ui-text="welcome.skip">Izlaist</button></dialog><dialog id="googleWelcome" aria-labelledby="googleWelcomeTitle" aria-describedby="googleWelcomeHint"><h2 id="googleWelcomeTitle" data-ui-text="welcome.signIn">Pieraksties Laukur!</h2><p id="googleWelcomeHint" data-ui-text="welcome.signInText">Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.</p><button id="googleWelcomeButton" type="button" class="welcome-go" onclick="googleWelcomeSignIn()"><span id="googleWelcomeIcon" class="social-google" aria-hidden="true">G</span><span id="googleWelcomeButtonLabel">Turpināt ar Google</span></button><p class="welcome-error" id="googleWelcomeError" role="status"></p><button type="button" class="welcome-skip" onclick="googleWelcomeSkip()" data-ui-text="welcome.guest">Turpināt bez konta</button></dialog><dialog id="laukurGuide" aria-labelledby="guideTitle" aria-describedby="guideDescription"><div class="guide-spotlight" id="guideSpotlight" aria-hidden="true"></div><section class="guide-card" id="guideCard"><div class="guide-card-top"><span class="guide-progress" id="guideProgress"></span><button type="button" class="guide-skip" onclick="finishLaukurGuide()">Izlaist</button></div><div class="guide-progress-track" aria-hidden="true"><span id="guideProgressBar"></span></div><h2 id="guideTitle"></h2><p id="guideDescription" aria-live="polite"></p><div class="guide-actions"><button type="button" class="guide-previous" id="guidePrevious" onclick="moveLaukurGuide(-1)">Atpakaļ</button><button type="button" class="guide-next" id="guideNext" onclick="moveLaukurGuide(1)">Tālāk</button></div></section></dialog><dialog id="productPhotoDialog" aria-label="Produkta foto"><button type="button" class="photo-close" aria-label="Aizvērt foto" onclick="closeProductPhoto()">×</button><img id="productPhotoLarge" alt="Produkta foto"></dialog><dialog id="termsWelcome" aria-labelledby="termsWelcomeTitle" aria-describedby="termsWelcomeDescription"><h2 id="termsWelcomeTitle">Laukur lietošanas noteikumi</h2><p id="termsWelcomeDescription">Pirms turpini, iepazīsties ar Beta 0.1 noteikumu projektu. Laukur šobrīd darbojas testa vidē.</p><a class="terms-link" href="./terms.html" target="_blank" rel="noopener noreferrer">Lietošanas noteikumi · Beta 0.1 ↗</a><small class="terms-version">25.12.2026. · reāli maksājumi nav aktivizēti</small><label class="terms-agreement"><input id="termsAgreement" type="checkbox" onchange="termsPaint()"><span>Esmu iepazinies ar noteikumu projektu un piekrītu dalībai Laukur testa vidē.</span></label><p class="welcome-error" id="termsWelcomeError" role="status"></p><button id="termsConfirm" type="button" class="wide" onclick="termsConfirm()" disabled>Apstiprināt un turpināt</button><button id="termsRetry" type="button" class="wide" onclick="termsCheck()" hidden>Mēģināt vēlreiz</button><button id="termsDecline" type="button" class="welcome-skip" onclick="termsDecline()">Turpināt bez konta</button></dialog><dialog id="walletWelcome" aria-labelledby="walletWelcomeTitle" aria-describedby="walletWelcomeDescription"><h2 id="walletWelcomeTitle">Pievieno maksājumu karti</h2><p id="walletWelcomeDescription">Pievieno testa bankas karti, lai izmēģinātu produktu rezervēšanu ar maksājumu. Reāla nauda netiks iekasēta.</p><button type="button" class="wide" onclick="walletWelcomeAccept()">💳 Pievienot testa karti</button><button type="button" class="welcome-skip" onclick="walletWelcomeDecline()">Vēlāk</button></dialog><dialog id="guestAuthDialog" aria-labelledby="guestAuthTitle" aria-describedby="guestAuthText"><h2 id="guestAuthTitle">Nepieciešams pierakstīties</h2><p id="guestAuthText">Lai turpinātu, pieraksties savā Laukur kontā.</p><button type="button" class="wide" onclick="guestAuthSignIn()">Pierakstīties</button><button type="button" class="welcome-skip" onclick="$('guestAuthDialog').close()">Turpināt bez konta</button></dialog><dialog class="inbox-dialog" id="inboxDialog" aria-label="Sarakste un paziņojumi"></dialog><aside id="quickRequest" class="quick-request" hidden role="region" aria-label="Jauns rezervācijas pieprasījums"></aside><dialog id="cloudProblemDialog" class="review-dialog cloud-cancel-dialog" aria-label="Ziņot par problēmu"></dialog><dialog id="cloudCancelDialog" class="review-dialog cloud-cancel-dialog" aria-labelledby="cloudCancelTitle"></dialog><dialog id="cloudReviewDialog" class="review-dialog" aria-label="Darījuma atsauksme"></dialog><dialog id="reviewDialog" class="review-dialog" aria-label="Atsauksme"></dialog><script>
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -2474,7 +2511,7 @@ function routeFlowFooter(n,d){
 }
 function routePage(){
  syncAutomaticStops();const d=routeDashboard(),n=routeCurrentStep();
- return '<div class="nearby-stage route-fullscreen'+(d.ready?' route-ready':'')+'" id="routeFullscreen"><div id="routeMapArea" '+(d.ready?'':'inert aria-hidden="true"')+'>'+(d.ready?map(routeMapItems(d),true):workspaceBackgroundMap(true))+'</div><div class="nearby-mode">'+marketTabs()+'</div><div id="routeTopSummary">'+routeTopSummary(d)+'</div><div id="routePanelTools">'+routePanelTools(d,n)+'</div><section class="nearby-sheet route-flow-sheet" id="routeFlowSheet" data-step="'+n+'" '+(n?'':'hidden')+' aria-label="Maršruta plānošana"><div class="nearby-sheet-head"><h2 id="routeFlowTitle">'+esc(routeStepTitles[n]||'')+'</h2>'+nearbyTool('minimize','Minimizēt paneli',d.ready?'routeMinimizePanel()':'go(0)','id="routeFlowClose" '+(routePicking()?'hidden':''))+'</div><div class="nearby-sheet-body" id="routeFlowBody">'+routeFlowContent(n,d)+'</div><div class="route-flow-footer" id="routeFlowFooter">'+routeFlowFooter(n,d)+'</div></section><small class="route-map-message" id="mapTileStatus" role="status"></small></div>';
+ return '<div class="nearby-stage route-fullscreen'+(d.ready?' route-ready':'')+'" id="routeFullscreen"><div id="routeMapArea" '+(d.ready?'':'inert aria-hidden="true"')+'>'+(d.ready?map(routeMapItems(d),true):workspaceBackgroundMap(true))+'</div><div class="nearby-mode">'+marketTabs()+'</div><div class="route-control-dock"><div id="routeTopSummary">'+routeTopSummary(d)+'</div><div id="routePanelTools">'+routePanelTools(d,n)+'</div><section class="nearby-sheet route-flow-sheet" id="routeFlowSheet" data-step="'+n+'" '+(n?'':'hidden')+' aria-label="Maršruta plānošana"><div class="nearby-sheet-head"><h2 id="routeFlowTitle">'+esc(routeStepTitles[n]||'')+'</h2>'+nearbyTool('minimize','Minimizēt paneli',d.ready?'routeMinimizePanel()':'go(0)','id="routeFlowClose" '+(routePicking()?'hidden':''))+'</div><div class="nearby-sheet-body" id="routeFlowBody">'+routeFlowContent(n,d)+'</div><div class="route-flow-footer" id="routeFlowFooter">'+routeFlowFooter(n,d)+'</div></section></div><small class="route-map-message" id="mapTileStatus" role="status"></small></div>';
 }
 function routeToggleStep(n){
  routeResetOfferDetail();routeCancelOfferPreview();if(!routeStepTitles[n]||!routeData&&n!==1)return;
@@ -2498,9 +2535,9 @@ function panelMotionCurrent(){
 }
 function panelMotionFamily(key){return key.split(':')[0]}
 function panelMotionVector(key){
- if(window.innerWidth>=700&&window.innerHeight>=560){
+ if(window.innerWidth>=600&&window.innerHeight>=560){
   if(panelMotionFamily(key)==='nearby')return {offset:'-14px 0px',origin:'left top'};
-  if(panelMotionFamily(key)==='route'&&!['route:1','route:5'].includes(key))return {offset:'14px 0px',origin:'right top'};
+  if(panelMotionFamily(key)==='route')return {offset:'14px 0px',origin:'right top'};
  }
  return {offset:'0px 18px',origin:'center bottom'};
 }
@@ -2524,8 +2561,51 @@ function panelMotionBefore(nextKey){
  try{const anim=ghost.animate([{opacity:Number.isFinite(Number(computed.opacity))?Number(computed.opacity):1,translate:'0px 0px',scale:'1'},{opacity:0,translate:offset,scale:'.96'}],{duration:170,easing:'cubic-bezier(.4,0,.8,1)',fill:'forwards'});anim.onfinish=end;anim.oncancel=end;setTimeout(end,350)}catch{end()}
  return key;
 }
+
+/* FLIP the actual route controls between foldable/phone and wide layouts. */
+let routeDockPrevious=null,routeDockResizeFrame=0;
+const routeDockAnimations=new WeakMap();
+function routeDockRect(el){
+ if(!el||el.hidden||!el.getClientRects().length)return null;
+ const r=el.getBoundingClientRect();return r.width>0&&r.height>0?{x:r.left,y:r.top,w:r.width,h:r.height}:null;
+}
+function routeDockTrack(){
+ const root=$('routeFullscreen');if(!root){routeDockPrevious=null;return false}
+ const wide=window.matchMedia('(min-width:600px) and (min-height:560px)').matches,step=Number($('routeFlowSheet')?.dataset.step||0);
+ const prior=routeDockPrevious,switchLayout=!!prior&&prior.wide!==wide,switchStep=!!prior&&prior.step!==step;
+ const current={wide,step,boxes:{}};let movedSheet=false;
+ for(const id of ['routeTopSummary','routeFlowSheet','routePanelTools']){
+  const el=$(id),old=prior?.boxes[id];
+  if(!el||!el.childElementCount||el.hidden)continue;
+  const previousAnimation=routeDockAnimations.get(el);
+  // A routine refresh must not replace the target geometry with an in-flight animation rectangle.
+  if(!switchLayout&&!switchStep&&previousAnimation?.playState==='running'&&old){current.boxes[id]=old;continue}
+  if((switchLayout||switchStep)&&previousAnimation?.playState==='running')previousAnimation.cancel();
+  const box=routeDockRect(el);if(!box)continue;current.boxes[id]=box;
+  if(!prior||!panelMotionAllowed()||(!switchLayout&&!switchStep))continue;
+  try{
+   if(old){
+    const dx=old.x-box.x,dy=old.y-box.y;
+    if(Math.abs(dx)+Math.abs(dy)<5)continue;
+    const sx=switchLayout?Math.max(.7,Math.min(1.3,old.w/box.w)):1;
+    // Keep text readable while the position travels; only width changes slightly on fold/unfold.
+    const animation=el.animate([{translate:dx+'px '+dy+'px',scale:sx+' 1',transformOrigin:'left top'},{translate:'0px 0px',scale:'1',transformOrigin:'left top'}],{duration:320,easing:'cubic-bezier(.22,.75,.22,1)'});
+    routeDockAnimations.set(el,animation);if(id==='routeFlowSheet')movedSheet=true;
+   }else if(id!=='routeFlowSheet'){
+    const animation=el.animate([{opacity:0,translate:wide?'12px 0px':'0px 12px'},{opacity:1,translate:'0px 0px'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
+    routeDockAnimations.set(el,animation);
+   }
+  }catch{}
+ }
+ routeDockPrevious=current;return movedSheet;
+}
+function routeDockSchedule(){
+ if(routeDockResizeFrame)return;
+ routeDockResizeFrame=requestAnimationFrame(()=>{routeDockResizeFrame=0;routeDockTrack()});
+}
+
 function panelMotionAfter(previousKey){
- const {el,key}=panelMotionCurrent();if(!el||!key||key===previousKey||!panelMotionAllowed())return;
+ const movedRouteSheet=routeDockTrack();const {el,key}=panelMotionCurrent();if(movedRouteSheet)return;if(!el||!key||key===previousKey||!panelMotionAllowed())return;
  const {offset,origin}=panelMotionVector(key);
  try{el.animate([{opacity:0,translate:offset,scale:'.96',transformOrigin:origin},{opacity:1,translate:'0px 0px',scale:'1',transformOrigin:origin}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})}catch{}
 }
@@ -5075,5 +5155,5 @@ function syncResponsiveMapSize(){
   if(w>0&&h>0&&(w!==size.x||h!==size.y))activeMap.invalidateSize({pan:false,debounceMoveend:true});
  });
 }
-refreshDemoPublications();applyLaukurTheme();if(location.hash==='#profile')page=4;render();syncMapNavHeight();if(typeof ResizeObserver!=='undefined'){const navSizeObserver=new ResizeObserver(syncMapNavHeight);navSizeObserver.observe($('nav'));const mapSizeObserver=new ResizeObserver(syncResponsiveMapSize);mapSizeObserver.observe($('main'))}window.addEventListener('resize',()=>{syncMapNavHeight();syncResponsiveMapSize()});cloudInit();setInterval(applyLaukurTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyLaukurTheme()});setInterval(()=>{cloudQuickTick();paintApprovalDeadlines()},250);setInterval(cloudQuickCheckNew,5000);setInterval(syncSellerAvailability,15000);setInterval(cloudPresenceHeartbeat,25000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadWatches()},15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPresenceHeartbeat();if(!cloudUser&&cloudReady&&!document.hidden&&page===0)cloudLoadMarket();if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();cloudLoadWatches();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudReady&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);
+refreshDemoPublications();applyLaukurTheme();if(location.hash==='#profile')page=4;render();syncMapNavHeight();if(typeof ResizeObserver!=='undefined'){const navSizeObserver=new ResizeObserver(syncMapNavHeight);navSizeObserver.observe($('nav'));const mapSizeObserver=new ResizeObserver(syncResponsiveMapSize);mapSizeObserver.observe($('main'))}window.addEventListener('resize',()=>{syncMapNavHeight();syncResponsiveMapSize();routeDockSchedule()});cloudInit();setInterval(applyLaukurTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyLaukurTheme()});setInterval(()=>{cloudQuickTick();paintApprovalDeadlines()},250);setInterval(cloudQuickCheckNew,5000);setInterval(syncSellerAvailability,15000);setInterval(cloudPresenceHeartbeat,25000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadWatches()},15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPresenceHeartbeat();if(!cloudUser&&cloudReady&&!document.hidden&&page===0)cloudLoadMarket();if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();cloudLoadWatches();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudReady&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);
 </script></html>

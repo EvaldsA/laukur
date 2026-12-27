@@ -966,3 +966,31 @@ html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product sma
 .saved-trip-finished{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;color:var(--app-night-muted,#52675a);font-size:12px;border-top:1px solid var(--app-night-line,#dce5d8)}
 .saved-trip-finished>span{min-width:0;overflow-wrap:anywhere}
 .saved-trip-finished small{flex:none;color:inherit;font-size:11px}
+
+/* Active buyer journey: compact foreground map panel and live status markers. */
+.active-drive-panel{width:min(420px,calc(100% - 24px));display:grid;gap:7px;top:10px;padding:10px 12px}
+.active-drive-panel-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.active-drive-panel-title b{font-size:15px}
+.active-drive-status{font-size:12px;line-height:1.55;color:var(--app-night-text,#23432e);overflow-wrap:anywhere;min-height:1.5em}
+.active-drive-actions{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,.7fr);gap:7px}
+.active-drive-actions button{min-width:0}
+.active-drive-follow{display:grid;place-items:center;background:var(--app-night-greenSurface,#edf2e8);color:var(--app-night-green,#28613d);border:1px solid var(--app-night-line,#dce5d8);border-radius:11px;padding:6px!important}
+.active-drive-follow svg{width:22px;height:22px}
+.active-drive-follow.is-following{background:#287747;color:#fff;border-color:#287747}
+.active-drive-shortcut{position:absolute;z-index:3;top:var(--map-side-top,78px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:20px;box-shadow:0 2px 10px #173a3040;font-size:12px;white-space:nowrap;max-width:62%;background:var(--app-night-action,#28613d);color:#fff}
+.active-drive-marker-wrap{background:none;border:0}
+.active-drive-marker{position:relative;width:40px;height:40px;display:grid;place-items:center;color:#1769d2;font-size:15px;line-height:1;filter:drop-shadow(0 2px 3px #0007)}
+.active-drive-marker:before{content:'';position:absolute;inset:8px 5px 2px;background:#fff;border:2px solid #1769d2;border-radius:50%;z-index:-1}
+.active-drive-marker span{font-size:21px;line-height:1;position:absolute;top:13px;left:8px}
+.saved-stop-pin{border-color:white!important;color:white!important}
+.drive-popup-product{display:grid;gap:4px;padding-top:7px;margin-top:7px;border-top:1px solid var(--app-night-line,#dce5d8);font-size:12px}
+.drive-popup-product button{font-size:12px;padding:7px 10px;min-height:34px}
+.drive-replacement-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--app-night-line,#dce5d8)}
+.drive-replacement-row>div{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.drive-replacement-row button{flex:none;padding:8px 10px;font-size:12px}
+.drive-replacement-row small,.route-preference small{color:var(--app-night-muted,#52675a);font-size:12px}
+.route-preference{display:grid;gap:5px;margin-bottom:12px}
+.route-preference label{font-weight:650;font-size:13px}
+@media(max-width:480px){.active-drive-panel{top:8px;padding:8px 10px}.active-drive-shortcut{top:calc(var(--map-side-top,60px) + 52px)}}
+
+.active-drive-marker i{position:absolute;inset:0;text-align:center;line-height:14px;font-style:normal;transform-origin:20px 20px;pointer-events:none}

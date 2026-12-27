@@ -1443,6 +1443,14 @@ function pickupGroupHeader(g,count=g.entries.length){
  const p=g.product;
  return '<div class="pickup-group-head"><div><strong>'+esc(demoSellerDisplay(p))+'</strong>'+(!p.testOffer&&p.cloud?cloudRatingHTML(p.sellerId,'seller'):'')+'<small>📍 '+esc(p.place||'Saņemšanas vieta')+'</small></div><span class="pickup-stop-badge">'+count+' prod. · 1 pietura</span></div>';
 }
+// Geographic bubbles count unique seller + pickup point; individual cards still show products.
+const mapPickupCountCache=new WeakMap();
+function mapPickupCount(g){
+ const items=g.items;let count=mapPickupCountCache.get(items);
+ if(count===undefined){count=new Set(items.map(pickupGroupKey)).size;mapPickupCountCache.set(items,count)}
+ return count;
+}
+function mapPickupSummary(g,partial=false){return 'Saņemšanas vietas: '+(partial?'vismaz ':'')+mapPickupCount(g)+' · Produkti: '+g.items.length}
 function mapIsPickupBundle(g){
  if(g.national||g.items.length<2)return false;const first=g.items[0];
  const key=pickupGroupKey(first);return precisePickup(first)&&(!first.cloud||!!first.sellerId)&&g.items.every(p=>pickupGroupKey(p)===key);
@@ -1489,7 +1497,7 @@ function routePickupPopupToggle(i){
 }
 function mapMarkerPopup(group){
  const items=group.items,groups=pickupGroups(items);
- return '<h3>'+esc(groups.length===1&&items.length>1?'Produkti vienuviet':items.length+' piedāvājumi')+'</h3>'+groups.map(g=>'<div class="map-pickup-group">'+(g.entries.length>1?pickupGroupHeader(g):'<small>'+esc(demoSellerDisplay(g.product))+' · '+esc(g.product.place||'')+'</small>')+g.entries.map(p=>routeSelectionMap()?'<button type="button" class="pickup-map-choice" aria-pressed="'+cloudTrip.has(p.cloudId)+'" onclick="routePickupPopupToggle('+p.i+')" '+(!routePotentialCanToggle(p)?'disabled':'')+'>'+(cloudTrip.has(p.cloudId)?'✓ ':'')+esc(p.icon)+' '+esc(p.name)+' · €'+Number(p.price).toFixed(2)+' / '+esc(p.unit)+'</button>':'<button type="button" onclick="openMapProduct('+p.i+')">'+esc(p.icon)+' '+esc(p.name)+' · €'+Number(p.price).toFixed(2)+' / '+esc(p.unit)+'</button>').join('')+'</div>').join('');
+ return '<h3>'+esc(groups.length===1&&items.length>1?'Produkti vienuviet':mapPickupSummary(group))+'</h3>'+groups.map(g=>'<div class="map-pickup-group">'+(g.entries.length>1?pickupGroupHeader(g):'<small>'+esc(demoSellerDisplay(g.product))+' · '+esc(g.product.place||'')+'</small>')+g.entries.map(p=>routeSelectionMap()?'<button type="button" class="pickup-map-choice" aria-pressed="'+cloudTrip.has(p.cloudId)+'" onclick="routePickupPopupToggle('+p.i+')" '+(!routePotentialCanToggle(p)?'disabled':'')+'>'+(cloudTrip.has(p.cloudId)?'✓ ':'')+esc(p.icon)+' '+esc(p.name)+' · €'+Number(p.price).toFixed(2)+' / '+esc(p.unit)+'</button>':'<button type="button" onclick="openMapProduct('+p.i+')">'+esc(p.icon)+' '+esc(p.name)+' · €'+Number(p.price).toFixed(2)+' / '+esc(p.unit)+'</button>').join('')+'</div>').join('');
 }
 const MAP_CLUSTER_MAX_SPAN=25000,MAP_DETAIL_CLUSTER_ZOOM=9;
 function mapClusterSize(count){return count<10?40:count<100?46:count<1000?50:58}
@@ -1518,7 +1526,7 @@ function mapPinDimensions(locations,map){
 }
 function mapMarkerShapes(g,p,dimensions){
  const selected=mapGroupSelected(g),pad=selected?3:0;
- if(g.items.length>1&&!mapIsPickupBundle(g)){const r=mapClusterSize(g.items.length)/2+pad;return [{x:p.x,y:p.y,r,l:p.x-r,t:p.y-r,b:p.y+r,h:p.x+r}]}
+ if(g.items.length>1&&!mapIsPickupBundle(g)){const r=mapClusterSize(mapPickupCount(g))/2+pad;return [{x:p.x,y:p.y,r,l:p.x-r,t:p.y-r,b:p.y+r,h:p.x+r}]}
  const size=dimensions.get(g.items[0])||{w:76,h:34},bottom=p.y-36+size.h;
  return [{l:p.x-size.w/2-pad,h:p.x+size.w/2+pad,t:p.y-36-pad,b:bottom+pad},{l:p.x-7,h:p.x+7,t:bottom-3,b:bottom+8}];
 }
@@ -1592,7 +1600,7 @@ function mapCountryGroups(items,map,zoom){
  })
 }
 function mapCountryMarkerStyle(g,zoom,partial=false){
- const count=g.items.length,label=String(count)+(partial?'+':''),wanted=count<10?30:count<100?36:44;
+ const count=mapPickupCount(g),label=String(count)+(partial?'+':''),wanted=count<10?30:count<100?36:44;
  // Diameter is measured inside the simplified national polygon at world zoom 0.
  const maxInside=g.country?g.country.diameter*Math.pow(2,zoom):12,diameter=Math.max(1,Math.min(wanted,Math.floor(maxInside)));
  const font=Math.min(13,Math.floor(diameter*.8/(Math.max(1,label.length)*.6)),Math.floor(diameter*.65));
@@ -1664,12 +1672,12 @@ function mapSparseShapes(pt,selected){const pad=selected?3:0;return [{l:pt.x-31-
 function mapCompactSize(count,zoom){return count===1?22:count<10?(zoom<=7?24:28):count<100?30:36}
 function routeSelectionMap(){return page===1&&mapRequest?.mode===1&&!!routeData&&!routePicking()}
 function mapVisualGroups(items,map,zoom,dimensions=null){
- if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom).filter(g=>routeSelectionMap()||g.items.length>=9);
+ if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom).filter(g=>routeSelectionMap()||mapPickupCount(g)>=9);
  const size=map.getSize(),inside=(pt,pad=0)=>pt.x>=-pad&&pt.x<=size.x+pad&&pt.y>=-pad&&pt.y<=size.y+pad;
  const visible=items.filter(p=>{const c=productCoords(p);return c&&inside(map.latLngToContainerPoint(c))});
  const sparse=mapSparseView(map,zoom),base=clusterMapItems(visible,map,zoom,sparse),wide=sparse||zoom<MAP_DETAIL_CLUSTER_ZOOM;
  if(!base.length)return [];
- if(mapNationalView(map,zoom))return base.filter(g=>routeSelectionMap()||g.items.length>=9).map(g=>({...g,compact:true}));
+ if(mapNationalView(map,zoom))return base.filter(g=>routeSelectionMap()||mapPickupCount(g)>=9).map(g=>({...g,compact:true}));
  const singles=groupMapItems(visible).filter(g=>g.items.length===1||mapIsPickupBundle(g)).map(g=>({...g,points:[g.point]}));
  const dims=sparse?null:dimensions||mapPinDimensions(singles,map);
  const candidates=singles.map(g=>{const p=g.items[0],pt=map.latLngToContainerPoint(g.point),shapes=sparse?mapSparseShapes(pt,mapGroupSelected(g)):mapMarkerShapes(g,pt,dims);return {p,g,pt,shapes,key:String(p.cloudId||p.testId||p.i),type:String(p.name||p.icon).toLocaleLowerCase('lv')}});
@@ -1692,15 +1700,15 @@ function mapVisualGroups(items,map,zoom,dimensions=null){
  if(!primary.length&&candidates.length){const c=candidates.reduce((a,b)=>Math.hypot(a.pt.x-size.x/2,a.pt.y-size.y/2)<=Math.hypot(b.pt.x-size.x/2,b.pt.y-size.y/2)?a:b);add(c)}
  const remaining=[];
  for(const g of base){
-  const rest=g.items.filter(p=>!chosen.has(p));if(!rest.length||(sparse&&rest.length<6&&!routeSelectionMap()))continue;
+  const rest=g.items.filter(p=>!chosen.has(p));if(!rest.length||(sparse&&mapPickupCount({items:rest})<6&&!routeSelectionMap()))continue;
   const points=[...new Map(rest.map(p=>{const pt=productCoords(p);return [pt.join(','),pt]})).values()];
   remaining.push({...g,items:rest,points,point:mapGroupCenter(points),compact:true});
  }
  // Try small pixel offsets only when needed to keep the clickable count clear
  // of a foreground product or another count; data coordinates stay unchanged.
- remaining.sort((a,b)=>b.items.length-a.items.length);
+ remaining.sort((a,b)=>mapPickupCount(b)-mapPickupCount(a));
  for(const g of remaining){
-  const pt=map.latLngToContainerPoint(g.point),r=mapCompactSize(g.items.length,zoom)/2;
+  const pt=map.latLngToContainerPoint(g.point),r=mapCompactSize(mapPickupCount(g),zoom)/2;
   const offsets=[[0,0],[0,14],[12,12],[-12,12],[18,0],[-18,0],[0,24],[18,20],[-18,20],[0,-18]];
   let best=offsets[0],bestScore=Infinity;
   for(const [dx,dy] of offsets){
@@ -1716,7 +1724,7 @@ function mapVisualGroups(items,map,zoom,dimensions=null){
 }
 // Pre-render a small reserve of compact markers outside the visible viewport.
 function mapBufferedGroups(items,map,zoom,dimensions=null){
- if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom).filter(g=>routeSelectionMap()||g.items.length>=9);
+ if(zoom<=MAP_COUNTRY_ZOOM)return mapCountryGroups(items,map,zoom).filter(g=>routeSelectionMap()||mapPickupCount(g)>=9);
  const sparse=mapSparseView(map,zoom),national=mapNationalView(map,zoom),visible=mapVisualGroups(items,map,zoom,dimensions),size=map.getSize(),buckets=new Map();
  for(const p of items){
   const point=productCoords(p);if(!point)continue;const q=map.latLngToContainerPoint(point);
@@ -1726,7 +1734,7 @@ function mapBufferedGroups(items,map,zoom,dimensions=null){
   const side=q.x<0?'left':q.x>size.x?'right':q.y<0?'top':'bottom';
   if(!buckets.has(side))buckets.set(side,[]);buckets.get(side).push(p)
  }
- const buffered=[];for(const outside of buckets.values())for(const g of clusterMapItems(outside,map,zoom,sparse))if(routeSelectionMap()||(national?g.items.length>=9:!sparse||g.items.length>=6))buffered.push({...g,compact:true,buffered:true});
+ const buffered=[];for(const outside of buckets.values())for(const g of clusterMapItems(outside,map,zoom,sparse))if(routeSelectionMap()||(national?mapPickupCount(g)>=9:!sparse||mapPickupCount(g)>=6))buffered.push({...g,compact:true,buffered:true});
  return [...buffered,...visible];
 }
 function mapClusterOpacity(count,zoom,selected=false){
@@ -1746,8 +1754,8 @@ function updateMapMarkers(){
     const first=g.items[0],single=g.items.length===1&&!g.national,bundle=mapIsPickupBundle(g),selected=mapGroupSelected(g),compact=!!g.compact;
     let icon,title;
     if(g.national){
-      const spec=mapCountryMarkerStyle(g,zoom,marketTruncated),count=g.items.length,name=g.country?.name||'Reģions';
-      title=name+' · '+(marketTruncated?'vismaz ':'')+count+' '+(count===1?'piedāvājums':'piedāvājumi');
+      const spec=mapCountryMarkerStyle(g,zoom,marketTruncated),count=mapPickupCount(g),name=g.country?.name||'Reģions';
+      title=name+' · '+mapPickupSummary(g,marketTruncated);
       const html='<div class="map-country-marker'+(selected&&routeSelectionMap()?' map-route-selected':'')+'" style="width:'+spec.diameter+'px;height:'+spec.diameter+'px;font-size:'+spec.font+'px;opacity:'+(spec.label?mapClusterOpacity(count,zoom,selected):Math.max(.7,mapClusterOpacity(count,zoom,selected)))+'">'+esc(spec.label)+'</div>';
       icon=L.divIcon({className:'laukur-pin laukur-country-pin',html,iconSize:[spec.hit,spec.hit],iconAnchor:[spec.hit/2,spec.hit/2],popupAnchor:[0,-spec.diameter/2]});
     }else if((single||bundle)&&!compact){
@@ -1755,9 +1763,9 @@ function updateMapMarkers(){
       title=(bundle?demoSellerDisplay(first)+' · '+g.items.length+' produkti · 1 pietura':first.name)+' · '+first.place+(first.testOffer?' · TESTA PIEDĀVĀJUMS':'');
       icon=L.divIcon({className:'laukur-pin'+(g.sparse?' map-sparse-pin':''),html,iconSize:g.sparse?[62,27]:bundle?[84,36]:[76,36],iconAnchor:g.sparse?[31,27]:bundle?[42,36]:[38,36],popupAnchor:g.sparse?[0,-26]:[0,-35]});
     }else{
-      const count=g.items.length,n=mapCompactSize(count,zoom),[dx,dy]=g.offset||[0,0];
-      title=bundle?demoSellerDisplay(first)+' · '+count+' produkti · 1 pietura':single?first.name+' · '+first.place+(first.testOffer?' · TESTA PIEDĀVĀJUMS':''):count+' piedāvājumi · '+(g.national?'Latvijā':g.points.length===1?first.place:'tuvumā')+(g.items.some(p=>p.testOffer)?' · ietver testa datus':'');
-      const html='<div class="laukur-cluster-count map-compact-count'+(count===1?(g.buffered||routeSelectionMap()?' map-buffer-product':' map-compact-dot'):'')+(bundle?' pickup-compact-count':'')+(selected?' is-selected':'')+(selected&&routeSelectionMap()?' map-route-selected':'')+(g.items.some(p=>p.testOffer)?' test-map-cluster':'')+(zoom<=7&&count<10?' map-compact-faded':'')+'" style="--cluster-opacity:'+mapClusterOpacity(count,zoom,selected)+'">'+(count===1?(g.buffered||routeSelectionMap()?esc(first.icon||'🌱'):'<span></span>'):count)+'</div>';
+      const count=mapPickupCount(g),n=mapCompactSize(count,zoom),[dx,dy]=g.offset||[0,0];
+      title=bundle?demoSellerDisplay(first)+' · '+mapPickupSummary(g):single?first.name+' · '+first.place+(first.testOffer?' · TESTA PIEDĀVĀJUMS':''):mapPickupSummary(g)+' · '+(g.points.length===1?first.place:'tuvumā')+(g.items.some(p=>p.testOffer)?' · ietver testa datus':'');
+      const html='<div class="laukur-cluster-count map-compact-count'+(single?(g.buffered||routeSelectionMap()?' map-buffer-product':' map-compact-dot'):'')+(bundle?' pickup-compact-count':'')+(selected?' is-selected':'')+(selected&&routeSelectionMap()?' map-route-selected':'')+(g.items.some(p=>p.testOffer)?' test-map-cluster':'')+(zoom<=7&&count<10?' map-compact-faded':'')+'" style="--cluster-opacity:'+mapClusterOpacity(count,zoom,selected)+'">'+(single?(g.buffered||routeSelectionMap()?esc(first.icon||'🌱'):'<span></span>'):count)+'</div>';
       icon=L.divIcon({className:'laukur-pin laukur-cluster laukur-compact-pin',html,iconSize:[n,n],iconAnchor:[n/2-dx,n/2-dy],popupAnchor:[dx,dy-n/2]});
     }
     const markerKey=JSON.stringify([g.items.map(p=>String(p.cloudId||p.testId||p.i)).sort(),g.point,icon.options.className,icon.options.html,icon.options.iconAnchor,icon.options.iconSize,title,!!g.buffered,compact]);

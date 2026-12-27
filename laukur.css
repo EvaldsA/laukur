@@ -797,7 +797,6 @@ body.nearby-map-mode #nearbySheet[data-panel="info"]:not([hidden]){
 
 /* A labelled sample, not a real reservation, uses the same dimensions and motion as the map queue. */
 .live-pickup-size-preview{display:grid;justify-items:center;gap:4px;padding:10px 0 7px;min-width:0}
-.live-preview-caption{font-size:11px;color:var(--app-night-muted,#526b55)}
 .live-pickup-size-preview .live-queue-row{max-width:100%;width:max-content;min-width:0}
 
 /* Compact profile cards, with a consistent lightweight expand/collapse animation. */
@@ -841,3 +840,6 @@ body.nearby-map-mode #nearbySheet[data-panel="info"]:not([hidden]){
 .profile-legal-links .profile-legal-check{display:inline-grid;place-items:center;flex:0 0 19px;width:19px;height:19px;border:1.5px solid var(--app-night-line,#aab9a8);border-radius:5px;line-height:1;font-size:15px;font-weight:800;color:var(--app-night-muted,#526b55)}
 .profile-legal-links .profile-legal-check.is-accepted{background:var(--app-night-greenSurface,#e3f2e3);border-color:var(--app-night-greenBorder,#669770);color:var(--app-night-green,#25623c)}
 .profile-legal-links .profile-legal-version{flex-shrink:0}
+
+/* Keep the arrival countdown crisp on dark map panels and the size preview. */
+html[data-laukur-theme=dark] .live-queue-label b,html[data-laukur-theme=dark] .live-queue-label b [data-pickup-countdown]{color:#fff}

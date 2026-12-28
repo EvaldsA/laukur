@@ -7,11 +7,11 @@ function errorMessage(message=''){ $('error').textContent=message; $('error').hi
 function updateButtons(){ $('refresh').hidden=!refreshFailed||!uid;$('refresh').disabled=busy||!uid; $('start').disabled=busy||!state?.configured; $('dashboard').disabled=busy; $('start').hidden=!state?.configured||!uid; $('dashboard').hidden=!state?.ready||!uid; $('start').textContent=state?.transferStatus==='not_started'?'Sākt pārdevēja reģistrāciju':state?.ready?'Atvērt reģistrācijas informāciju':'Turpināt pārdevēja reģistrāciju'; }
 function lock(next){busy=next;updateButtons()}
 async function invoke(action,expectedUid=uid){
- if(!app||!expectedUid||expectedUid!==uid)throw new Error('Pieraksties Laukur profilā.');
+ if(!app||!expectedUid||expectedUid!==uid)throw new Error('Pieraksties KlauKur profilā.');
  const {data:{user},error:authError}=await app.auth.getUser();
- if(authError||user?.id!==expectedUid||expectedUid!==uid)throw new Error('Laukur sesija mainījusies. Atver profilu no jauna.');
+ if(authError||user?.id!==expectedUid||expectedUid!==uid)throw new Error('KlauKur sesija mainījusies. Atver profilu no jauna.');
  const {data,error}=await app.functions.invoke('stripe-accounts',{body:{action}});
- if(expectedUid!==uid)throw new Error('Laukur sesija mainījusies.');
+ if(expectedUid!==uid)throw new Error('KlauKur sesija mainījusies.');
  if(error){
   let message='Neizdevās savienoties ar Stripe testa serveri.';
   try{const body=await error.context?.json();if(typeof body?.error==='string')message=body.error.slice(0,200)}catch{}
@@ -77,7 +77,7 @@ function clearSession(){
  version++;uid=null;state=null;busy=false;refreshFailed=false;lastRefreshAt=0;$('status').setAttribute('aria-busy','false');
  if(instance){try{instance.logout()}catch{}instance=null}
  $('banner').replaceChildren();$('onboarding').replaceChildren();$('registration').hidden=true;updateButtons();
- $('status').textContent='Pieraksties savā Laukur kontā.';
+ $('status').textContent='Pieraksties savā KlauKur kontā.';
 }
 $('start').addEventListener('click',begin);$('refresh').addEventListener('click',refresh);$('dashboard').addEventListener('click',dashboard);
 async function boot(){
@@ -90,4 +90,4 @@ async function boot(){
  if(permissionError||data?.seller!==true){clearSession();$('status').textContent='Testa pārdevēja konts pieejams pēc e-pasta apstiprināšanas un beta noteikumu pieņemšanas.';return}
  await refresh();
 }
-boot().catch(()=>{clearSession();errorMessage('Neizdevās pārbaudīt Laukur kontu.')});
+boot().catch(()=>{clearSession();errorMessage('Neizdevās pārbaudīt KlauKur kontu.')});

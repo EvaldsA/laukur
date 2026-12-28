@@ -5097,24 +5097,35 @@ function activeDriveLaunchBounds(id){
  const panel=button.closest('.active-drive-panel'),r=(panel||button).getBoundingClientRect();
  return {width:r.width+(panel?0:54),height:r.height+(panel?0:14)};
 }
-function activeDriveExpandPanel(from){
+const activeDrivePanelMotions=new WeakMap();
+function activeDriveCancelPanelMotion(panel){
+ const previous=activeDrivePanelMotions.get(panel);
+ if(previous){previous.cleanup();previous.motion.cancel()}
+}
+function activeDriveExpandPanel(from,fade=true){
  if(!from||!panelMotionAllowed())return;
  const panel=document.querySelector('.active-drive-panel');
  if(!panel||!panel.querySelector('.active-drive-panel-title')||typeof panel.animate!=='function')return;
+ activeDriveCancelPanelMotion(panel);
  const target=panel.getBoundingClientRect();
  if(!target.width||!target.height)return;
- const startWidth=Math.min(target.width,Math.max(1,from.width)),startHeight=Math.min(target.height,Math.max(1,from.height));
+ const startWidth=Math.max(1,from.width),startHeight=Math.max(1,from.height);
  if(Math.abs(target.width-startWidth)+Math.abs(target.height-startHeight)<2)return;
  const previousOverflow=panel.style.overflow;
  panel.dataset.driveTargetHeight=String(target.height);panel.style.overflow='hidden';
- const cleanup=()=>{panel.style.overflow=previousOverflow;delete panel.dataset.driveTargetHeight};
+ let motion;
+ const cleanup=()=>{
+  if(motion&&activeDrivePanelMotions.get(panel)?.motion!==motion)return;
+  activeDrivePanelMotions.delete(panel);panel.style.overflow=previousOverflow;delete panel.dataset.driveTargetHeight;
+ };
  try{
-  const motion=panel.animate([
+  motion=panel.animate([
    {width:startWidth+'px',height:startHeight+'px'},
    {width:target.width+'px',height:target.height+'px'}
   ],{duration:420,easing:'cubic-bezier(.22,.75,.22,1)'});
+  activeDrivePanelMotions.set(panel,{motion,cleanup});
   motion.onfinish=cleanup;motion.oncancel=cleanup;
-  for(const child of panel.children){
+  if(fade)for(const child of panel.children){
    child.animate([{opacity:0,translate:'0px 4px',offset:0},{opacity:0,translate:'0px 4px',offset:.2},{opacity:1,translate:'0px 0px',offset:1}],{duration:420,easing:'ease-out'});
   }
  }catch{cleanup()}
@@ -5125,7 +5136,7 @@ function activeDriveStart(id,gps=true){
  if(activeDrive?.id===id){buyerTripFocusMap(id);return}
  const startBounds=activeDriveLaunchBounds(id);
  activeDriveReset();
- activeDrive={id,uid:cloudUser.id,gps:!!gps,sharePickup:false,shareExcluded:new Set(),accuracy:null,line:t.plan.line,duration:Number(t.plan.duration)||0,distance:Number(t.plan.distance)||0,point:null,projection:null,heading:null,follow:!!gps,cameraMove:false,lastFix:0,off:0,lastRoute:0,controller:null,needsRoute:false,gpsMessage:gps?'Gaida GPS signālu…':'GPS izslēgts',routeMessage:'',signature:'',targetsKey:null};
+ activeDrive={id,uid:cloudUser.id,gps:!!gps,panelCollapsed:false,sharePickup:false,shareExcluded:new Set(),accuracy:null,line:t.plan.line,duration:Number(t.plan.duration)||0,distance:Number(t.plan.distance)||0,point:null,projection:null,heading:null,follow:!!gps,cameraMove:false,lastFix:0,off:0,lastRoute:0,controller:null,needsRoute:false,gpsMessage:gps?'Gaida GPS signālu…':'GPS izslēgts',routeMessage:'',signature:'',targetsKey:null};
  buyerTripFocusMap(id);activeDriveSyncStatuses();activeDriveResume();activeDriveExpandPanel(startBounds);
 }
 function activeDriveFinish(){
@@ -5134,10 +5145,30 @@ function activeDriveFinish(){
 }
 function activeDriveShortcut(){return activeDrive&&cloudUser?.id===activeDrive.uid?'<button type="button" class="active-drive-shortcut" onclick="activeDriveReturn()" aria-label="Atvērt aktīvo braucienu">🚗 <span>Aktīvs brauciens</span> ›</button>':''}
 function activeDriveReturn(){if(activeDrive&&cloudUser?.id===activeDrive.uid)buyerTripFocusMap(activeDrive.id)}
+function activeDrivePanelClick(event){
+ // The surrounding surface is a toggle, but interactive controls keep their own actions.
+ if(event.defaultPrevented||event.target?.closest?.('button,a,input,label,select,textarea,summary,[role="button"],[contenteditable]'))return;
+ activeDrivePanelToggle();
+}
+function activeDrivePanelToggle(){
+ const d=activeDrive,panel=document.querySelector('.active-drive-panel.is-active');
+ if(!d||buyerTripMapId!==d.id||!panel)return;
+ const title=panel.querySelector('.active-drive-title-toggle'),content=panel.querySelector('#activeDrivePanelContent');
+ if(!title||!content)return;
+ const from=panelMotionAllowed()?panel.getBoundingClientRect():null;
+ activeDriveCancelPanelMotion(panel);
+ d.panelCollapsed=!d.panelCollapsed;
+ panel.classList.toggle('is-collapsed',d.panelCollapsed);
+ title.setAttribute('aria-expanded',String(!d.panelCollapsed));
+ content.hidden=d.panelCollapsed;
+ activeDriveExpandPanel(from,false);
+}
 function activeDrivePanel(t){
- const on=activeDrive?.id===t?.id,canStart=buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status));
+ const on=activeDrive?.id===t?.id,canStart=buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status)),collapsed=on&&!!activeDrive.panelCollapsed;
+ const replacement='<div id="buyerReplacementOffer" aria-live="polite"></div>';
  queueMicrotask(buyerReplacementRefresh);
- return '<section class="saved-trip-map-panel active-drive-panel">'+(on?'<div class="active-drive-panel-title"><b>🚗 Aktīvs brauciens</b>'+activeDriveInfoIcon(t.id)+'</div><div id="activeDriveStatus" class="active-drive-status" role="status">'+esc(activeDriveStatusText())+'</div>'+activeDriveShareHTML()+'<div class="active-drive-actions"><button type="button" id="activeDriveFollow" class="active-drive-follow" aria-label="Atsākt GPS sekošanu" aria-pressed="false" onclick="activeDriveLocate()" '+(!activeDrive.gps?'disabled':'')+'>'+mapIcon('locate')+'</button><button type="button" onclick="buyerTripOpenNavigation(buyerTripMapId)">Navigācija</button><button type="button" class="route-step-secondary" onclick="activeDriveFinish()">Beigt</button></div>':activeDriveLaunchHTML(t.id,canStart))+'<div id="buyerReplacementOffer" aria-live="polite"></div></section>';
+ if(!on)return '<section class="saved-trip-map-panel active-drive-panel">'+activeDriveLaunchHTML(t.id,canStart)+replacement+'</section>';
+ return '<section class="saved-trip-map-panel active-drive-panel is-active'+(collapsed?' is-collapsed':'')+'" onclick="activeDrivePanelClick(event)"><div class="active-drive-panel-title"><button type="button" class="active-drive-title-toggle" aria-expanded="'+(!collapsed)+'" aria-controls="activeDrivePanelContent" onclick="activeDrivePanelToggle()">🚗 Aktīvs brauciens</button>'+activeDriveInfoIcon(t.id)+'</div><div id="activeDrivePanelContent" class="active-drive-panel-content" '+(collapsed?'hidden':'')+'><div id="activeDriveStatus" class="active-drive-status" role="status">'+esc(activeDriveStatusText())+'</div>'+activeDriveShareHTML()+'<div class="active-drive-actions"><button type="button" id="activeDriveFollow" class="active-drive-follow" aria-label="Atsākt GPS sekošanu" aria-pressed="false" onclick="activeDriveLocate()" '+(!activeDrive.gps?'disabled':'')+'>'+mapIcon('locate')+'</button><button type="button" onclick="buyerTripOpenNavigation(buyerTripMapId)">Navigācija</button><button type="button" class="route-step-secondary" onclick="activeDriveFinish()">Beigt</button></div>'+replacement+'</div></section>';
 }
 function activeDriveStatusText(){
  const d=activeDrive;if(!d)return '';

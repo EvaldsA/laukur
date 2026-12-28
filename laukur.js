@@ -11,7 +11,7 @@ const LAUKUR_LANGUAGE_CATALOG=Object.freeze({
 });
 const LAUKUR_UI_STRINGS=Object.freeze({lv:Object.freeze({
  'nav.map':'Karte','nav.purchases':'Pirkumi','nav.profile':'Profils','nav.sell':'Pārdot',
- 'header.chat':'Sarakste','header.notices':'Paziņojumi','header.unread':', nelasīti: {count}',
+ 'header.chat':'Sarakste','header.notices':'Paziņojumi','header.inbox':'Paziņojumi un sarakste','header.unread':', nelasīti: {count}',
  'settings.language':'Lietotnes valoda','settings.auto':'Automātiski · ierīces valoda','settings.current':'Pašlaik: {language}',
  'settings.planned':'plānots','settings.languageNote':'Angļu, lietuviešu un igauņu valodas vēl tiek gatavotas.',
  'settings.theme':'KlauKur izskats','theme.auto':'Automātiski','theme.light':'Gaišs','theme.dark':'Tumšs','theme.currentLight':'Pašlaik: gaišs','theme.currentDark':'Pašlaik: tumšs',
@@ -88,22 +88,53 @@ function noticeTime(ts){
  const day=date.toLocaleDateString(uiLocale(),{timeZone:'Europe/Riga',day:'2-digit',month:'2-digit',year:'numeric'}),clock=date.toLocaleTimeString(uiLocale(),{timeZone:'Europe/Riga',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  return '<time class="notice-time" datetime="'+date.toISOString()+'">'+esc(day)+' · '+esc(clock)+'</time>';
 }
+function inboxUnreadCounts(){
+ if(!cloudUser)return {chat:0,notices:0,total:0};
+ const chat=cloudChatUnread().length,chatNotices=cloudChatNoticeUnread(),other=cloudNoticeCount()+cloudWatchUnread()+cloudProblemNoticeCount()+moderationUnread();
+ // Chat alerts are a subset of unread chat messages. Count the message only once in the header.
+ return {chat,notices:other+chatNotices,total:other+chat};
+}
+function inboxPaintNumber(id,count){
+ const badge=$(id);if(!badge)return;badge.hidden=!count;badge.textContent=count>99?'99+':count||'';
+}
 function updateInboxBadges(){
-  const counts=cloudUser?[cloudChatUnread().length,cloudNoticeCount()+cloudChatNoticeUnread()+cloudWatchUnread()+cloudProblemNoticeCount()+moderationUnread()]:[0,0];
-  ['chat','notice'].forEach((key,i)=>{const badge=$(key+'Badge'),button=$(key+'Header');badge.hidden=!counts[i];badge.textContent=counts[i]>99?'99+':counts[i];button.setAttribute('aria-label',uiText(i?'header.notices':'header.chat')+(counts[i]?uiText('header.unread',{count:counts[i]}):''))});inboxPaintHeader();
+ const n=inboxUnreadCounts(),button=$('noticeHeader');
+ inboxPaintNumber('noticeBadge',n.total);
+ inboxPaintNumber('inboxNoticesCount',n.notices);inboxPaintNumber('inboxChatsCount',n.chat);
+ if(button)button.setAttribute('aria-label',uiText('header.inbox')+(n.total?uiText('header.unread',{count:n.total}):''));
+ inboxPaintHeader();
+}
+function inboxTabsHTML(active){
+ const n=inboxUnreadCounts();
+ const tab=(view,label,count,id)=>'<button type="button" class="inbox-tab" id="'+id+'" aria-pressed="'+(view===active)+'" data-inbox-view="'+view+'" onclick="inboxSelectView(this.dataset.inboxView)"><span>'+uiHTML(label)+'</span><span class="inbox-tab-count" id="'+(view==='notices'?'inboxNoticesCount':'inboxChatsCount')+'" '+(!count?'hidden':'')+'>'+(count>99?'99+':count||'')+'</span></button>';
+ return '<div class="inbox-top inbox-tab-bar" role="group" aria-label="'+uiHTML('header.inbox')+'">'+tab('notices','header.notices',n.notices,'inboxNoticesTab')+tab('chats','header.chat',n.chat,'inboxChatsTab')+'</div>';
 }
 function notify(title,body,icon='🔔',target=2,thread=-1,product=-1){db.notices.unshift({title,body,icon,target,thread,product,ts:Date.now(),read:false})}
 
 function inboxPaintHeader(){
- const open=!!$('inboxDialog')?.open,notice=open&&inboxView==='notices';
- for(const [id,active] of [['chatHeader',open&&!notice],['noticeHeader',notice]]){const b=$(id);if(!b)continue;b.classList.toggle('is-inbox-active',active);b.setAttribute('aria-pressed',String(active));b.setAttribute('aria-expanded',String(active));b.setAttribute('aria-controls','inboxDialog')}
+ const open=!!$('inboxDialog')?.open,b=$('noticeHeader');if(!b)return;
+ b.classList.toggle('is-inbox-active',open);b.setAttribute('aria-pressed',String(open));b.setAttribute('aria-expanded',String(open));b.setAttribute('aria-controls','inboxDialog');
+}
+function toggleInbox(){
+ if($('inboxDialog')?.open){closeInbox();return}
+ openInbox('notices');
 }
 function openInbox(view){
- if(!cloudUser){guestLoginPrompt(view==='notices'?'Pieraksties, lai apskatītu savus paziņojumus.':'Pieraksties, lai sazinātos ar pircējiem un pārdevējiem.');return}
- const dlg=$('inboxDialog');
- if(dlg.open&&(view==='notices'?inboxView==='notices':inboxView!=='notices')){closeInbox();return}
- if(view==='notices'){cloudOpenNotices();cloudChatLoad();cloudLoadWatches();return}
- if(view==='chats')cloudOpenChats();
+ if(!cloudUser){guestLoginPrompt(view==='notices'?'Pieraksties, lai apskatītu paziņojumus un saraksti.':'Pieraksties, lai sazinātos ar pircējiem un pārdevējiem.');return}
+ if(view==='notices'){
+  if($('inboxDialog')?.open&&inboxView==='notices')return;
+  cloudOpenNotices();cloudChatLoad();cloudLoadWatches();return;
+ }
+ if(view==='chats'){
+  if($('inboxDialog')?.open&&inboxView==='cloudChats')return;
+  cloudOpenChats();
+ }
+}
+function inboxSelectView(view){
+ if(!['notices','chats'].includes(view))return;
+ if((view==='notices'&&inboxView==='notices')||(view==='chats'&&inboxView==='cloudChats'))return;
+ openInbox(view);
+ $(view==='notices'?'inboxNoticesTab':'inboxChatsTab')?.focus({preventScroll:true});
 }
 function positionNoticeClose(){
  const dlg=$('inboxDialog'),header=$('noticeHeader')?.closest('header');if(!dlg||!header)return;
@@ -119,7 +150,7 @@ function paintNoticePanel(body){
  const content=$('noticePanelContent');
  if(content){const scroll=content.scrollTop;if(content.innerHTML!==body){const focused=document.activeElement,focusKey=focused?.dataset?.noticeKey,focusGroup=focused?.dataset?.noticeGroup,focusToggle=focused?.dataset?.noticeToggle,focusArchive=focused?.dataset?.archiveKey;content.innerHTML=body;content.scrollTop=scroll;const next=[...content.querySelectorAll('input,button')].find(e=>focusKey&&e.dataset.noticeKey===focusKey||focusGroup&&e.dataset.noticeGroup===focusGroup||focusToggle&&e.dataset.noticeToggle===focusToggle||focusArchive&&e.dataset.archiveKey===focusArchive);if(next)next.focus({preventScroll:true});else if((focusKey||focusArchive)&&focused?.closest?.('.inbox-notice-item'))content.querySelector('.inbox-recent [data-notice-key],.inbox-group-toggle')?.focus({preventScroll:true})}return}
  positionNoticeClose();
- dlg.innerHTML='<div class="inbox-layout"><div class="inbox-top"><strong>Paziņojumi</strong></div><div class="inbox-content" id="noticePanelContent">'+body+'</div></div>';
+ dlg.innerHTML='<div class="inbox-layout">'+inboxTabsHTML('notices')+'<div class="inbox-content" id="noticePanelContent">'+body+'</div></div>';
 }
 window.addEventListener('resize',()=>{if($('inboxDialog').open)positionNoticeClose()});
 function closeInbox(){inboxSwipeReset();const d=$('inboxDialog');if(d.open)d.close();inboxPaintHeader()}
@@ -151,7 +182,7 @@ function renderInbox(){
     bottom='<div class="chat-bottom"><div class="chat-quick">'+quick.map((q,i)=>'<button type="button" data-quick="'+esc(q)+'" onclick="sendMessage(this.dataset.quick)">'+esc(q)+'</button>').join('')+'</div>'+(chatPrefill?'<p class="chat-draft-note">Sagatavots jautājums — vari labot pirms nosūtīšanas.</p>':'')+'<form class="chat-form" onsubmit="submitMessage(event)">'+(chatPrefill?'<textarea id="chatMessage" aria-label="Ziņas teksts" rows="3" maxlength="1000" required>'+esc(chatPrefill)+'</textarea>':'<input id="chatMessage" aria-label="Ziņas teksts" placeholder="Raksti ziņu…" maxlength="1000" required autocomplete="off">')+'<button type="submit">Sūtīt</button></form><button class="demo-action" onclick="simulateReply()">Izmēģināt demo atbildi</button><p class="inbox-note">Ziņas netiek nosūtītas citai ierīcei.</p></div>';
   }
   if(inboxView==='notices'){paintNoticePanel(body);return}
-  dlg.innerHTML='<div class="inbox-layout"><div class="inbox-top">'+(inboxView==='chat'?'<button type="button" onclick="backInbox()" aria-label="Atpakaļ">‹</button>':'')+'<strong>'+esc(title)+'</strong></div><div class="inbox-content" id="inboxContent">'+body+'</div>'+bottom+'</div>';
+  dlg.innerHTML='<div class="inbox-layout">'+(inboxView==='chat'?'<div class="inbox-top"><button type="button" onclick="backInbox()" aria-label="Atpakaļ">‹</button><strong>'+esc(title)+'</strong></div>':inboxTabsHTML('chats'))+'<div class="inbox-content" id="inboxContent">'+body+'</div>'+bottom+'</div>';
   if(inboxView==='chat')$('inboxContent').scrollTop=$('inboxContent').scrollHeight;
 }
 function changeStart(value){if(value!==from)routeStartGPS=null;from=value;clearRoute();found=false;locationRequest++;locationPending=false;locationMessage='';const status=document.querySelector('.location-status');if(status)status.textContent='';paintLocationFieldButton('routeLocate',false);refreshRouteResults()}
@@ -6879,7 +6910,7 @@ async function cloudChatLoad(){
  }catch(e){if(still()){cloudChatError='Neizdevās ielādēt saraksti. Mēģini vēlreiz.';if($('inboxDialog').open&&['cloudChats','cloudChat'].includes(inboxView))cloudChatRender(true)}}
  finally{if(still()){cloudChatLoading=false;cloudChatMarkRead()}}
 }
-function cloudChatOpenDialog(){const dlg=$('inboxDialog');dlg.classList.remove('notices-view');inboxShow()}
+function cloudChatOpenDialog(){inboxSwipeReset();const dlg=$('inboxDialog');dlg.classList.remove('notices-view');inboxShow()}
 function cloudOpenChats(){if(!cloudUser)return;cloudChatTarget=null;cloudChatDraft='';cloudChatError='';inboxView='cloudChats';cloudChatOpenDialog();cloudChatRender();cloudChatLoad()}
 function cloudChatOpenThread(id){const t=cloudChatThread(id);if(!t||!cloudUser)return;cloudChatOpen(t,'','')}
 function cloudChatOpen(t,context,draft){
@@ -6900,7 +6931,7 @@ function cloudChatReservation(id){
 function cloudChatCloseOrBack(){cloudOpenChats()}
 function cloudChatRender(preserve=false){
  const dlg=$('inboxDialog');if(!dlg.open||!cloudUser)return;
- const old=$('cloudChatInput'),focused=preserve&&document.activeElement===old,sel=focused?[old.selectionStart,old.selectionEnd]:null;
+ const tabFocused=preserve&&document.activeElement?.dataset?.inboxView,old=$('cloudChatInput'),focused=preserve&&document.activeElement===old,sel=focused?[old.selectionStart,old.selectionEnd]:null;
  if(preserve&&old)cloudChatDraft=old.value;
  const t=cloudChatCurrent(),isChat=inboxView==='cloudChat'&&!!t;
  let body='',bottom='',title=isChat?cloudChatPeer(t):'Sarakste';
@@ -6914,7 +6945,8 @@ function cloudChatRender(preserve=false){
   const quick=t.seller_id===cloudUser.id?['Produkts ir sagatavots.','Lūdzu, paziņo, kad būsi klāt.','Varam vienoties par citu laiku.']:['Vai vēl ir pieejams?','Kur tieši jāiebrauc?','Būšu pēc 15 minūtēm.','Nedaudz kavēšos.'];
   bottom='<div class="chat-bottom"><div class="chat-quick">'+quick.map(q=>'<button type="button" data-quick="'+esc(q)+'" onclick="cloudChatFill(this.dataset.quick)" '+(cloudChatSending?'disabled':'')+'>'+esc(q)+'</button>').join('')+'</div><form class="chat-form" onsubmit="cloudChatSubmit(event)"><textarea id="cloudChatInput" aria-label="Ziņas teksts" placeholder="Raksti ziņu…" rows="2" maxlength="2000" required '+(cloudChatSending?'disabled':'')+'>'+esc(cloudChatDraft)+'</textarea><button type="submit" '+(cloudChatSending?'disabled':'')+'>'+(cloudChatSending?'Sūtām…':'Sūtīt')+'</button></form></div>';
  }
- dlg.innerHTML='<div class="inbox-layout"><div class="inbox-top">'+(isChat?'<button type="button" onclick="cloudChatCloseOrBack()" aria-label="Atpakaļ">‹</button>':'')+'<strong>'+esc(title)+'</strong></div><div class="inbox-content" id="inboxContent">'+body+'</div>'+bottom+'</div>';
+ dlg.innerHTML='<div class="inbox-layout">'+(isChat?'<div class="inbox-top"><button type="button" onclick="cloudChatCloseOrBack()" aria-label="Atpakaļ uz sarakstēm">‹</button><strong>'+esc(title)+'</strong></div>':inboxTabsHTML('chats'))+'<div class="inbox-content" id="inboxContent">'+body+'</div>'+bottom+'</div>';
+ if(tabFocused)$(tabFocused==='notices'?'inboxNoticesTab':'inboxChatsTab')?.focus({preventScroll:true});
  if(isChat){const content=$('inboxContent');if(content)content.scrollTop=content.scrollHeight;if(focused&&$('cloudChatInput')){$('cloudChatInput').focus();if(sel)$('cloudChatInput').setSelectionRange(...sel)}}
 }
 function cloudChatFill(value){if(cloudChatSending)return;const input=$('cloudChatInput');if(input){input.value=value;cloudChatDraft=value;input.focus()}}

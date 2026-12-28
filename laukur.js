@@ -5080,7 +5080,7 @@ function activeDriveInfoIcon(id){
 }
 function activeDriveLaunchHTML(id,canStart=true){
  const resume=activeDrive?.id===id;
- return '<div class="active-drive-launch"><button type="button" class="active-drive-start'+(canStart&&!resume?' is-waiting':'')+'" data-id="'+esc(id)+'" onclick="activeDriveStart(this.dataset.id)" '+(!canStart?'disabled':'')+'>'+(resume?'Turpināt braucienu':'Doties ceļā')+'</button>'+activeDriveInfoIcon(id)+'</div>';
+ return '<div class="active-drive-launch"><button type="button" class="active-drive-start'+(canStart&&!resume?' is-waiting':'')+'" data-id="'+esc(id)+'" onclick="activeDriveStart(this.dataset.id)" '+(!canStart?'disabled':'')+'>'+(resume?'Turpināt braucienu':'Dodamies ceļā')+'</button>'+activeDriveInfoIcon(id)+'</div>';
 }
 function activeDriveInfo(id){
  const t=buyerTripById(id);if(!t||!buyerTripMapRoute(t)||!cloudUser)return;

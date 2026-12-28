@@ -1277,3 +1277,14 @@ html[data-laukur-theme=dark] #inboxDialog .is-armed .inbox-swipe-underlay{backgr
 @media(prefers-reduced-motion:reduce){#inboxDialog .inbox-notice-card{transition:none}}
 
 #inboxDialog .inbox-history-title{font-size:15px;margin:17px 2px 6px;font-weight:700}
+
+/* One header bell, two equally accessible inbox views. */
+#inboxDialog .inbox-tab-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:7px;min-height:0}
+#inboxDialog .inbox-tab{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;margin:0;padding:7px 5px;border:1px solid transparent;border-radius:10px;background:transparent;color:#eaf4ea;font-size:14px;font-weight:650;line-height:1.2}
+#inboxDialog .inbox-tab[aria-pressed="true"]{background:#e2f1e4;color:#214b34;border-color:#e2f1e4}
+#inboxDialog .inbox-tab:focus-visible{outline:2px solid #edce7e;outline-offset:-3px}
+#inboxDialog .inbox-tab-count{display:grid;place-items:center;min-width:19px;height:19px;border-radius:20px;padding:0 4px;background:#a53b36;color:#fff;font-size:10px;font-weight:750;line-height:1;flex-shrink:0}
+#inboxDialog .inbox-tab-count[hidden]{display:none!important}
+html[data-laukur-theme=dark] #inboxDialog .inbox-tab{color:#e8f4e9}
+html[data-laukur-theme=dark] #inboxDialog .inbox-tab[aria-pressed="true"]{background:#d6eddb;color:#163d28;border-color:#d6eddb}
+@media(max-width:350px){#inboxDialog .inbox-tab{font-size:13px;gap:4px}}

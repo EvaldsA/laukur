@@ -1,0 +1,20 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert/strict');
+const src=fs.readFileSync('laukur.js','utf8'),code=src.slice(src.indexOf('/* Beta 0.35:'),src.indexOf('let cloudProducts=[],cloudProductsLoading=false'));
+const escape=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const ctx={Date,Intl,Math,Number,String,Map,Set,console,esc:escape,$:()=>null,cloudUser:{id:'seller'},cloudOwnScheduleReady:true,cloudOwnSchedule:{mode:'active'},availabilityAt:a=>a.mode==='active',cloudProducts:[{id:'p1',name:'Āboli',quantity:24,unit:'kg',icon:'🍎'},{id:'p2',name:'Burkāni',quantity:0,unit:'kg',icon:'🥕'}],sellerIncomeQuantity:String,cloudPublishing:false,productPhotoBusy:false,document:{hidden:false},navigator:{onLine:true},sessionStorage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}}};
+vm.createContext(ctx);vm.runInContext(code,ctx);
+const now=Date.now();vm.runInContext(`
+salePointsReady=true;
+salePoints=[{id:'a',name:'Dobele',area:'A',selected:false,presence_until:null},{id:'b',name:'Jelgava',area:'B',selected:true,presence_until:new Date(${now+120000}).toISOString()}];
+salePointLinks=[{point_id:'a',product_id:'p1',price_cents:170,available_until:null,enabled:true},{point_id:'b',product_id:'p1',price_cents:150,available_until:null,enabled:true},{point_id:'b',product_id:'p2',price_cents:200,available_until:new Date(${now-1000}).toISOString(),enabled:true}];
+`,ctx);
+let html=vm.runInContext('salePointHTML()',ctx);
+assert.ok(html.indexOf('Jelgava')<html.indexOf('Dobele'));
+assert.ok(html.includes('aria-expanded="true"'));assert.ok(html.includes('aria-expanded="false"'));
+assert.ok(html.includes('€1.50'));assert.ok(html.includes('>24<'));assert.ok(html.includes('Termiņš beidzies'));assert.ok(!html.includes('€1.70'));
+assert.ok(html.includes('salePointGps'));assert.ok(html.includes('salePointEdit'));assert.ok(html.includes('Dublēt visus piedāvājumus'));
+vm.runInContext("salePointOpen.set('a',true)",ctx);
+html=vm.runInContext('salePointHTML()',ctx);assert.ok(html.includes('€1.70'));assert.equal((html.match(/>24</g)||[]).length,2);
+vm.runInContext("salePoints[1].presence_until=new Date(Date.now()-1000).toISOString();salePointOpen.clear()",ctx);assert.equal(vm.runInContext("salePointActive(salePoints[1])",ctx),false);assert.ok(!vm.runInContext('salePointHTML()',ctx).includes('€1.50'));
+vm.runInContext("salePointReset()",ctx);assert.equal(vm.runInContext('salePoints.length',ctx),0);
+console.log('PASS: active-first, collapsed inactive, price, shared quantity, expiry, pencil/GPS, expired presence, account reset');

@@ -14,10 +14,10 @@ const LAUKUR_UI_STRINGS=Object.freeze({lv:Object.freeze({
  'header.chat':'Sarakste','header.notices':'Paziņojumi','header.unread':', nelasīti: {count}',
  'settings.language':'Lietotnes valoda','settings.auto':'Automātiski · ierīces valoda','settings.current':'Pašlaik: {language}',
  'settings.planned':'plānots','settings.languageNote':'Angļu, lietuviešu un igauņu valodas vēl tiek gatavotas.',
- 'settings.theme':'Laukur izskats','theme.auto':'Automātiski','theme.light':'Gaišs','theme.dark':'Tumšs','theme.currentLight':'Pašlaik: gaišs','theme.currentDark':'Pašlaik: tumšs',
- 'profile.terms':'Lietošanas noteikumi','profile.guide':'Iepazīt Laukur · pamācība',
- 'welcome.title':'Esi sveicināts Laukur!','welcome.tagline':'Atrodi lauku labumus apkārtnē vai dodoties ceļā!','welcome.skipGuide':'Izlaist pamācību','welcome.skip':'Izlaist',
- 'welcome.signIn':'Pieraksties Laukur!','welcome.signInText':'Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.',
+ 'settings.theme':'KlauKur izskats','theme.auto':'Automātiski','theme.light':'Gaišs','theme.dark':'Tumšs','theme.currentLight':'Pašlaik: gaišs','theme.currentDark':'Pašlaik: tumšs',
+ 'profile.terms':'Lietošanas noteikumi','profile.guide':'Iepazīt KlauKur · pamācība',
+ 'welcome.title':'Esi sveicināts KlauKur!','welcome.tagline':'Atrodi lauku labumus apkārtnē vai dodoties ceļā!','welcome.skipGuide':'Izlaist pamācību','welcome.skip':'Izlaist',
+ 'welcome.signIn':'Pieraksties KlauKur!','welcome.signInText':'Pieraksties, lai rezervētu produktus, sazinātos ar pārdevējiem un saglabātu savus pirkumus.',
  'welcome.google':'Turpināt ar Google','welcome.guest':'Turpināt bez konta','common.signIn':'Pierakstīties','common.connecting':'Savienojamies ar kontu…',
  'map.search':'Produktu meklēšana','map.nearby':'Apkārtnē','map.onRoute':'Pa ceļam','map.filters':'Piedāvājumi un filtri',
  'map.plan':'Plānot maršrutu','map.location':'Mana atrašanās vieta','map.offers':'Piedāvājumi apkārtnē',
@@ -304,7 +304,7 @@ function buildLaukurGuide(signedIn){
   steps.push({page:2,title:'Seko pirkumiem',description:'Pirkumos redzi rezervāciju statusu, maksājumu un vēsturi. Saņemšanas brīdī pārbaudi preces; apstiprini saņemšanu klātienē. Ja jālabo summa vai ir problēma, izmanto Palīdzība.',selectors:['#cloudBuyerOrders .buyer-purchase-group','#cloudBuyerOrders','[data-guide-nav="2"]']});
   steps.push({page:3,title:'Pārdod piecos soļos',description:'Poga ＋ Pārdot atver produkta formu ar nosaukumu un ikonu, daudzumu un cenu, foto un aprakstu, adresi un derīguma termiņu, pēc tam kopsavilkumu. Ieteikumus vari pielāgot.',selectors:['.sell-menu-tile:nth-child(1)','.sell-menu','[data-guide-nav="3"]'],sellPanel:''});
   steps.push({page:3,title:'Pārvaldi pārdošanu',description:'Mani produkti rāda aktīvo piedāvājumu skaitu, ļauj rediģēt un publicēt atkārtoti. Rezervācijas pieprasījumi rāda gaidošos pieteikumus un vēsturi.',selectors:['.sell-menu','[data-guide-nav="3"]'],sellPanel:''});
-  steps.push({page:3,title:'Iestati pieejamību',description:'Aktīvs bez termiņa atstāj piedāvājumus redzamus līdz izslēgšanai. Aktīvs darbojas, kamēr Laukur ir atvērts. Vari arī norādīt ilgumu, grafiku vai kļūt neaktīvs.',selectors:['.cloud-schedule-icons','.sell-availability-button','[data-guide-nav="3"]'],sellPanel:'availability'});
+  steps.push({page:3,title:'Iestati pieejamību',description:'Aktīvs bez termiņa atstāj piedāvājumus redzamus līdz izslēgšanai. Aktīvs darbojas, kamēr KlauKur ir atvērts. Vari arī norādīt ilgumu, grafiku vai kļūt neaktīvs.',selectors:['.cloud-schedule-icons','.sell-availability-button','[data-guide-nav="3"]'],sellPanel:'availability'});
   steps.push(mapStep('Gaidāmie pircēji','Iestatījumos vari rādīt apstiprināto pircēju ierašanās laikus un mainīt auto vai teksta izmēru. Pircēja auto kartē redzams, ja viņš atļauj GPS kopīgošanu 30 minūtes pirms plānotās ierašanās.',['.live-pickup-queue-setting','#livePickupSizePreview','.live-pickup-map-settings','.nearby-tools-left'],'settings'));
  }else{
   steps.push(mapStep('Plāno braucienu pa ceļam','Sadaļā Pa ceļam vari norādīt sākumpunktu un galamērķi, atrast produktus maršruta tuvumā, izvēlēties pieturas un nosūtīt rezervācijas. Plānošanai pieraksties ar Google.',['.market-route-tab']));
@@ -315,9 +315,9 @@ function buildLaukurGuide(signedIn){
  if(signedIn){
   steps.push(mapStep('Sarakste un paziņojumi','Augšējā joslā atver saraksti un paziņojumus par rezervācijām. Pārdevējam jauns pieprasījums parādās arī pie Pārdot ikonas.',['.header-actions']));
   steps.push({page:4,title:'Tavs konts un maksājumi',description:'Profilā redzi kontu, vērtējumus un sekošanas iestatījumus. Beta testa maksājumiem, ja pieejams, vari pievienot testa pircēja karti vai testa pārdevēja kontu.',selectors:['.stripe-wallet-entry','#profileFold-account .profile-fold-head','[data-guide-nav="4"]']});
-  steps.push({page:4,title:'Laukur iestatījumi',description:'Profilā vari regulēt paziņojumu skaņas un vibrāciju, izskatu un lietotnes valodu. Laukur iestatījumu beigās vienmēr vari atkārtoti atvērt šo pamācību.',selectors:['#profileFold-settings .guide-entry','#profileFold-settings .profile-fold-head','#profileFold-sounds .profile-fold-head'],profileSettings:true});
+  steps.push({page:4,title:'KlauKur iestatījumi',description:'Profilā vari regulēt paziņojumu skaņas un vibrāciju, izskatu un lietotnes valodu. KlauKur iestatījumu beigās vienmēr vari atkārtoti atvērt šo pamācību.',selectors:['#profileFold-settings .guide-entry','#profileFold-settings .profile-fold-head','#profileFold-sounds .profile-fold-head'],profileSettings:true});
  }else{
-  steps.push({page:4,title:'Pieraksties, kad esi gatavs',description:'Profilā pieraksties ar Google, lai izmantotu pirkumus, maršrutus un pārdošanu. Pamācību vari atkārtoti atrast sadaļā Laukur iestatījumi.',selectors:['#cloudSocial','[data-guide-nav="4"]']});
+  steps.push({page:4,title:'Pieraksties, kad esi gatavs',description:'Profilā pieraksties ar Google, lai izmantotu pirkumus, maršrutus un pārdošanu. Pamācību vari atkārtoti atrast sadaļā KlauKur iestatījumi.',selectors:['#cloudSocial','[data-guide-nav="4"]']});
  }
  return steps;
 }
@@ -469,9 +469,9 @@ function profileAccountHeading(){
  const p=cloudProfile,meta=cloudUser?.user_metadata||{},name=String(p?.display_name||meta.full_name||meta.name||'').trim().slice(0,200)||'Mans profils';
  const photo=p?(p.photo?.startsWith('data:image/jpeg;base64,')?p.photo:p.providerPhoto?cloudSafeAvatar(p.providerPhoto):''):cloudSafeAvatar(meta.avatar_url||meta.picture);
  const avatar=photo?'<img class="profile-mini-avatar" src="'+esc(photo)+'" alt="" referrerpolicy="no-referrer">':'<span class="profile-mini-avatar" aria-hidden="true">'+esc(name.slice(0,1).toUpperCase())+'</span>';
- return avatar+'<span class="profile-account-heading"><small>Mans Laukur konts</small><strong>'+esc(name)+'</strong></span>'+profileAccountStatusHTML();
+ return avatar+'<span class="profile-account-heading"><small>Mans KlauKur konts</small><strong>'+esc(name)+'</strong></span>'+profileAccountStatusHTML();
 }
-function profileSettingsFold(){return profileFoldStart('settings','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('gear')+'</span><span class="profile-fold-label">Laukur iestatījumi</span>','profile-card profile-settings-fold')+mapThemeControl()+uiLanguageControl()+livePickupProfilePreferenceHTML()+diagnosticReportEntryHTML()+guideEntryHTML()+profileFoldEnd()}
+function profileSettingsFold(){return profileFoldStart('settings','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('gear')+'</span><span class="profile-fold-label">KlauKur iestatījumi</span>','profile-card profile-settings-fold')+mapThemeControl()+uiLanguageControl()+livePickupProfilePreferenceHTML()+diagnosticReportEntryHTML()+guideEntryHTML()+profileFoldEnd()}
 
 function profileLegalStatusRow(url,label,version,accepted){
  const status=accepted?'Apstiprināts':'Nav apstiprināts';
@@ -622,11 +622,11 @@ function marketScopedProducts(){
 }
 function matches(){let q=query.toLowerCase().split(/[,; ]+/).filter(Boolean);return marketScopedProducts().filter(p=>offerVisible(p.i)&&(!q.length||q.some(w=>p.name.toLowerCase().includes(w))))}
 function openProduct(i){if(!offerVisible(i)||db.products[i]?.cloud&&!cloudContextVisible(i)){alert('Piedāvājums pašlaik nav aktīvs.');render();return}detail=i;amount=1;render();if(db.products[i]?.cloud)cloudLoadMarket(false)}
-function add(){if(!cloudUser)guestLoginPrompt('Lai rezervētu produktu, pieraksties savā Laukur kontā.')}
+function add(){if(!cloudUser)guestLoginPrompt('Lai rezervētu produktu, pieraksties savā KlauKur kontā.')}
 function demoReservationError(message){demoReservationMessage=message;if(page===1)refreshRouteResults();else render()}
-function send(){if(!cloudUser)guestLoginPrompt('Lai nosūtītu rezervācijas, pieraksties savā Laukur kontā.')}
-function approve(j){if(!cloudUser)guestLoginPrompt('Lai apstiprinātu rezervāciju, pieraksties savā Laukur kontā.')}
-function status(j,s){if(!cloudUser)guestLoginPrompt('Lai apstrādātu rezervāciju, pieraksties savā Laukur kontā.')}
+function send(){if(!cloudUser)guestLoginPrompt('Lai nosūtītu rezervācijas, pieraksties savā KlauKur kontā.')}
+function approve(j){if(!cloudUser)guestLoginPrompt('Lai apstiprinātu rezervāciju, pieraksties savā KlauKur kontā.')}
+function status(j,s){if(!cloudUser)guestLoginPrompt('Lai apstrādātu rezervāciju, pieraksties savā KlauKur kontā.')}
 const demoTownCoords={'koknese':[56.650,25.433],'aizkraukle':[56.60108,25.25425],'lielvārde':[56.72066,24.80743]};
 const routePlaces={'Rīga':[56.9496,24.1052],'Jēkabpils':[56.49903,25.85735],'Koknese':demoTownCoords.koknese,'Aizkraukle':demoTownCoords.aizkraukle,'Lielvārde':demoTownCoords['lielvārde'],'Ogre':[56.8162,24.6140],'Pļaviņas':[56.6178,25.7250],'Jelgava':[56.6511,23.7214],'Daugavpils':[55.8833,26.5333],'Rēzekne':[56.5103,27.3409],'Valmiera':[57.5387,25.4264],'Cēsis':[57.3127,25.2749],'Liepāja':[56.5047,21.0108],'Ventspils':[57.3894,21.5606],'Jūrmala':[56.968,23.770]};
 const routeEndpoint='https://router.project-osrm.org/route/v1/driving/';
@@ -929,7 +929,7 @@ function sellerSchedule(p){if(!p)return {settings:null,demo:false};if(p.testOffe
 function scheduleDescription(settings){
   if(!settings)return 'Saņemšanas laiks pēc vienošanās';
   if(settings.mode==='active')return 'Aktīvs, līdz izslēdz';
-  if(settings.mode==='online')return Date.now()<settings.until?'Aktīvs, kamēr Laukur ir atvērts':'Pašlaik neaktīvs';
+  if(settings.mode==='online')return Date.now()<settings.until?'Aktīvs, kamēr KlauKur ir atvērts':'Pašlaik neaktīvs';
   if(settings.mode==='inactive')return 'Pašlaik neaktīvs';
   if(settings.mode==='timed')return (Date.now()<settings.until?'Aktīvs līdz ':'Aktivitāte beidzās ')+new Date(settings.until).toLocaleString('lv-LV',{timeZone:'Europe/Riga',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   if(settings.mode==='schedule'){const days=settings.days||[],names=['Sv','Pr','Ot','Tr','Ce','Pk','Se'];const label=days.length===7?'Katru dienu':days.length===5&&[1,2,3,4,5].every(n=>days.includes(n))?'Darbdienās':[1,2,3,4,5,6,0].filter(n=>days.includes(n)).map(n=>names[n]).join(', ')||'Nav aktīvu dienu';return label+' '+settings.start+'–'+settings.end}
@@ -1848,7 +1848,7 @@ function nearbyShowResults(){mapInitialViewportChanged=true;nearbyPanel='';rende
 function nearbyDemoPending(i){return null}
 function nearbyDemoAmount(i){return Math.max(1,Math.min(Math.floor(available(i)),nearbyDemoQty.get(i)??1))}
 function nearbyDemoChange(i,delta){if(cloudUser||nearbyDemoPending(i)||myPublication(db.products[i]))return;nearbyDemoQty.set(i,Math.max(1,Math.min(Math.floor(available(i)),nearbyDemoAmount(i)+delta)));nearbyDemoFeedback.delete(i);render()}
-function nearbyDemoReserve(i){if(!cloudUser)guestLoginPrompt('Lai rezervētu produktu, pieraksties savā Laukur kontā.')}
+function nearbyDemoReserve(i){if(!cloudUser)guestLoginPrompt('Lai rezervētu produktu, pieraksties savā KlauKur kontā.')}
 function nearbyDemoBookedRoute(i){
  if(cloudUser||!nearbyDemoPending(i))return;
  const point=productCoords(db.products[i]);
@@ -2646,7 +2646,7 @@ function routeNavigationContent(d){
  let h='<div class="route-navigation-status" role="status"><strong>'+esc(status)+'</strong><small>'+esc(hint)+'</small></div>'+cloudFeedbackHTML();
  if(s.enabled&&routeNavigationMode){
   const google=routeNavigationMode==='google',links=google?routeGoogleSegments(d):routeWazeSegments(d);
-  h+='<section class="route-navigation-options" id="routeNavigationOptions"><h3>'+(google?'Google Maps · maršruta posmi':'Waze · navigācija pa pieturām')+'</h3><p>'+(google?'Atver posmus secīgi, lai nepazaudētu nevienu pieturu.':'Pēc saņemšanas atgriezies Laukur un atver nākamo pieturu. Seko secībai.')+'</p>'+links.map((link,i)=>'<button type="button" class="route-step-secondary" onclick="routeOpenNavigation(\''+routeNavigationMode+'\','+i+')">'+esc((google?'Posms '+(i+1)+' · ':'')+link.label)+' ↗</button>').join('')+'</section>';
+  h+='<section class="route-navigation-options" id="routeNavigationOptions"><h3>'+(google?'Google Maps · maršruta posmi':'Waze · navigācija pa pieturām')+'</h3><p>'+(google?'Atver posmus secīgi, lai nepazaudētu nevienu pieturu.':'Pēc saņemšanas atgriezies KlauKur un atver nākamo pieturu. Seko secībai.')+'</p>'+links.map((link,i)=>'<button type="button" class="route-step-secondary" onclick="routeOpenNavigation(\''+routeNavigationMode+'\','+i+')">'+esc((google?'Posms '+(i+1)+' · ':'')+link.label)+' ↗</button>').join('')+'</section>';
  }
  return h;
 }
@@ -3102,7 +3102,7 @@ function sellerIncomeHTML(){
  const monthOptions=Array.from({length:12},(_,i)=>option(i+1,new Intl.DateTimeFormat('lv-LV',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2026,i,1))),period.month===i+1)).join('');
  const sub=sellerIncomeView.period==='month'?'<label>Mēnesis<select onchange="sellerIncomeSelect(\'month\',this.value)">'+monthOptions+'</select></label>':sellerIncomeView.period==='half'?'<label>Pusgads<select onchange="sellerIncomeSelect(\'half\',this.value)">'+option(1,'Janvāris–jūnijs',period.half===1)+option(2,'Jūlijs–decembris',period.half===2)+'</select></label>':'';
  const annualValue=annual.net+annual.unverified;
- return '<div class="seller-income-period">'+periodOptions+'</div><div class="seller-income-selects"><label>Gads<select onchange="sellerIncomeSelect(\'year\',this.value)">'+years.map(y=>option(y,y,y===period.year)).join('')+'</select></label>'+sub+'</div><h4>'+esc(period.label)+'</h4>'+sellerIncomeStatsHTML(totals)+'<div class="seller-income-limit"><div><b>'+period.year+'. gada uzskaitītā vērtība</b><strong>'+esc(sellerIncomeMoney(annualValue))+'</strong></div><small>Ietver neapstiprinātu saņemto rezervāciju vērtību, neietver testus un ienākumus ārpus Laukur. Nodokļu atvieglojumi un sliekšņi atkarīgi no ienākumu veida; šis nav nodokļa aprēķins. <a href="https://www.vid.gov.lv/lv/saimnieciskas-darbibas-veiceji" target="_blank" rel="noopener noreferrer">VID informācija</a></small></div><h4>Saņemtie produkti</h4>'+sellerIncomeProductsHTML(totals)+'<details class="seller-history-fold"><summary>Darījumu saraksts · '+rows.length+'</summary>'+sellerIncomeTransactionsHTML(rows)+'</details><small class="seller-income-note">Demo piedāvājumi izslēgti. Periodi pēc Rīgas laika; Stripe darījumiem izmanto iekasēšanas datumu, pārējiem — rezervācijas datumu vai tās pēdējās izmaiņas. Vēlākas pilnas atmaksas attēlotas pie sākotnējā maksājuma, nevis atmaksas periodā. Šis ir Laukur pārskats, nevis bankas konta izraksts vai VID deklarācija.</small><div class="seller-income-export"><button type="button" onclick="sellerIncomePrint()">Drukāt / PDF</button><button type="button" class="route-step-secondary" onclick="sellerIncomeCSV()">Excel (CSV)</button></div><button type="button" class="edit-repeat" onclick="sellerIncomeLoad()">Atjaunot datus</button>';
+ return '<div class="seller-income-period">'+periodOptions+'</div><div class="seller-income-selects"><label>Gads<select onchange="sellerIncomeSelect(\'year\',this.value)">'+years.map(y=>option(y,y,y===period.year)).join('')+'</select></label>'+sub+'</div><h4>'+esc(period.label)+'</h4>'+sellerIncomeStatsHTML(totals)+'<div class="seller-income-limit"><div><b>'+period.year+'. gada uzskaitītā vērtība</b><strong>'+esc(sellerIncomeMoney(annualValue))+'</strong></div><small>Ietver neapstiprinātu saņemto rezervāciju vērtību, neietver testus un ienākumus ārpus KlauKur. Nodokļu atvieglojumi un sliekšņi atkarīgi no ienākumu veida; šis nav nodokļa aprēķins. <a href="https://www.vid.gov.lv/lv/saimnieciskas-darbibas-veiceji" target="_blank" rel="noopener noreferrer">VID informācija</a></small></div><h4>Saņemtie produkti</h4>'+sellerIncomeProductsHTML(totals)+'<details class="seller-history-fold"><summary>Darījumu saraksts · '+rows.length+'</summary>'+sellerIncomeTransactionsHTML(rows)+'</details><small class="seller-income-note">Demo piedāvājumi izslēgti. Periodi pēc Rīgas laika; Stripe darījumiem izmanto iekasēšanas datumu, pārējiem — rezervācijas datumu vai tās pēdējās izmaiņas. Vēlākas pilnas atmaksas attēlotas pie sākotnējā maksājuma, nevis atmaksas periodā. Šis ir KlauKur pārskats, nevis bankas konta izraksts vai VID deklarācija.</small><div class="seller-income-export"><button type="button" onclick="sellerIncomePrint()">Drukāt / PDF</button><button type="button" class="route-step-secondary" onclick="sellerIncomeCSV()">Excel (CSV)</button></div><button type="button" class="edit-repeat" onclick="sellerIncomeLoad()">Atjaunot datus</button>';
 }
 function sellerIncomeCSVCell(value){
  let s=String(value??'');if(/^[\s]*[=+\-@]/.test(s))s="'"+s;
@@ -3117,7 +3117,7 @@ function sellerIncomeCSV(){
 function sellerIncomePrint(){
  if(!sellerIncomeState?.ready||sellerIncomeState.uid!==cloudUser?.id)return;
  const {period,rows,totals}=sellerIncomeReportData(),w=window.open('','_blank');if(!w){alert('Atļauj uznirstošos logus, lai saglabātu PDF.');return}
- w.opener=null;w.document.open();w.document.write('<!doctype html><html lang="lv"><meta charset="utf-8"><title>Laukur · Ienākumu uzskaite</title><style>body{font:13px system-ui;color:#222;max-width:900px;margin:32px auto;padding:0 12px}h1{font-size:23px}h2{font-size:17px}.seller-income-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.seller-income-stat,.seller-income-test{border:1px solid #ccc;padding:8px;break-inside:avoid}.seller-income-stat small,.seller-income-stat strong,small{display:block}.seller-income-note{margin:8px 0}.seller-income-products>div{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:5px 0}table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:7px;text-align:left;border-bottom:1px solid #ddd}tr{break-inside:avoid}.seller-income-test{margin-top:8px}.seller-income-test span{display:block}@media print{body{margin:0}}</style><h1>Laukur · Pārdevēja ienākumu uzskaite</h1><p>'+esc(cloudProfile?.farm||cloudProfile?.display_name||cloudUser.user_metadata?.full_name||'Pārdevējs')+' · '+esc(period.label)+'</p><p>Pārskats sagatavots '+esc(sellerIncomeDay(sellerIncomeState.loadedAt))+'; periodi pēc Rīgas laika. Demo piedāvājumi izslēgti. Vēlākas pilnas atmaksas attēlotas pie sākotnējā maksājuma. Šis nav bankas izraksts vai VID deklarācija.</p>'+sellerIncomeStatsHTML(totals)+'<h2>Saņemtie produkti</h2>'+sellerIncomeProductsHTML(totals)+'<h2>Darījumu saraksts</h2>'+sellerIncomeTransactionsHTML(rows)+'</html>');w.document.close();w.focus();setTimeout(()=>w.print(),200);
+ w.opener=null;w.document.open();w.document.write('<!doctype html><html lang="lv"><meta charset="utf-8"><title>KlauKur · Ienākumu uzskaite</title><style>body{font:13px system-ui;color:#222;max-width:900px;margin:32px auto;padding:0 12px}h1{font-size:23px}h2{font-size:17px}.seller-income-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.seller-income-stat,.seller-income-test{border:1px solid #ccc;padding:8px;break-inside:avoid}.seller-income-stat small,.seller-income-stat strong,small{display:block}.seller-income-note{margin:8px 0}.seller-income-products>div{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:5px 0}table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:7px;text-align:left;border-bottom:1px solid #ddd}tr{break-inside:avoid}.seller-income-test{margin-top:8px}.seller-income-test span{display:block}@media print{body{margin:0}}</style><h1>KlauKur · Pārdevēja ienākumu uzskaite</h1><p>'+esc(cloudProfile?.farm||cloudProfile?.display_name||cloudUser.user_metadata?.full_name||'Pārdevējs')+' · '+esc(period.label)+'</p><p>Pārskats sagatavots '+esc(sellerIncomeDay(sellerIncomeState.loadedAt))+'; periodi pēc Rīgas laika. Demo piedāvājumi izslēgti. Vēlākas pilnas atmaksas attēlotas pie sākotnējā maksājuma. Šis nav bankas izraksts vai VID deklarācija.</p>'+sellerIncomeStatsHTML(totals)+'<h2>Saņemtie produkti</h2>'+sellerIncomeProductsHTML(totals)+'<h2>Darījumu saraksts</h2>'+sellerIncomeTransactionsHTML(rows)+'</html>');w.document.close();w.focus();setTimeout(()=>w.print(),200);
 }
 
 let pickupOpen=false,pickupMessage='',pickupGeoPending=false,pickupRequest=0,pickupCityOpen=false,pickupCityActive=-1,pickupRows=[],pickupTimer=null,pickupSearchPending=false;
@@ -3340,7 +3340,7 @@ function salePointHTML(){
   (links.length?'<div class="sale-point-row sale-point-column-head"><span>Produkts</span><span>Cena</span><span>Atlikums</span><span></span></div>'+rows:'<p class="profile-note">Šajā punktā nav produktu.</p>')+
   '<div class="sale-point-actions sale-point-add"><button type="button" onclick="salePointNewProduct(\''+id+'\')"'+disabled+'>＋ Jauns produkts</button><button type="button" class="edit-repeat" onclick="salePointAddExisting(\''+id+'\')"'+disabled+'>Pievienot jau izveidotu</button>'+(links.length&&salePoints.length>1?'<button type="button" class="edit-repeat" onclick="salePointClone(\''+id+'\')"'+disabled+'>Dublēt visus piedāvājumus</button>':'')+'</div></div>':'')+'</article>'
  }).join('');
- return '<div class="sale-point-title"><h3>Pārdošanas punkti</h3></div>'+msg+(pointHTML||'<p class="profile-note">Izveido savu pirmo pārdošanas punktu.</p>')+'<button type="button" class="wide sale-point-new" onclick="salePointCreate()"'+disabled+'>＋ Jauns pārdošanas punkts</button><p class="profile-note">Viens aktīvs punkts vienlaikus. Aktivizē un precizē ar GPS, atrodoties līdz 500 m no punkta. Pārbaude darbojas atvērtā Laukur; preču atlikums ir kopīgs visos tā paša produkta piedāvājumos.</p>'
+ return '<div class="sale-point-title"><h3>Pārdošanas punkti</h3></div>'+msg+(pointHTML||'<p class="profile-note">Izveido savu pirmo pārdošanas punktu.</p>')+'<button type="button" class="wide sale-point-new" onclick="salePointCreate()"'+disabled+'>＋ Jauns pārdošanas punkts</button><p class="profile-note">Viens aktīvs punkts vienlaikus. Aktivizē un precizē ar GPS, atrodoties līdz 500 m no punkta. Pārbaude darbojas atvērtā KlauKur; preču atlikums ir kopīgs visos tā paša produkta piedāvājumos.</p>'
 }
 function salePointSessionKey(){return cloudUser?'laukur-point-presence:'+cloudUser.id:''}
 function salePointSession(){try{return sessionStorage.getItem(salePointSessionKey())||''}catch{return ''}}
@@ -3884,7 +3884,7 @@ function cloudSafeAvatar(value){
   }catch(e){}return '';
 }
 let welcomeIntroSeen=false,googleWelcomeSeen=false,welcomeGuidePending=false;
-function guestLoginPrompt(message='Lai turpinātu, pieraksties savā Laukur kontā.'){
+function guestLoginPrompt(message='Lai turpinātu, pieraksties savā KlauKur kontā.'){
  if(cloudUser)return;
  const dialog=$('guestAuthDialog');$('guestAuthText').textContent=message;
  if(!dialog.open)dialog.showModal();
@@ -3985,7 +3985,7 @@ let cloudAdminProblemPerson=null,cloudAdminProblemReturn=null,cloudAdminProblemO
 const cloudAdminTabs={overview:'Pārskats',moderation:'Moderēšana',users:'Lietotāji',products:'Produkti',reservations:'Rezervācijas',problems:'Problēmas',corrections:'Korekcijas',errors:'Sistēmas kļūdas'};
 const cloudAdminFilters={errors:[['all','Visi statusi'],['new','Jaunas'],['reviewing','Izskatīšanā'],['resolved','Novērstas']],corrections:[['rejected','Noraidītās'],['all','Visas korekcijas'],['approved','Apstiprinātās'],['pending','Gaida lēmumu'],['withdrawn','Atsauktās'],['superseded','Vairs nav aktuālas']],users:[['all','Visi lietotāji'],['seller','Ar produktiem'],['buyer','Bez produktiem'],['admin','Administratori']],products:[['all','Visi produkti'],['published','Publicēti'],['inactive','Deaktivizēti'],['expired','Beidzies termiņš'],['sold_out','Izpārdoti']],reservations:[['all','Visi statusi'],['pending','Gaida apstiprinājumu'],['confirmed','Apstiprinātas'],['received','Saņemtas'],['cancelled','Atceltas'],['rejected','Noraidītas']],problems:[['active','Visi aktīvie'],['archive','Visa vēsture'],['all','Visi statusi'],['open','Jauni'],['reviewing','Izskatīšanā'],['resolved','Atrisināti'],['closed','Slēgti']]};
 function resetCloudAdmin(){cloudAdminRefundActions.clear();cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminVersion++;cloudAdminRequest++;cloudAdminAllowed=false;cloudAdminAccessLoading=false;cloudAdminSection='overview';cloudAdminSearch='';cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminData=null;cloudAdminLoading=false;cloudAdminError=''}
-function cloudAdminEntryHTML(){return cloudUser&&cloudAdminAllowed?'<button type="button" onclick="cloudAdminOpen()"><span>⚙ Laukur administrēšana</span><span aria-hidden="true">›</span></button>':''}
+function cloudAdminEntryHTML(){return cloudUser&&cloudAdminAllowed?'<button type="button" onclick="cloudAdminOpen()"><span>⚙ KlauKur administrēšana</span><span aria-hidden="true">›</span></button>':''}
 async function cloudCheckAdminAccess(){
  if(!cloudUser||!cloudClient||cloudAdminAccessLoading)return;
  const uid=cloudUser.id,v=cloudAdminVersion;cloudAdminAccessLoading=true;
@@ -4158,7 +4158,7 @@ function cloudAdminRow(r){
 }
 function cloudAdminPage(){
  if(!cloudUser||!cloudAdminAllowed)return '<button type="button" class="admin-secondary" onclick="go(4)">‹ Profils</button><article class="admin-empty">Administrēšanas panelis pieejams tikai administratoram.</article>';
- let html='<div class="admin-header"><button type="button" onclick="go(4)">‹ Profils</button></div><h2>Laukur administrēšana</h2><div class="admin-tabs" aria-label="Administrēšanas sadaļas">'+Object.entries(cloudAdminTabs).map(([key,label])=>'<button type="button" aria-pressed="'+(key===cloudAdminSection)+'" aria-busy="'+(key===cloudAdminSection&&cloudAdminLoading)+'" onclick="cloudAdminSwitch(\''+key+'\')">'+label+'</button>').join('')+'</div>';
+ let html='<div class="admin-header"><button type="button" onclick="go(4)">‹ Profils</button></div><h2>KlauKur administrēšana</h2><div class="admin-tabs" aria-label="Administrēšanas sadaļas">'+Object.entries(cloudAdminTabs).map(([key,label])=>'<button type="button" aria-pressed="'+(key===cloudAdminSection)+'" aria-busy="'+(key===cloudAdminSection&&cloudAdminLoading)+'" onclick="cloudAdminSwitch(\''+key+'\')">'+label+'</button>').join('')+'</div>';
  if(cloudAdminSection==='problems')html+=cloudAdminProblemNavigation()+cloudAdminComplaintLegend();
  if(!['overview','moderation'].includes(cloudAdminSection)){let filters=cloudAdminFilters[cloudAdminSection]||[];if(cloudAdminSection==='problems'){const g=cloudAdminProblemGroup(),allowed=g==='active'?['active','open','reviewing']:g==='archive'?['archive','resolved','closed']:[];filters=filters.filter(([v])=>allowed.includes(v))}html+='<article class="admin-search"><form onsubmit="cloudAdminSubmit(event)"><input id="adminSearch" type="search" aria-label="Meklēt" placeholder="Meklēt…" maxlength="100" value="'+esc(cloudAdminSearch)+'"><button type="submit">Meklēt</button></form>'+(filters.length?'<select aria-label="Filtrs" onchange="cloudAdminFilterChange(this.value)">'+filters.map(([v,label])=>'<option value="'+esc(v)+'" '+(v===cloudAdminFilter?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select>':'')+'</article>'}
  if(cloudAdminSection==='errors')html+=diagnosticAdminOptions();
@@ -4300,7 +4300,7 @@ function cloudAuthView(){
   if(cloudRecovery)return '<article class="cloud-account"><h3>Jauna parole</h3><form onsubmit="cloudResetPassword(event)"><label for="cloudPassword">Jaunā parole</label><input id="cloudPassword" type="password" minlength="8" autocomplete="new-password" required><button class="wide" '+(cloudBusy?'disabled':'')+'>Saglabāt paroli</button></form>'+status+'</article>';
   if(!cloudUser){
     const signup=cloudMode==='signup',reset=cloudMode==='reset';
-    return '<article class="cloud-account"><h3>'+(signup?'Izveidot kontu':reset?'Atjaunot paroli':'Pierakstīties Laukur')+'</h3><p class="profile-note">Tavs īstais konts un profils būs pieejams arī citā ierīcē.</p>'+(!reset?'<div id="cloudSocial">'+cloudSocialView()+'</div>':'')+'<form onsubmit="cloudAuthSubmit(event)"><label for="cloudEmail">E-pasta adrese</label><input id="cloudEmail" type="email" autocomplete="email" required placeholder="vards@epasts.lv">'+(!reset?'<label for="cloudPassword">Parole</label><input id="cloudPassword" type="password" '+(signup?'minlength="8"':'')+' autocomplete="'+(signup?'new-password':'current-password')+'" required placeholder="Parole">':'')+'<button id="cloudSubmit" class="wide" '+(cloudBusy?'disabled':'')+'>'+(signup?'Reģistrēties':reset?'Nosūtīt atjaunošanas saiti':'Pierakstīties')+'</button></form>'+status+'<div class="cloud-actions">'+(signup||reset?'<button type="button" onclick="cloudSetMode(\'login\')">Atpakaļ uz pierakstīšanos</button>':'<button type="button" onclick="cloudSetMode(\'signup\')">Izveidot kontu</button><button type="button" onclick="cloudSetMode(\'reset\')">Aizmirsu paroli</button>')+'</div><p class="cloud-legal-note"><a href="./terms.html">Lietošanas noteikumi – Beta 0.1</a></p></article>';
+    return '<article class="cloud-account"><h3>'+(signup?'Izveidot kontu':reset?'Atjaunot paroli':'Pierakstīties KlauKur')+'</h3><p class="profile-note">Tavs īstais konts un profils būs pieejams arī citā ierīcē.</p>'+(!reset?'<div id="cloudSocial">'+cloudSocialView()+'</div>':'')+'<form onsubmit="cloudAuthSubmit(event)"><label for="cloudEmail">E-pasta adrese</label><input id="cloudEmail" type="email" autocomplete="email" required placeholder="vards@epasts.lv">'+(!reset?'<label for="cloudPassword">Parole</label><input id="cloudPassword" type="password" '+(signup?'minlength="8"':'')+' autocomplete="'+(signup?'new-password':'current-password')+'" required placeholder="Parole">':'')+'<button id="cloudSubmit" class="wide" '+(cloudBusy?'disabled':'')+'>'+(signup?'Reģistrēties':reset?'Nosūtīt atjaunošanas saiti':'Pierakstīties')+'</button></form>'+status+'<div class="cloud-actions">'+(signup||reset?'<button type="button" onclick="cloudSetMode(\'login\')">Atpakaļ uz pierakstīšanos</button>':'<button type="button" onclick="cloudSetMode(\'signup\')">Izveidot kontu</button><button type="button" onclick="cloudSetMode(\'reset\')">Aizmirsu paroli</button>')+'</div><p class="cloud-legal-note"><a href="./terms.html">Lietošanas noteikumi – Beta 0.1</a></p></article>';
   }
   const head=profileFoldStart('account',profileAccountHeading(),'cloud-account profile-account-fold')+'<div class="cloud-heading"><div><strong class="cloud-email">'+esc(cloudUser.email||'')+'</strong></div><button type="button" onclick="cloudLogout()" '+(cloudBusy?'disabled':'')+'>Izrakstīties</button></div><div id="cloudScheduleQuick" class="cloud-schedule-quick">'+cloudScheduleToolbar()+'</div>';
   if(cloudLoading)return head+'<p>Notiek profila ielāde…</p>'+profileFoldEnd();
@@ -4531,7 +4531,7 @@ async function cloudLoadMarket(force=true){
 function cloudMarketStatus(){
   if(!cloudReady)return '<p class="nearby-note" role="status">Savienojamies ar kontu…</p>';
   
-  return '<div class="nearby-note" role="status">'+(cloudMarketError?'Neizdevās ielādēt īstos piedāvājumus.':cloudMarketLoading?'Ielādē piedāvājumus…':'Aktīvie piedāvājumi no Laukur pārdevējiem.')+(cloudMarketError? ' <button type="button" onclick="cloudLoadMarket(true)" '+(cloudMarketLoading?'disabled':'')+'>Mēģināt vēlreiz</button>':'')+'</div>';
+  return '<div class="nearby-note" role="status">'+(cloudMarketError?'Neizdevās ielādēt īstos piedāvājumus.':cloudMarketLoading?'Ielādē piedāvājumus…':'Aktīvie piedāvājumi no KlauKur pārdevējiem.')+(cloudMarketError? ' <button type="button" onclick="cloudLoadMarket(true)" '+(cloudMarketLoading?'disabled':'')+'>Mēģināt vēlreiz</button>':'')+'</div>';
 }
 function cloudOfferDetail(i){
   const p=db.products[i];if(!p||!cloudContextVisible(i))return '<button onclick="backSubScreen()">‹ Atpakaļ</button><article><p>Piedāvājums šobrīd nav pieejams.</p>'+(p?cloudFeedbackHTML(p.cloudId):'')+'</article>';
@@ -4628,7 +4628,7 @@ async function cloudLoadNoticeReads(){
   }
   for(const key of keys){cloudSeenNotices.add(key);cloudNoticePending.delete(key)}
   cloudStoreNoticePending();cloudNoticeReadReady=true;updateInboxBadges();if($('inboxDialog').open&&inboxView==='notices')cloudOpenNotices(true);
- }catch(e){console.warn('Laukur: neizdevās ielādēt paziņojumu statusu',e)}
+ }catch(e){console.warn('KlauKur: neizdevās ielādēt paziņojumu statusu',e)}
  finally{if(still()){cloudNoticeReadLoading=false;cloudSyncNoticeReads()}}
 }
 async function cloudSyncNoticeReads(){
@@ -4644,7 +4644,7 @@ async function cloudSyncNoticeReads(){
    if(!still())return;if(error)throw error;
    for(const key of batch)cloudNoticePending.delete(key);cloudStoreNoticePending();
   }
- }catch(e){console.warn('Laukur: paziņojuma statuss vēl nav sinhronizēts',e)}
+ }catch(e){console.warn('KlauKur: paziņojuma statuss vēl nav sinhronizēts',e)}
  finally{if(still())cloudNoticeSyncing=false}
 }
 function cloudMarkReservationNotices(rows){
@@ -4665,7 +4665,7 @@ async function cloudLoadApprovalPolicy(){
   const changed=JSON.stringify(cloudApprovalPolicy)!==JSON.stringify([data.enabled_from,data.pending_hours,data.grace_hours,data.max_days]);
   cloudApprovalPolicy=[data.enabled_from,data.pending_hours,data.grace_hours,data.max_days];cloudApprovalClockOffset=Date.parse(data.server_now)-(start+Date.now())/2;cloudApprovalPolicyLoadedAt=Date.now();
   if(changed)cloudPaintOrders();
- }catch(e){if(cloudUser?.id===uid&&cloudAuthGeneration===gen)console.warn('Laukur: termiņi nav ielādēti')}
+ }catch(e){if(cloudUser?.id===uid&&cloudAuthGeneration===gen)console.warn('KlauKur: termiņi nav ielādēti')}
  finally{if(cloudUser?.id===uid&&cloudAuthGeneration===gen)cloudApprovalPolicyLoading=false}
 }
 function cloudApprovalDeadline(o,p=cloudPaymentTests.get(o.id)){
@@ -4815,7 +4815,7 @@ async function cloudLoadPaymentTests(){
   const next=new Map();for(const r of rows)if(r.test_mode===true&&!next.has(r.reservation_id))next.set(r.reservation_id,r);
   const changed=JSON.stringify([...next])!==JSON.stringify([...cloudPaymentTests]);cloudPaymentTests=next;const first=!cloudPaymentTestReady;cloudPaymentTestReady=true;
   if(changed||first)cloudPaintOrders();return true;
- }catch(e){if(still()){connectionReadFailure(e);diagnosticLog('payment','payment_load',diagnosticCode(e));console.warn('Laukur: neizdevās ielādēt testa maksājumu statusu',e)}return false}
+ }catch(e){if(still()){connectionReadFailure(e);diagnosticLog('payment','payment_load',diagnosticCode(e));console.warn('KlauKur: neizdevās ielādēt testa maksājumu statusu',e)}return false}
  finally{if(still())cloudPaymentTestLoading=false}
 }
 function stripeLoadJs(){
@@ -5114,7 +5114,7 @@ function cloudCloseSingleReserve(){
  cloudSingleReserveChoice=null;const dlg=$('cloudSingleReserveDialog');if(dlg?.open)dlg.close();
 }
 function cloudOpenSingleReserve(i){
- if(!cloudUser){guestLoginPrompt('Lai nosūtītu rezervāciju, pieraksties savā Laukur kontā.');return}
+ if(!cloudUser){guestLoginPrompt('Lai nosūtītu rezervāciju, pieraksties savā KlauKur kontā.');return}
  if(cloudOrderAction)return;
  const p=db.products[i],dlg=$('cloudSingleReserveDialog');if(!p||!dlg)return;
  cloudSingleReserveChoice={i,id:p.cloudId,uid:cloudUser.id,epoch:cloudAuthGeneration,amount:cloudDesired(i),page,panel:nearbyPanel};
@@ -5143,7 +5143,7 @@ async function cloudConfirmSingleReserve(later){
  await cloudReserveOne(choice.i,{...choice,pickupEta:eta?.toISOString()||null});
 }
 async function cloudReserveOne(i,choice=null){
- if(!cloudUser){guestLoginPrompt('Lai nosūtītu rezervāciju, pieraksties savā Laukur kontā.');return}
+ if(!cloudUser){guestLoginPrompt('Lai nosūtītu rezervāciju, pieraksties savā KlauKur kontā.');return}
  if(cloudOrderAction)return;const p=db.products[i],id=p?.cloudId;if(!id)return;
  if(!precisePickup(p)){cloudRequestFeedback('Rezervācijai nepieciešama precīza saņemšanas vieta.',true);return}
  const existing=cloudOrders.find(o=>o.product_id===id&&o.buyer_id===cloudUser.id&&['pending','confirmed'].includes(o.status));
@@ -5187,7 +5187,7 @@ function cloudReserveTrip(){
  return cloudSubmitRequests(entries.filter(s=>!s.reservationId&&!cloudTripLocked(s)&&cloudContextVisible(s.i)&&s.amount<=available(s.i)));
 }
 async function cloudSubmitRequests(items,feedbackId=null){
- if(!cloudUser){guestLoginPrompt('Lai nosūtītu rezervācijas, pieraksties savā Laukur kontā.');return}if(!cloudClient||cloudOrderAction||!items.length)return;
+ if(!cloudUser){guestLoginPrompt('Lai nosūtītu rezervācijas, pieraksties savā KlauKur kontā.');return}if(!cloudClient||cloudOrderAction||!items.length)return;
  if(moderationMine?.suspended){cloudRequestFeedback('Jauni darījumi ir apturēti. Skati administrācijas paziņojumu.',true);return false}
  if(!connectionGuard()){cloudRequestFeedback(connectionBlockedText(),true);return false}
  cloudOrderFeedbackId=feedbackId;cloudOrderFeedbackError=false;
@@ -5360,7 +5360,7 @@ function activeDriveInfo(id){
  const t=buyerTripById(id);if(!t||!buyerTripMapRoute(t)||!cloudUser)return;
  const d=buyerTripDialog('activeDriveInfoDialog','Brauciena informācija'),orders=buyerTripOrders(t),waiting=orders.filter(o=>o.status==='pending').length;
  const canStart=activeDrive?.id!==id&&orders.some(o=>['pending','confirmed'].includes(o.status));
- d.innerHTML='<div class="cloud-cancel-form"><h3>Brauciena informācija</h3>'+(canStart&&activeDrive?'<p>Uzsākot šo braucienu, pašreizējais brauciena režīms tiks pārtraukts. Rezervācijas netiks atceltas.</p>':'')+(waiting?'<p>'+waiting+(waiting===1?' rezervācija':' rezervācijas')+' vēl gaida apstiprinājumu. Pirms saņemšanas pārbaudi statusu.</p>':'')+activeDriveLegendHTML()+'<p>Ar tavu atļauju apstiprinātie pārdevēji redz GPS un atlikušo ceļu līdz savai pieturai no 30 min pirms plānotās ierašanās, kamēr Laukur ir atvērts. Kopīgošana beidzas pēc saņemšanas, atcelšanas, brauciena beigām vai ne vēlāk kā 30 min pēc plānotās ierašanās. To vari izslēgt jebkurā brīdī.</p>'+(canStart?'<button type="button" class="wide route-step-secondary" data-id="'+esc(id)+'" onclick="activeDriveStart(this.dataset.id,false)">Sākt bez GPS</button>':'')+'<button type="button" class="welcome-skip" onclick="this.closest(\'dialog\').close()">Aizvērt</button></div>';
+ d.innerHTML='<div class="cloud-cancel-form"><h3>Brauciena informācija</h3>'+(canStart&&activeDrive?'<p>Uzsākot šo braucienu, pašreizējais brauciena režīms tiks pārtraukts. Rezervācijas netiks atceltas.</p>':'')+(waiting?'<p>'+waiting+(waiting===1?' rezervācija':' rezervācijas')+' vēl gaida apstiprinājumu. Pirms saņemšanas pārbaudi statusu.</p>':'')+activeDriveLegendHTML()+'<p>Ar tavu atļauju apstiprinātie pārdevēji redz GPS un atlikušo ceļu līdz savai pieturai no 30 min pirms plānotās ierašanās, kamēr KlauKur ir atvērts. Kopīgošana beidzas pēc saņemšanas, atcelšanas, brauciena beigām vai ne vēlāk kā 30 min pēc plānotās ierašanās. To vari izslēgt jebkurā brīdī.</p>'+(canStart?'<button type="button" class="wide route-step-secondary" data-id="'+esc(id)+'" onclick="activeDriveStart(this.dataset.id,false)">Sākt bez GPS</button>':'')+'<button type="button" class="welcome-skip" onclick="this.closest(\'dialog\').close()">Aizvērt</button></div>';
  if(!d.open)d.showModal();
 }
 // Capture the compact launch surface before render replaces the map panel.
@@ -5874,8 +5874,8 @@ function pushBellHeard(id){if(!pushDevice||!cloudUser)return;const prefix='lauku
 async function pushResume(){if(!pushDevice)return;pushLoaded=false;try{pushImportRecent(await pushWorker('get'))}catch{}finally{pushLoaded=true;if(!document.hidden){cloudLoadProblemNotices();cloudQuickTick()}if(pushSyncNeeded)pushSyncServer()}}
 async function pushTest(){if(!pushDevice||pushBusy)return;pushBusy=true;pushPaint();try{const d=await pushFunction('test',{deviceId:pushDevice.id});pushMessage=d.queued?'Testa paziņojums pievienots rindai. Pagaidi dažas sekundes.':'Testu var nosūtīt vienreiz minūtē.'}catch{pushMessage='Testa paziņojumu neizdevās pievienot rindai.'}finally{pushBusy=false;pushPaint()}}
 function pushSettingsHTML(){const p=pushPrefs(),disabled=pushBusy?'disabled':'';
- if(!pushSupported())return '<p class="profile-note">Fona paziņojumi šajā pārlūkā nav pieejami. iPhone ierīcē pievieno Laukur sākuma ekrānam un atver no tā.</p>';
- return '<h3>Fona paziņojumi</h3><p class="profile-note">Saņem arī tad, kad Laukur nav priekšplānā. Ieslēdz ar ierīces atļauju.</p><button type="button" '+disabled+' onclick="'+(pushDevice?'pushDisable()':'pushEnable()')+'">'+(pushDevice?'Izslēgt fona paziņojumus':'Ieslēgt fona paziņojumus')+'</button>'+Object.entries(pushKinds).map(([k,label])=>'<div class="cloud-watch-row"><label><input type="checkbox" '+(p.categories.includes(k)?'checked':'')+' '+disabled+' onchange="pushSettingsChanged(\''+k+'\',this.checked)"> '+esc(label)+'</label></div>').join('')+'<div class="cloud-watch-row"><label><input type="checkbox" '+(p.backgroundSound!==false?'checked':'')+' '+disabled+' onchange="pushSettingsChanged(\'sound\',this.checked)"> Fona paziņojumu skaņa (ierīces signāls)</label></div>'+(pushDevice?'<button type="button" class="edit-repeat" '+disabled+' onclick="pushTest()">Nosūtīt testa paziņojumu</button>':'')+'<p class="profile-note" role="status">'+esc(pushMessage)+'</p><p class="profile-note">Atvērtā Laukur darbojas zemāk izvēlētie zvaniņi. Fona skaņu nosaka arī ierīces iestatījumi. Paziņojumi neieslēdz GPS fonā.</p><h3>Zvaniņi atvērtā Laukur</h3>'
+ if(!pushSupported())return '<p class="profile-note">Fona paziņojumi šajā pārlūkā nav pieejami. iPhone ierīcē pievieno KlauKur sākuma ekrānam un atver no tā.</p>';
+ return '<h3>Fona paziņojumi</h3><p class="profile-note">Saņem arī tad, kad KlauKur nav priekšplānā. Ieslēdz ar ierīces atļauju.</p><button type="button" '+disabled+' onclick="'+(pushDevice?'pushDisable()':'pushEnable()')+'">'+(pushDevice?'Izslēgt fona paziņojumus':'Ieslēgt fona paziņojumus')+'</button>'+Object.entries(pushKinds).map(([k,label])=>'<div class="cloud-watch-row"><label><input type="checkbox" '+(p.categories.includes(k)?'checked':'')+' '+disabled+' onchange="pushSettingsChanged(\''+k+'\',this.checked)"> '+esc(label)+'</label></div>').join('')+'<div class="cloud-watch-row"><label><input type="checkbox" '+(p.backgroundSound!==false?'checked':'')+' '+disabled+' onchange="pushSettingsChanged(\'sound\',this.checked)"> Fona paziņojumu skaņa (ierīces signāls)</label></div>'+(pushDevice?'<button type="button" class="edit-repeat" '+disabled+' onclick="pushTest()">Nosūtīt testa paziņojumu</button>':'')+'<p class="profile-note" role="status">'+esc(pushMessage)+'</p><p class="profile-note">Atvērtā KlauKur darbojas zemāk izvēlētie zvaniņi. Fona skaņu nosaka arī ierīces iestatījumi. Paziņojumi neieslēdz GPS fonā.</p><h3>Zvaniņi atvērtā KlauKur</h3>'
 }
 function pushPaint(){const el=$('laukurPushSettings');if(el)el.innerHTML=pushSettingsHTML()}
 function pushOpen(kind){if(!Object.hasOwn(pushKinds,kind))return;pushOpenKind=kind;if(!cloudUser||!termsAccepted())return;pushOpenKind=null;if(kind==='message'){if(!$('inboxDialog')?.open||inboxView==='notices')openInbox('chats')}else if(kind==='request'||kind==='arrival'||kind==='completion')go(3,'requests');else if(kind==='status'||kind==='reminder')go(2);else if(!$('inboxDialog')?.open||inboxView!=='notices')openInbox('notices')}
@@ -5923,7 +5923,7 @@ function laukurReceiptOnce(key,kind){
  laukurReceiptFlushSounds();
 }
 function laukurReceiptSoundSettingsHTML(){const on=k=>laukurReceiptPref(k,'on')==='on'?'checked':'',tone=laukurReceiptPref('tone','bell'),vibrationSupported=laukurReceiptVibrationSupported(),vibrationOn=laukurReceiptPref('vibration','off')==='on';
- return profileFoldStart('sounds','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('bell')+'</span><span class="profile-fold-label">Paziņojumi un skaņas</span>','profile-card pickup-sound-settings')+'<div id="laukurPushSettings">'+pushSettingsHTML()+'</div><div class="cloud-watch-row"><label><input type="checkbox" '+on('request')+' onchange="laukurReceiptSetPref(\'request\',this.checked?\'on\':\'off\')"> Jauns rezervācijas pieprasījums</label><button type="button" class="edit-repeat" onclick="laukurReceiptPlay(\'request\',true)">Noklausīties</button></div><div class="cloud-watch-row"><label><input type="checkbox" '+on('arrival')+' onchange="laukurReceiptSetPref(\'arrival\',this.checked?\'on\':\'off\')"> Pircējs tuvojas</label><button type="button" class="edit-repeat" onclick="laukurReceiptPlay(\'arrival\',true)">Noklausīties</button></div><label class="pickup-sound-tone">Skaņa <select onchange="laukurReceiptSetPref(\'tone\',this.value);laukurReceiptPlay(\'arrival\',true)"><option value="soft" '+(tone==='soft'?'selected':'')+'>Maigs zvaniņš</option><option value="bell" '+(tone==='bell'?'selected':'')+'>Klasisks zvaniņš</option><option value="strong" '+(tone==='strong'?'selected':'')+'>Stiprs zvaniņš</option></select></label><div class="cloud-watch-row"><label><input type="checkbox" '+(vibrationOn?'checked ':'')+(!vibrationSupported?'disabled ':'')+'onchange="laukurReceiptSetPref(\'vibration\',this.checked?\'on\':\'off\')"> Vibrācija</label><button type="button" class="edit-repeat" '+(!vibrationSupported?'disabled ':'')+'onclick="laukurReceiptVibrate(\'request\',true)">Izmēģināt</button></div>'+(!vibrationSupported?'<p class="profile-note">Šis pārlūks neatbalsta vibrāciju.</p>':'')+'<p class="profile-note">Skaļumu regulē ierīcē. Skaņas un vibrācija darbojas, kamēr Laukur ir atvērts un ierīce un pārlūks to atļauj. Iestatījumi saglabājas šajā ierīcē.</p><p id="pickupAudioStatus" class="profile-note" role="status">'+(pickupAudio?.state==='running'?'Skaņa aktivizēta.':'Skaņa vēl nav aktivizēta. Pieskaries ekrānam vai nospied Noklausīties.')+'</p>'+profileFoldEnd();
+ return profileFoldStart('sounds','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('bell')+'</span><span class="profile-fold-label">Paziņojumi un skaņas</span>','profile-card pickup-sound-settings')+'<div id="laukurPushSettings">'+pushSettingsHTML()+'</div><div class="cloud-watch-row"><label><input type="checkbox" '+on('request')+' onchange="laukurReceiptSetPref(\'request\',this.checked?\'on\':\'off\')"> Jauns rezervācijas pieprasījums</label><button type="button" class="edit-repeat" onclick="laukurReceiptPlay(\'request\',true)">Noklausīties</button></div><div class="cloud-watch-row"><label><input type="checkbox" '+on('arrival')+' onchange="laukurReceiptSetPref(\'arrival\',this.checked?\'on\':\'off\')"> Pircējs tuvojas</label><button type="button" class="edit-repeat" onclick="laukurReceiptPlay(\'arrival\',true)">Noklausīties</button></div><label class="pickup-sound-tone">Skaņa <select onchange="laukurReceiptSetPref(\'tone\',this.value);laukurReceiptPlay(\'arrival\',true)"><option value="soft" '+(tone==='soft'?'selected':'')+'>Maigs zvaniņš</option><option value="bell" '+(tone==='bell'?'selected':'')+'>Klasisks zvaniņš</option><option value="strong" '+(tone==='strong'?'selected':'')+'>Stiprs zvaniņš</option></select></label><div class="cloud-watch-row"><label><input type="checkbox" '+(vibrationOn?'checked ':'')+(!vibrationSupported?'disabled ':'')+'onchange="laukurReceiptSetPref(\'vibration\',this.checked?\'on\':\'off\')"> Vibrācija</label><button type="button" class="edit-repeat" '+(!vibrationSupported?'disabled ':'')+'onclick="laukurReceiptVibrate(\'request\',true)">Izmēģināt</button></div>'+(!vibrationSupported?'<p class="profile-note">Šis pārlūks neatbalsta vibrāciju.</p>':'')+'<p class="profile-note">Skaļumu regulē ierīcē. Skaņas un vibrācija darbojas, kamēr KlauKur ir atvērts un ierīce un pārlūks to atļauj. Iestatījumi saglabājas šajā ierīcē.</p><p id="pickupAudioStatus" class="profile-note" role="status">'+(pickupAudio?.state==='running'?'Skaņa aktivizēta.':'Skaņa vēl nav aktivizēta. Pieskaries ekrānam vai nospied Noklausīties.')+'</p>'+profileFoldEnd();
 }
 function laukurReceiptDialog(){let dlg=$('pickupVerifyDialog');if(!dlg){dlg=document.createElement('dialog');dlg.id='pickupVerifyDialog';dlg.className='review-dialog cloud-cancel-dialog';dlg.setAttribute('aria-label','Saņemšanas apstiprinājums');document.body.appendChild(dlg);dlg.addEventListener('close',()=>laukurReceiptDialogEpoch++)}return dlg}
 function laukurReceiptClose(){const d=$('pickupVerifyDialog');if(d?.open)d.close()}
@@ -6010,7 +6010,7 @@ function livePickupSyncTrip(){
 }
 function activeDriveShareHTML(){
  const d=activeDrive;if(!d?.gps)return '';
- return '<label class="active-drive-share-control"><input type="checkbox" id="activeDriveShareToggle" '+(d.sharePickup?'checked':'')+' onchange="activeDriveToggleShare(this.checked)"><span><b>Kopīgot GPS un ceļu ar pārdevējiem</b><small>No 30 min pirms līdz 30 min pēc ierašanās laika, kamēr Laukur ir atvērts.</small><small id="activeDriveShareStatus" role="status">'+esc(activeDriveShareStatus())+'</small></span></label>';
+ return '<label class="active-drive-share-control"><input type="checkbox" id="activeDriveShareToggle" '+(d.sharePickup?'checked':'')+' onchange="activeDriveToggleShare(this.checked)"><span><b>Kopīgot GPS un ceļu ar pārdevējiem</b><small>No 30 min pirms līdz 30 min pēc ierašanās laika, kamēr KlauKur ir atvērts.</small><small id="activeDriveShareStatus" role="status">'+esc(activeDriveShareStatus())+'</small></span></label>';
 }
 function activeDriveShareStatus(){
  const d=activeDrive;if(!d?.sharePickup)return '';
@@ -6037,7 +6037,7 @@ function livePickupReset(){if(activeDrive)activeDrive.sharePickup=false;livePick
 function livePickupToggleShare(id){
  if(livePickupConsent.has(id)){if(activeDrive?.sharePickup)activeDrive.shareExcluded.add(id);livePickupConsent.delete(id);livePickupGeneration++;livePickupDelete([id]);livePickupPaintStatus();cloudPaintOrders();return}
  const o=cloudOrderById(id);if(!livePickupEligible(o)||!navigator.geolocation)return;
- if(!confirm('Kopīgot GPS atrašanās vietu un atlikušo maršrutu tikai ar '+o.seller_name+'? Kopīgošana sākas 30 minūtes pirms plānotās ierašanās un beidzas ne vēlāk kā 30 minūtes pēc tās, kamēr Laukur ir atvērts. Vari to jebkurā brīdī izslēgt.'))return;
+ if(!confirm('Kopīgot GPS atrašanās vietu un atlikušo maršrutu tikai ar '+o.seller_name+'? Kopīgošana sākas 30 minūtes pirms plānotās ierašanās un beidzas ne vēlāk kā 30 minūtes pēc tās, kamēr KlauKur ir atvērts. Vari to jebkurā brīdī izslēgt.'))return;
  const line=displayedRoute()?.line,d=activeDrive;if(d?.sharePickup&&livePickupTripOrders(d).some(o=>o.id===id)){d.shareExcluded.delete(id);livePickupConsent.set(id,{tripId:d.id,line:[],previous:null})}else livePickupConsent.set(id,{line:Array.isArray(line)?line:[],previous:null});livePickupLastSend=0;livePickupMessage='';livePickupPaintStatus();cloudPaintOrders();livePickupTick();
 }
 function livePickupPosition(){return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:0,timeout:12000}))}
@@ -6086,7 +6086,7 @@ function livePickupSharingChoice(){
 function livePickupProfilePreferenceHTML(){
  if(!cloudUser)return '';
  const state=livePickupShareSaveStates.get(cloudUser.id);
- return '<label class="map-settings-toggle"><input type="checkbox" id="livePickupDefaultShare" '+(livePickupSharingChoice()!==false?'checked':'')+' onchange="livePickupSetDefaultSharing(this.checked)"><span>Kopīgot GPS un ceļu ar pārdevējiem<small>Automātiski aktīvā braucienā tikai apstiprinātajiem pārdevējiem, no 30 min pirms līdz 30 min pēc plānotās ierašanās, kamēr Laukur ir atvērts.</small><small id="livePickupDefaultShareStatus" role="status">'+esc(state?.message||'')+'</small></span></label>'+'<button type="button" class="edit-repeat" id="livePickupDefaultShareRetry" onclick="livePickupRememberSharing(livePickupSharingChoice()!==false)" '+(state?.error&&!state.busy?'':'hidden')+'>Mēģināt saglabāt vēlreiz</button>';
+ return '<label class="map-settings-toggle"><input type="checkbox" id="livePickupDefaultShare" '+(livePickupSharingChoice()!==false?'checked':'')+' onchange="livePickupSetDefaultSharing(this.checked)"><span>Kopīgot GPS un ceļu ar pārdevējiem<small>Automātiski aktīvā braucienā tikai apstiprinātajiem pārdevējiem, no 30 min pirms līdz 30 min pēc plānotās ierašanās, kamēr KlauKur ir atvērts.</small><small id="livePickupDefaultShareStatus" role="status">'+esc(state?.message||'')+'</small></span></label>'+'<button type="button" class="edit-repeat" id="livePickupDefaultShareRetry" onclick="livePickupRememberSharing(livePickupSharingChoice()!==false)" '+(state?.error&&!state.busy?'':'hidden')+'>Mēģināt saglabāt vēlreiz</button>';
 }
 function livePickupPaintDefaultSharing(){
  const control=$('livePickupDefaultShare'),status=$('livePickupDefaultShareStatus'),retry=$('livePickupDefaultShareRetry'),state=livePickupShareSaveStates.get(cloudUser?.id);
@@ -6119,7 +6119,7 @@ function livePickupStartSharingPreference(){
  const choice=livePickupSharingChoice();
  if(choice!==null)return choice;
  // A first-use confirmation distinguishes location permission from sharing with sellers.
- const on=confirm('Brauciena laikā apstiprinātie pārdevēji var redzēt tavu GPS atrašanās vietu un atlikušo ceļu līdz savai pieturai no 30 min pirms plānotās ierašanās līdz 30 min pēc tās, kamēr Laukur ir atvērts.\n\nLabi — kopīgot arī turpmāk. Atcelt — doties ceļā bez kopīgošanas. Izvēli vari mainīt aktīvā braucienā vai profilā.');
+ const on=confirm('Brauciena laikā apstiprinātie pārdevēji var redzēt tavu GPS atrašanās vietu un atlikušo ceļu līdz savai pieturai no 30 min pirms plānotās ierašanās līdz 30 min pēc tās, kamēr KlauKur ir atvērts.\n\nLabi — kopīgot arī turpmāk. Atcelt — doties ceļā bez kopīgošanas. Izvēli vari mainīt aktīvā braucienā vai profilā.');
  livePickupRememberSharing(on);return on;
 }
 function livePickupSetDefaultSharing(on){
@@ -6296,7 +6296,7 @@ function cloudOrderCard(o,seller){
 }
 function cloudProblemSummary(o){
  const r=cloudProblemReports.get(o.id);if(!r)return '';
- return '<div class="problem-summary"><b>Problēmas pieteikums · '+esc(cloudProblemLabels[r.status]||r.status)+'</b><p>'+esc(r.description)+'</p>'+(r.resolution_note?'<p><b>Laukur atbilde:</b> '+esc(r.resolution_note)+'</p>':'<p>Pieteikums iesniegts Laukur administratoram. Atmaksa nav automātiska.</p>')+'</div>';
+ return '<div class="problem-summary"><b>Problēmas pieteikums · '+esc(cloudProblemLabels[r.status]||r.status)+'</b><p>'+esc(r.description)+'</p>'+(r.resolution_note?'<p><b>KlauKur atbilde:</b> '+esc(r.resolution_note)+'</p>':'<p>Pieteikums iesniegts KlauKur administratoram. Atmaksa nav automātiska.</p>')+'</div>';
 }
 async function cloudLoadProblemReports(){
  if(!cloudUser||!cloudClient||cloudProblemLoading)return;
@@ -6310,13 +6310,13 @@ async function cloudLoadProblemReports(){
   const next=new Map(rows.map(r=>[r.reservation_id,r]));
   const changed=!cloudProblemReady||JSON.stringify([...next])!==JSON.stringify([...cloudProblemReports]);cloudProblemReady=true;cloudProblemReports=next;
   if(changed)cloudPaintOrders();
- }catch(e){if(still())console.warn('Laukur: neizdevās ielādēt problēmu pieteikumus',e?.code||'')}
+ }catch(e){if(still())console.warn('KlauKur: neizdevās ielādēt problēmu pieteikumus',e?.code||'')}
  finally{if(still())cloudProblemLoading=false}
 }
 function cloudOpenProblem(id){
  const o=cloudOrderById(id);if(!cloudUser||!o||o.buyer_id!==cloudUser.id||o.status!=='received'||cloudProblemReports.has(id)||cloudProblemSubmitting)return;
  cloudProblemTarget={id,user:cloudUser.id};const dlg=$('cloudProblemDialog');
- dlg.innerHTML='<form class="cloud-cancel-form" onsubmit="cloudSubmitProblem(event)"><h3>Ziņot par problēmu</h3><div class="cloud-cancel-product"><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><small>'+esc(o.seller_name||'Pārdevējs')+'</small></div><p class="profile-note"><span aria-hidden="true" class="laukur-tip-mark">✦</span> Ja iespējams, vispirms pārrunā problēmu ar pārdevēju.</p><p>Pieteikumu izskatīs Laukur administrators; tas nenozīmē automātisku atmaksu.</p><button type="button" class="reservation-cancel" data-id="'+esc(id)+'" onclick="cloudCloseProblem();cloudChatReservation(this.dataset.id)">Rakstīt pārdevējam</button><label for="cloudProblemDescription">Kas notika?</label><textarea id="cloudProblemDescription" required minlength="10" maxlength="1200" rows="4" placeholder="Apraksti problēmu"></textarea><label class="problem-contact"><input type="checkbox" id="cloudProblemContact">Jau mēģināju sazināties ar pārdevēju</label><p id="cloudProblemFeedback" role="status"></p><div class="cloud-cancel-actions"><button type="button" class="reservation-cancel" onclick="cloudCloseProblem()">Aizvērt</button><button type="submit" id="cloudProblemSend">Iesniegt pieteikumu</button></div></form>';
+ dlg.innerHTML='<form class="cloud-cancel-form" onsubmit="cloudSubmitProblem(event)"><h3>Ziņot par problēmu</h3><div class="cloud-cancel-product"><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><small>'+esc(o.seller_name||'Pārdevējs')+'</small></div><p class="profile-note"><span aria-hidden="true" class="laukur-tip-mark">✦</span> Ja iespējams, vispirms pārrunā problēmu ar pārdevēju.</p><p>Pieteikumu izskatīs KlauKur administrators; tas nenozīmē automātisku atmaksu.</p><button type="button" class="reservation-cancel" data-id="'+esc(id)+'" onclick="cloudCloseProblem();cloudChatReservation(this.dataset.id)">Rakstīt pārdevējam</button><label for="cloudProblemDescription">Kas notika?</label><textarea id="cloudProblemDescription" required minlength="10" maxlength="1200" rows="4" placeholder="Apraksti problēmu"></textarea><label class="problem-contact"><input type="checkbox" id="cloudProblemContact">Jau mēģināju sazināties ar pārdevēju</label><p id="cloudProblemFeedback" role="status"></p><div class="cloud-cancel-actions"><button type="button" class="reservation-cancel" onclick="cloudCloseProblem()">Aizvērt</button><button type="submit" id="cloudProblemSend">Iesniegt pieteikumu</button></div></form>';
  if(!dlg.open)dlg.showModal();
 }
 function cloudCloseProblem(){cloudProblemTarget=null;const dlg=$('cloudProblemDialog');if(dlg?.open)dlg.close()}
@@ -6355,7 +6355,7 @@ function cloudSubmitCancel(e){
 }
 async function cloudChangeStatus(id,status,reason=null,expectedStatus=null,pickupVerified=false){
  if(status==='received'&&!pickupVerified){laukurReceiptOpen(id);return}
- if(!cloudUser){guestLoginPrompt('Lai apstrādātu rezervāciju, pieraksties savā Laukur kontā.');return}if(cloudOrderAction||!connectionWriteAllowed())return;
+ if(!cloudUser){guestLoginPrompt('Lai apstrādātu rezervāciju, pieraksties savā KlauKur kontā.');return}if(cloudOrderAction||!connectionWriteAllowed())return;
  const old=cloudOrderById(id);if(!old)return;
  if(status==='confirmed'&&!cloudSellerCanApprove(old)){cloudPaintOrders();return}
  if(status==='cancelled'){if(!cloudCanCancel(old)||expectedStatus!==old.status)return}
@@ -6400,7 +6400,7 @@ async function cloudSyncProblemNoticeReads(){
    const set=new Set(ids);cloudProblemNotices=cloudProblemNotices.map(n=>set.has(n.id)?{...n,read_at:n.read_at||now}:n);
    for(const id of ids)cloudProblemNoticePending.delete(id);cloudProblemNoticeStore();
   }
- }catch(e){if(still())console.warn('Laukur: problēmas paziņojuma lasīšanas statuss vēl nav sinhronizēts',e?.code||'')}
+ }catch(e){if(still())console.warn('KlauKur: problēmas paziņojuma lasīšanas statuss vēl nav sinhronizēts',e?.code||'')}
  finally{if(still())cloudProblemNoticeSyncing=false}
 }
 async function cloudLoadProblemNotices(){
@@ -6420,7 +6420,7 @@ async function cloudLoadProblemNotices(){
   cloudProblemNoticeStore();
   const changed=JSON.stringify(rows)!==JSON.stringify(cloudProblemNotices);cloudProblemNotices=rows;
   if(changed)cloudPaintOrders();else if($('inboxDialog').open&&inboxView==='notices')cloudProblemNoticeMark();updateInboxBadges();
- }catch(e){if(still())console.warn('Laukur: problēmu paziņojumus neizdevās ielādēt',e?.code||'')}
+ }catch(e){if(still())console.warn('KlauKur: problēmu paziņojumus neizdevās ielādēt',e?.code||'')}
  finally{if(still()){cloudProblemNoticeLoading=false;cloudSyncProblemNoticeReads()}}
 }
 function cloudSellerRefundText(n){
@@ -6428,11 +6428,11 @@ function cloudSellerRefundText(n){
 }
 function cloudSellerRefundDetail(o){
  const n=cloudProblemNotices.find(n=>n.notice_source==='seller_refund'&&n.reservation_id===o.id);if(!n)return '';
- return '<div class="problem-summary"><b>Laukur lēmums: testa atmaksa pircējam · '+esc(cloudAdminMoney(n.amount_cents))+'</b><p><b>Pamatojums:</b> '+esc(n.seller_reason)+'</p><p>'+esc(cloudSellerRefundText(n))+'</p><small>Stripe testa vide. Ja nepiekrīti lēmumam, sazinies ar Laukur administratoru.</small></div>';
+ return '<div class="problem-summary"><b>KlauKur lēmums: testa atmaksa pircējam · '+esc(cloudAdminMoney(n.amount_cents))+'</b><p><b>Pamatojums:</b> '+esc(n.seller_reason)+'</p><p>'+esc(cloudSellerRefundText(n))+'</p><small>Stripe testa vide. Ja nepiekrīti lēmumam, sazinies ar KlauKur administratoru.</small></div>';
 }
 function cloudProblemNoticeHTML(){
  const seller=cloudProblemNotices.filter(n=>n.notice_source==='seller_refund'),buyer=cloudProblemNotices.filter(n=>!n.notice_source);
- let html=seller.length?'<section class="cloud-watch-notice-section"><div class="cloud-watch-notice-heading"><h3>Atmaksu lēmumi</h3></div>'+seller.map(n=>'<button type="button" class="inbox-card notification-row" data-id="'+esc(n.reservation_id)+'" onclick="cloudOpenSellerRefundNotice(this.dataset.id)"><span class="inbox-avatar">⚠️</span><span><strong>Laukur lēmums · '+esc(n.product_name)+'</strong><small>Pircējam atmaksāti '+esc(cloudAdminMoney(n.amount_cents))+' testa vidē.</small><small>Pamatojums: '+esc(n.seller_reason)+'</small><small>'+esc(cloudSellerRefundText(n))+'</small></span>'+noticeTime(n.created_at)+'</button>').join('')+'</section>':'';
+ let html=seller.length?'<section class="cloud-watch-notice-section"><div class="cloud-watch-notice-heading"><h3>Atmaksu lēmumi</h3></div>'+seller.map(n=>'<button type="button" class="inbox-card notification-row" data-id="'+esc(n.reservation_id)+'" onclick="cloudOpenSellerRefundNotice(this.dataset.id)"><span class="inbox-avatar">⚠️</span><span><strong>KlauKur lēmums · '+esc(n.product_name)+'</strong><small>Pircējam atmaksāti '+esc(cloudAdminMoney(n.amount_cents))+' testa vidē.</small><small>Pamatojums: '+esc(n.seller_reason)+'</small><small>'+esc(cloudSellerRefundText(n))+'</small></span>'+noticeTime(n.created_at)+'</button>').join('')+'</section>':'';
  if(buyer.length)html+='<section class="cloud-watch-notice-section"><div class="cloud-watch-notice-heading"><h3>Problēmu pieteikumi</h3></div>'+buyer.map(n=>{
   const o=cloudOrderById(n.reservation_id),label=cloudProblemLabels[n.status]||n.status,description=n.status_changed?'Pieteikuma statuss: '+label:'Administrators atjaunoja atbildi.';
   return '<button type="button" class="inbox-card notification-row" data-id="'+esc(n.reservation_id)+'" onclick="cloudOpenProblemNotice(this.dataset.id)"><span class="inbox-avatar">💬</span><span><strong>'+esc(o?.product_name||'Problēmas pieteikums')+'</strong><small>'+esc(description)+(n.status_changed&&n.response_changed?' · Atjaunota atbilde':'')+'</small></span>'+noticeTime(n.created_at)+'</button>';
@@ -6507,7 +6507,7 @@ function inboxNoticeRows(){
  }
  for(const n of cloudProblemNotices){
   const key='problem:'+n.id,o=orderMap.get(n.reservation_id),read=inboxReadTime(key,n.read_at,cloudProblemNoticeSeen.has(n.id));
-  if(n.notice_source==='seller_refund')put(key,'refund','⚠️','Laukur lēmums · '+n.product_name,'Pircējam atmaksāti '+cloudAdminMoney(n.amount_cents)+' testa vidē. · Pamatojums: '+n.seller_reason+' · '+cloudSellerRefundText(n),n.created_at,read,'refund',n.reservation_id);
+  if(n.notice_source==='seller_refund')put(key,'refund','⚠️','KlauKur lēmums · '+n.product_name,'Pircējam atmaksāti '+cloudAdminMoney(n.amount_cents)+' testa vidē. · Pamatojums: '+n.seller_reason+' · '+cloudSellerRefundText(n),n.created_at,read,'refund',n.reservation_id);
   else if(n.notice_source==='correction')put(key,'correction','€',o?.product_name||'Darījums',(({proposed:'Pircējs vēlas mainīt summu',approved:'Pārdevējs apstiprināja summu',rejected:'Pārdevējs noraidīja korekciju',withdrawn:'Pircējs atsauca korekciju'})[n.kind]||'Korekcija')+' · '+cloudAdminMoney(n.amount_cents)+(n.reason?' · Iemesls: '+correctionReasonText(n.reason,n.note):''),n.created_at,read,'correction',n.reservation_id);
   else if(n.notice_source==='arrival')put(key,'arrival','🔔','Pircējs tuvojas',(o?.buyer_name||'Pircējs')+' · aptuveni 300 m no saņemšanas vietas',n.created_at,read,'order',n.reservation_id);
   else put(key,'problem','💬',o?.product_name||'Problēmas pieteikums',(n.status_changed?'Pieteikuma statuss: '+(cloudProblemLabels[n.status]||n.status):'Administrators atjaunoja atbildi.')+(n.status_changed&&n.response_changed?' · Atjaunota atbilde':''),n.created_at,read,'problem',n.reservation_id);
@@ -6595,7 +6595,7 @@ function cloudQuickStatus(){
  if(!cloudOwnScheduleReady)return cloudScheduleLoading?'Ielādē pieejamību…':'Pieejamība nav ielādēta';
  const active=availabilityAt(cloudOwnSchedule,new Date())===true;
  if(cloudOwnSchedule.mode==='active')return '🟢 Aktīvs bez termiņa · pieskaries vēlreiz, lai ieslēgtu sesijas režīmu';
- if(cloudOwnSchedule.mode==='online')return active?'🟢 Aktīvs · kamēr Laukur ir atvērts':'⚪ Neaktīvs · sesija beigusies';
+ if(cloudOwnSchedule.mode==='online')return active?'🟢 Aktīvs · kamēr KlauKur ir atvērts':'⚪ Neaktīvs · sesija beigusies';
  if(cloudOwnSchedule.mode==='inactive')return '⚪ Neaktīvs';
  if(cloudOwnSchedule.mode==='timed')return active?'🟢 '+scheduleDescription(cloudOwnSchedule):'⚪ Neaktīvs · laiks beidzies';
  return (active?'🟢 Aktīvs':'⚪ Neaktīvs')+' · '+scheduleDescription(cloudOwnSchedule);
@@ -6603,7 +6603,7 @@ function cloudQuickStatus(){
 function cloudScheduleToolbar(){
  const indefinitely=cloudOwnSchedule.mode==='active',online=cloudOwnSchedule.mode==='online'&&availabilityAt(cloudOwnSchedule,new Date())===true;
  const currentMode=cloudOwnSchedule.mode==='online'?(online?'active':'inactive'):cloudOwnSchedule.mode;
- const modes=[['active',indefinitely?'∞':'●',indefinitely?'Aktīvs bez termiņa':'Aktīvs',indefinitely?'Aktīvs bez termiņa. Pieskaries, lai būtu aktīvs tikai kamēr Laukur atvērts.':online?'Aktīvs kamēr Laukur atvērts. Pieskaries, lai aktivizētu bez termiņa.':'Aktivizēt bez termiņa'],['timed','◷','Uz laiku','Aktīvs uz izvēlēto ilgumu no aktivizēšanas brīža'],['schedule','▦','Grafiks','Aktīvs pēc nedēļas grafika'],['inactive','⏻','Neaktīvs','Neaktīvs']];
+ const modes=[['active',indefinitely?'∞':'●',indefinitely?'Aktīvs bez termiņa':'Aktīvs',indefinitely?'Aktīvs bez termiņa. Pieskaries, lai būtu aktīvs tikai kamēr KlauKur atvērts.':online?'Aktīvs kamēr KlauKur atvērts. Pieskaries, lai aktivizētu bez termiņa.':'Aktivizēt bez termiņa'],['timed','◷','Uz laiku','Aktīvs uz izvēlēto ilgumu no aktivizēšanas brīža'],['schedule','▦','Grafiks','Aktīvs pēc nedēļas grafika'],['inactive','⏻','Neaktīvs','Neaktīvs']];
  let h='<div class="cloud-schedule-icons" role="group" aria-label="Pārdošanas pieejamība">'+modes.map(([mode,icon,label,desc])=>'<button type="button" class="cloud-mode-button '+mode+(cloudOwnScheduleReady&&currentMode===mode?' selected':'')+(cloudScheduleEditorOpen&&cloudScheduleDraft.mode===mode?' editing':'')+'" title="'+esc(desc)+'" aria-label="'+esc(desc)+'" aria-pressed="'+(cloudOwnScheduleReady&&currentMode===mode)+'" onclick="'+(mode==='active'?'cloudCycleActive()':'cloudSetScheduleMode(\''+mode+'\')')+'" '+(!cloudOwnScheduleReady||cloudScheduleBusy||cloudScheduleLoading?'disabled':'')+'><span aria-hidden="true" class="cloud-mode-icon">'+icon+'</span><span class="cloud-mode-label">'+label+'</span></button>').join('')+'</div><small id="cloudQuickScheduleStatus" class="cloud-mode-status">'+esc(cloudQuickStatus())+'</small>';
  if(!cloudOwnScheduleReady&&!cloudScheduleLoading)h+='<button type="button" class="edit-repeat" onclick="cloudLoadOwnSchedule()">Ielādēt vēlreiz</button>';
  if(cloudScheduleEditorOpen)h+=cloudSchedulePanel();
@@ -6647,7 +6647,7 @@ async function cloudStartOnlinePresence(){
  try{
   const {data,error}=await cloudClient.rpc('laukur_seller_presence',{p_session:session,p_action:'start'});
   if(epoch!==cloudScheduleEpoch||cloudUser?.id!==uid)return;if(error||!data?.online_session)throw error||Error('presence');
-  cloudPresenceRemember(uid,session);cloudApplyOwnSchedule(data);cloudScheduleDraft={...cloudOwnSchedule,days:[...cloudOwnSchedule.days]};cloudScheduleMessage='✓ Aktīvs, kamēr Laukur ir atvērts.';
+  cloudPresenceRemember(uid,session);cloudApplyOwnSchedule(data);cloudScheduleDraft={...cloudOwnSchedule,days:[...cloudOwnSchedule.days]};cloudScheduleMessage='✓ Aktīvs, kamēr KlauKur ir atvērts.';
   cloudMarketEpoch++;cloudMarketLoading=false;cloudLoadMarket();
  }catch(e){if(epoch===cloudScheduleEpoch)cloudScheduleMessage='Neizdevās ieslēgt aktīvo sesiju. Mēģini vēlreiz.'}
  finally{if(epoch===cloudScheduleEpoch){cloudScheduleBusy=false;cloudPaintSchedule()}}
@@ -6754,7 +6754,7 @@ async function cloudBellLoadChatReads(){
  try{
   const ids=[];for(let off=0;;off+=200){const {data,error}=await cloudClient.from('chat_notice_reads').select('message_id,read_at').order('message_id').range(off,off+199);if(!still())return;if(error)throw error;for(const row of data||[]){ids.push(row.message_id);inboxRememberRead('chat:'+row.message_id,row.read_at,true)}if(!data||data.length<200)break}
   for(const id of ids){cloudBellChatSeen.add(id);cloudBellChatPending.delete(id)}cloudBellStore();cloudBellChatReady=true;updateInboxBadges();if($('inboxDialog').open&&inboxView==='notices')cloudOpenNotices(true);
- }catch(e){console.warn('Laukur: paziņojumu statuss nav ielādēts',e)}
+ }catch(e){console.warn('KlauKur: paziņojumu statuss nav ielādēts',e)}
  finally{if(still()){cloudBellLoading=false;cloudBellSync()}}
 }
 async function cloudBellSync(){
@@ -6763,17 +6763,17 @@ async function cloudBellSync(){
  try{
   if(cloudChatReady){
    const valid=new Set(cloudChatMessages.map(m=>m.id));for(const id of cloudBellChatPending)if(!valid.has(id))cloudBellChatPending.delete(id);
-   try{while(still()&&cloudBellChatPending.size){const ids=[...cloudBellChatPending].slice(0,100);const {error}=await cloudClient.from('chat_notice_reads').upsert(ids.map(message_id=>({message_id})),{onConflict:'user_id,message_id',ignoreDuplicates:true,defaultToNull:false});if(!still())return;if(error)throw error;for(const id of ids)cloudBellChatPending.delete(id);cloudBellStore()}}catch(e){console.warn('Laukur: ziņu paziņojumi vēl nav sinhronizēti',e)}
+   try{while(still()&&cloudBellChatPending.size){const ids=[...cloudBellChatPending].slice(0,100);const {error}=await cloudClient.from('chat_notice_reads').upsert(ids.map(message_id=>({message_id})),{onConflict:'user_id,message_id',ignoreDuplicates:true,defaultToNull:false});if(!still())return;if(error)throw error;for(const id of ids)cloudBellChatPending.delete(id);cloudBellStore()}}catch(e){console.warn('KlauKur: ziņu paziņojumi vēl nav sinhronizēti',e)}
   }
   if(still()&&cloudWatchReady){
    const valid=new Set(cloudWatchNotices.map(n=>n.id));for(const id of cloudBellWatchPending)if(!valid.has(id))cloudBellWatchPending.delete(id);
-   try{while(still()&&cloudBellWatchPending.size){const ids=[...cloudBellWatchPending].slice(0,100),now=new Date().toISOString();const {error}=await cloudClient.from('product_watch_notices').update({read_at:now}).in('id',ids).is('read_at',null);if(!still())return;if(error)throw error;for(const id of ids)cloudBellWatchPending.delete(id);cloudWatchNotices=cloudWatchNotices.map(n=>ids.includes(n.id)?{...n,read_at:n.read_at||now}:n);cloudBellStore()}}catch(e){console.warn('Laukur: produktu paziņojumi vēl nav sinhronizēti',e)}
+   try{while(still()&&cloudBellWatchPending.size){const ids=[...cloudBellWatchPending].slice(0,100),now=new Date().toISOString();const {error}=await cloudClient.from('product_watch_notices').update({read_at:now}).in('id',ids).is('read_at',null);if(!still())return;if(error)throw error;for(const id of ids)cloudBellWatchPending.delete(id);cloudWatchNotices=cloudWatchNotices.map(n=>ids.includes(n.id)?{...n,read_at:n.read_at||now}:n);cloudBellStore()}}catch(e){console.warn('KlauKur: produktu paziņojumi vēl nav sinhronizēti',e)}
   }
   if(still()){cloudBellStore();updateInboxBadges()}
  }finally{if(still())cloudBellSyncing=false}
 }
 function cloudChatUnread(){return cloudChatMessages.filter(m=>m.sender_id!==cloudUser?.id&&!m.read_at)}
-function cloudChatPeer(t){return (t.buyer_id===cloudUser?.id?t.seller_name:t.buyer_name)||'Laukur lietotājs'}
+function cloudChatPeer(t){return (t.buyer_id===cloudUser?.id?t.seller_name:t.buyer_name)||'KlauKur lietotājs'}
 function cloudChatPeerRole(t){return t.buyer_id===cloudUser?.id?'Pārdevējs':'Pircējs'}
 function cloudChatThread(id){return cloudChatThreads.find(t=>t.id===id)}
 function cloudChatCurrent(){const t=cloudChatTarget;if(!t)return null;return cloudChatThreads.find(x=>x.buyer_id===t.buyer_id&&x.seller_id===t.seller_id)||t}
@@ -6948,7 +6948,7 @@ function cloudOpenReview(id){
  const asSeller=o.seller_id===cloudUser.id;
  cloudReviewTarget={id:o.id,user:cloudUser.id};cloudReviewRating=0;
  const dlg=$('cloudReviewDialog');
- dlg.innerHTML='<div class="review-top"><strong>Novērtēt '+(asSeller?'pircēju':'pārdevēju')+'</strong><button type="button" aria-label="Aizvērt" onclick="cloudCloseReview()">✕</button></div><form class="review-body" onsubmit="cloudSubmitReview(event)"><h2>'+esc(asSeller?o.buyer_name:o.seller_name)+'</h2><p class="review-context">'+esc(o.icon)+' '+esc(o.product_name)+' · Saņemts</p><div class="review-stars" role="group" aria-label="Vērtējums no 1 līdz 5">'+[1,2,3,4,5].map(n=>'<button type="button" data-cloud-star="'+n+'" aria-label="'+n+' no 5 zvaigznēm" aria-pressed="false" onclick="cloudSelectRating('+n+')">☆</button>').join('')+'</div><p class="review-label" id="cloudReviewLabel">Izvēlies vērtējumu</p><label for="cloudReviewComment">Komentārs (nav obligāts)</label><textarea id="cloudReviewComment" placeholder="Dalies pieredzē…" maxlength="500"></textarea><p class="profile-note">Vidējais vērtējums ir redzams Laukur lietotājiem. Komentāru redz tikai darījuma dalībnieki.</p><button id="cloudReviewSubmit" class="wide" type="submit" disabled>Saglabāt atsauksmi</button><small id="cloudReviewStatus" class="cloud-status" role="status"></small></form>';
+ dlg.innerHTML='<div class="review-top"><strong>Novērtēt '+(asSeller?'pircēju':'pārdevēju')+'</strong><button type="button" aria-label="Aizvērt" onclick="cloudCloseReview()">✕</button></div><form class="review-body" onsubmit="cloudSubmitReview(event)"><h2>'+esc(asSeller?o.buyer_name:o.seller_name)+'</h2><p class="review-context">'+esc(o.icon)+' '+esc(o.product_name)+' · Saņemts</p><div class="review-stars" role="group" aria-label="Vērtējums no 1 līdz 5">'+[1,2,3,4,5].map(n=>'<button type="button" data-cloud-star="'+n+'" aria-label="'+n+' no 5 zvaigznēm" aria-pressed="false" onclick="cloudSelectRating('+n+')">☆</button>').join('')+'</div><p class="review-label" id="cloudReviewLabel">Izvēlies vērtējumu</p><label for="cloudReviewComment">Komentārs (nav obligāts)</label><textarea id="cloudReviewComment" placeholder="Dalies pieredzē…" maxlength="500"></textarea><p class="profile-note">Vidējais vērtējums ir redzams KlauKur lietotājiem. Komentāru redz tikai darījuma dalībnieki.</p><button id="cloudReviewSubmit" class="wide" type="submit" disabled>Saglabāt atsauksmi</button><small id="cloudReviewStatus" class="cloud-status" role="status"></small></form>';
  if(!dlg.open)dlg.showModal();
  cloudReviewPromptQueue.delete(id);
 }
@@ -7142,7 +7142,7 @@ function diagnosticReportOpen(){
  if(document.querySelector('dialog[open]'))return;
  let dlg=$('diagnosticReportDialog');if(!dlg){dlg=document.createElement('dialog');dlg.id='diagnosticReportDialog';dlg.className='review-dialog cloud-cancel-dialog';dlg.setAttribute('aria-labelledby','diagnosticReportTitle');document.body.appendChild(dlg)}
  dlg.dataset.uid=cloudUser.id;
- dlg.innerHTML='<form class="cloud-cancel-form" onsubmit="diagnosticReportSubmit(event)"><h3 id="diagnosticReportTitle">Ziņot par lietotnes kļūdu</h3><label for="diagnosticReportCategory">Kļūdas veids</label><select id="diagnosticReportCategory">'+Object.entries(diagnosticCategories).map(([v,l])=>'<option value="'+v+'">'+esc(l)+'</option>').join('')+'</select><label for="diagnosticReportText">Kas notika?</label><textarea id="diagnosticReportText" required minlength="5" maxlength="500" rows="5" placeholder="Apraksti problēmu un darbības, ar kurām to var atkārtot."></textarea><p class="profile-note">Neievadi vārdus, adreses, koordinātas, kartes datus, paroles vai citus sensitīvus datus. Ziņojumu redz tikai Laukur administratori; žurnāla ieraksti tiek dzēsti pēc 90 dienām.</p><p id="diagnosticReportStatus" role="status"></p><button id="diagnosticReportSubmit" type="submit" class="wide">Nosūtīt ziņojumu</button><button type="button" class="reservation-cancel" onclick="this.closest(\'dialog\').close()">Aizvērt</button></form>';
+ dlg.innerHTML='<form class="cloud-cancel-form" onsubmit="diagnosticReportSubmit(event)"><h3 id="diagnosticReportTitle">Ziņot par lietotnes kļūdu</h3><label for="diagnosticReportCategory">Kļūdas veids</label><select id="diagnosticReportCategory">'+Object.entries(diagnosticCategories).map(([v,l])=>'<option value="'+v+'">'+esc(l)+'</option>').join('')+'</select><label for="diagnosticReportText">Kas notika?</label><textarea id="diagnosticReportText" required minlength="5" maxlength="500" rows="5" placeholder="Apraksti problēmu un darbības, ar kurām to var atkārtot."></textarea><p class="profile-note">Neievadi vārdus, adreses, koordinātas, kartes datus, paroles vai citus sensitīvus datus. Ziņojumu redz tikai KlauKur administratori; žurnāla ieraksti tiek dzēsti pēc 90 dienām.</p><p id="diagnosticReportStatus" role="status"></p><button id="diagnosticReportSubmit" type="submit" class="wide">Nosūtīt ziņojumu</button><button type="button" class="reservation-cancel" onclick="this.closest(\'dialog\').close()">Aizvērt</button></form>';
  dlg.showModal();
 }
 async function diagnosticReportSubmit(e){
@@ -7333,7 +7333,7 @@ async function moderationOpen(kind,id){
  }catch(e){if(req===moderationTargetRequest&&d.open)d.innerHTML='<p>Moderēšanas dati nav pieejami.</p><button type="button" onclick="moderationClose()">Aizvērt</button>'}
 }
 function moderationActionChange(){const el=$('moderationDuration');if(el)el.hidden=$('moderationAction')?.value!=='suspend';if($('moderationConfirm'))$('moderationConfirm').checked=false}
-function moderationDraftReason(){const el=$('moderationReason');if(!el||el.value.trim())return;el.value=({warn:'Lūdzam pārskatīt Laukur lietošanas noteikumus un precizēt situāciju: ',suspend:'Pēc administratora pārbaudes jauni darījumi tiek apturēti šāda iemesla dēļ: ',resume:'Pēc atkārtotas pārbaudes ierobežojums tiek noņemts. Pamatojums: ',hide:'Piedāvājums tiek paslēpts šāda iemesla dēļ: ',restore:'Piedāvājuma ierobežojums tiek noņemts pēc pārbaudes. Pamatojums: '})[$('moderationAction').value]||'';el.focus();el.setSelectionRange(el.value.length,el.value.length)}
+function moderationDraftReason(){const el=$('moderationReason');if(!el||el.value.trim())return;el.value=({warn:'Lūdzam pārskatīt KlauKur lietošanas noteikumus un precizēt situāciju: ',suspend:'Pēc administratora pārbaudes jauni darījumi tiek apturēti šāda iemesla dēļ: ',resume:'Pēc atkārtotas pārbaudes ierobežojums tiek noņemts. Pamatojums: ',hide:'Piedāvājums tiek paslēpts šāda iemesla dēļ: ',restore:'Piedāvājuma ierobežojums tiek noņemts pēc pārbaudes. Pamatojums: '})[$('moderationAction').value]||'';el.focus();el.setSelectionRange(el.value.length,el.value.length)}
 async function moderationApply(e){
  e.preventDefault();const t=moderationTarget;if(!t||t.busy||!cloudAdminAllowed||cloudUser?.id!==t.uid||!$('moderationConfirm')?.checked)return;const action=$('moderationAction').value,reason=$('moderationReason').value.trim(),days=action==='suspend'&&$('moderationDays').value?Number($('moderationDays').value):null;
  if(reason.length<5||reason.length>500)return;const fingerprint=JSON.stringify([action,reason,days]);if(!t.request||t.request.fingerprint!==fingerprint)t.request={id:crypto.randomUUID(),fingerprint};

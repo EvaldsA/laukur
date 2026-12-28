@@ -3368,7 +3368,8 @@ function salePointFind(id){return salePoints.find(p=>p.id===id)}
 function salePointLink(point,product){return salePointLinks.find(l=>l.point_id===point&&l.product_id===product)}
 function salePointProduct(id){return cloudProducts.find(p=>p.id===id&&!p.is_demo)}
 function salePointActive(p){return !!p?.selected&&Date.parse(p.presence_until)>Date.now()&&cloudOwnScheduleReady&&availabilityAt(cloudOwnSchedule,new Date())===true}
-function salePointOrdered(){return [...salePoints].sort((a,b)=>Number(salePointActive(b))-Number(salePointActive(a))||Number(b.selected)-Number(a.selected)||a.name.localeCompare(b.name,'lv'))}
+function salePointOrdered(){const rank=p=>salePointActive(p)?2:p.selected?1:0;return salePoints.map(p=>({p,rank:rank(p)})).sort((a,b)=>b.rank-a.rank||a.p.name.localeCompare(b.p.name,'lv')).map(item=>item.p)}
+function salePointRevealActive(){const header=$('salePointPanel')?.querySelector?.('.sale-point-card.active .sale-point-header');if(header&&typeof header.scrollIntoView==='function')header.scrollIntoView({block:'nearest',behavior:'smooth'})}
 function salePointReset(){salePointEpoch++;salePointDialogEpoch++;salePoints=[];salePointLinks=[];salePointsReady=false;salePointsLoading=false;salePointsError=false;salePointMessage='';salePointBusy=false;salePointGpsBusy=false;salePointGpsBackground=false;salePointQueuedGps=null;salePointOpen.clear();const d=$('salePointDialog');if(d?.open)d.close()}
 function salePointPaint(){const host=$('salePointPanel');if(host){const html=salePointHTML();if(host._pointHTML!==html){host.innerHTML=html;host._pointHTML=html}}paintSellPointBadge()}
 function salePointStatus(text){salePointMessage=text;salePointPaint()}
@@ -3407,14 +3408,14 @@ const salePointErrors={accuracy:'GPS precizitāte nepietiekama; mēģini vēlrei
 async function salePointGps(id,action,background=false){
  if(!cloudUser||!salePointFind(id)||salePointBusy)return;if(navigator.onLine===false){if(!background)salePointStatus('Nav interneta savienojuma. Aktivizēšanas pārbaudei vajadzīgs savienojums.');return}
  if(salePointGpsBusy){if(!background&&salePointGpsBackground){salePointQueuedGps={uid:cloudUser.id,id,action};salePointStatus('Pabeidzam GPS pārbaudi, tad izpildīsim izvēlēto darbību…')}return}
- const uid=cloudUser.id,p=salePointFind(id),wasActive=salePointActive(p);salePointGpsBusy=true;salePointGpsBackground=background;if(!background)salePointStatus(action==='deactivate'?'Deaktivizējam…':'Nosakām atrašanās vietu…');
+ const uid=cloudUser.id,p=salePointFind(id),wasActive=salePointActive(p);let didActivate=false;salePointGpsBusy=true;salePointGpsBackground=background;if(!background)salePointStatus(action==='deactivate'?'Deaktivizējam…':'Nosakām atrašanās vietu…');
  try{
   let args={p_point:id,p_action:action};if(action!=='deactivate')Object.assign(args,await salePointPosition());if(cloudUser?.id!==uid)return;
   let {data,error}=await cloudClient.rpc('laukur_point_gps',args);if(error)throw error;
   if(data?.state==='open_orders'&&!background){if(!window.confirm('Ir neizpildītas rezervācijas. To iepriekšējās saņemšanas vietas neizmainīsies. Vai turpināt?')){salePointMessage='Darbība atcelta.';return}Object.assign(args,await salePointPosition(),{p_accept_open:true});if(cloudUser?.id!==uid)return;({data,error}=await cloudClient.rpc('laukur_point_gps',args));if(error)throw error}
   if(cloudUser?.id!==uid)return;
   if(data?.ok){
-   if(action==='activate'){salePointRemember(id);salePointOpen.clear();salePointOpen.set(id,true);for(const q of salePoints){q.selected=q.id===id;q.presence_until=q.id===id?data.presence_until:null}if(!cloudOwnScheduleReady||salePointActive(p)!==(data.state==='active'))cloudLoadOwnSchedule()}
+   if(action==='activate'){salePointRemember(id);salePointOpen.clear();salePointOpen.set(id,true);for(const q of salePoints){q.selected=q.id===id;q.presence_until=q.id===id?data.presence_until:null}didActivate=data.state==='active';salePointPaint();if(!cloudOwnScheduleReady||salePointActive(p)!==didActivate)cloudLoadOwnSchedule()}
    if(action==='move'&&p.selected)salePointRemember(id);
    if(action==='deactivate'){p.selected=false;p.presence_until=null;if(salePointSession()===id)salePointRemember('')}
    if((action==='refresh'||action==='move')&&p.selected&&data.presence_until)p.presence_until=data.presence_until;if(action==='move'&&data.moved){p.latitude=args.p_lat;p.longitude=args.p_lng}
@@ -3425,7 +3426,7 @@ async function salePointGps(id,action,background=false){
    if(data?.state==='outside'&&p.selected){p.presence_until=null;if(wasActive||!background){await salePointLoad();cloudLoadProducts();cloudLoadMarket(false)}}
   }
  }catch(e){if(cloudUser?.id===uid&&!background)salePointMessage='GPS vai savienojums nav pieejams. Mēģini vēlreiz.'}
- finally{if(cloudUser?.id===uid){salePointGpsBusy=false;salePointGpsBackground=false;const queued=salePointQueuedGps;salePointQueuedGps=null;salePointPaint();if(queued?.uid===uid)void salePointGps(queued.id,queued.action)}}
+ finally{if(cloudUser?.id===uid){salePointGpsBusy=false;salePointGpsBackground=false;const queued=salePointQueuedGps;salePointQueuedGps=null;salePointPaint();if(didActivate&&!background)salePointRevealActive();if(queued?.uid===uid)void salePointGps(queued.id,queued.action)}}
 }
 async function salePointStopPresence(){const id=salePointSession();if(!id||!cloudUser)return;salePointRemember('');try{await cloudClient.rpc('laukur_point_gps',{p_point:id,p_action:'deactivate'})}catch{}}
 function salePointHeartbeat(){if(!cloudUser||document.hidden||navigator.onLine===false||!salePointsReady)return;const id=salePointSession();if(!id)return;const point=salePointFind(id);if(!point?.selected){salePointRemember('');return}if(!salePointGpsBusy&&!salePointBusy)salePointGps(id,'refresh',true)}

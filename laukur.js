@@ -167,7 +167,7 @@ async function routeNearestAddress(lat,lng,accuracy){
 function useMyLocation(force=false){
   if(!cloudUser||page!==1||(!force&&from.trim())||locationPending)return;
   const showStatus=()=>{const el=document.querySelector('.location-status');if(el)el.textContent=locationMessage;paintLocationFieldButton('routeLocate',locationPending);const button=$('calculateRouteButton');if(button)button.disabled=locationPending||routePending||!routeReady()||!reservationWithinLimit(stopDeparture)};
-  if(!navigator.geolocation){locationMessage='Atrašanās vietu nevar noteikt. Ievadi sākumpunktu manuāli.';showStatus();return}
+  if(!navigator.geolocation){diagnosticLog('gps','start','unavailable');locationMessage='Atrašanās vietu nevar noteikt. Ievadi sākumpunktu manuāli.';showStatus();return}
   const request=++locationRequest,uid=cloudUser.id;
   const still=()=>request===locationRequest&&page===1&&cloudUser?.id===uid&&(force||!from.trim());
   locationPending=true;locationMessage='Nosakām atrašanās vietu…';showStatus();
@@ -187,8 +187,8 @@ function useMyLocation(force=false){
     refreshRouteResults();if(routeDirectStops&&routeReady()&&!routeData)calculateRoute();
   },error=>{
     if(request!==locationRequest)return;
-    finish(error.code===1?'Atrašanās vietas atļauja nav piešķirta. Ievadi sākumpunktu manuāli.':'Atrašanās vietu neizdevās noteikt. Ievadi sākumpunktu manuāli.');
-  },{enableHighAccuracy:true,timeout:15000,maximumAge:force?0:30000})}catch(e){finish('Atrašanās vietu nevar noteikt. Ievadi sākumpunktu manuāli.')}
+    diagnosticLog('gps','start',diagnosticGpsCode(error));finish(error.code===1?'Atrašanās vietas atļauja nav piešķirta. Ievadi sākumpunktu manuāli.':'Atrašanās vietu neizdevās noteikt. Ievadi sākumpunktu manuāli.');
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:force?0:30000})}catch(e){diagnosticLog('gps','start',diagnosticGpsCode(e));finish('Atrašanās vietu nevar noteikt. Ievadi sākumpunktu manuāli.')}
 }
 function save(){localStorage.setItem('laukur-v1',JSON.stringify({...db,products:db.products.filter(p=>!p.cloud&&!p.testOffer)}))}
 function profileStatus(message){profileMessage=message;let el=$('profileStatus');if(el)el.textContent=message}
@@ -471,7 +471,7 @@ function profileAccountHeading(){
  const avatar=photo?'<img class="profile-mini-avatar" src="'+esc(photo)+'" alt="" referrerpolicy="no-referrer">':'<span class="profile-mini-avatar" aria-hidden="true">'+esc(name.slice(0,1).toUpperCase())+'</span>';
  return avatar+'<span class="profile-account-heading"><small>Mans Laukur konts</small><strong>'+esc(name)+'</strong></span>'+profileAccountStatusHTML();
 }
-function profileSettingsFold(){return profileFoldStart('settings','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('gear')+'</span><span class="profile-fold-label">Laukur iestatījumi</span>','profile-card profile-settings-fold')+mapThemeControl()+uiLanguageControl()+livePickupProfilePreferenceHTML()+guideEntryHTML()+profileFoldEnd()}
+function profileSettingsFold(){return profileFoldStart('settings','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('gear')+'</span><span class="profile-fold-label">Laukur iestatījumi</span>','profile-card profile-settings-fold')+mapThemeControl()+uiLanguageControl()+livePickupProfilePreferenceHTML()+diagnosticReportEntryHTML()+guideEntryHTML()+profileFoldEnd()}
 
 function profileLegalStatusRow(url,label,version,accepted){
  const status=accepted?'Apstiprināts':'Nav apstiprināts';
@@ -633,7 +633,7 @@ const routeEndpoint='https://router.project-osrm.org/route/v1/driving/';
 const laukurPerfSamples=new Map(),LAUKUR_PERF_LIMIT=40;
 function laukurPerfRecord(kind,start,ok){
  const duration=Math.max(0,Math.round(performance.now()-start));
- const bucket=laukurPerfSamples.get(kind)||{count:0,errors:0,samples:[]};bucket.count++;if(!ok)bucket.errors++;
+ const bucket=laukurPerfSamples.get(kind)||{count:0,errors:0,samples:[]};bucket.count++;if(!ok){bucket.errors++;const entry=diagnosticPerf[kind];if(entry)diagnosticLog(...entry,navigator.onLine===false?'network':'failed')}
  bucket.samples.push(duration);if(bucket.samples.length>LAUKUR_PERF_LIMIT)bucket.samples.shift();laukurPerfSamples.set(kind,bucket)
 }
 function laukurPerfAdmin(){
@@ -1628,10 +1628,10 @@ function maybeInitialMapLocation(){
 function locateOnMap(automatic=false){
   if(mapLocating||page!==0)return;
   const status=$('mapStatus'),button=$('mapLocate');
-  if(!navigator.geolocation){mapLocationStatus=automatic?'':'Ierīce neatbalsta atrašanās vietu.';if(status)status.textContent=mapLocationStatus;if(nearbyFlowPanels.includes(nearbyPanel)&&nearbyScope==='near')render();return}
+  if(!navigator.geolocation){diagnosticLog('gps','locate','unavailable');mapLocationStatus=automatic?'':'Ierīce neatbalsta atrašanās vietu.';if(status)status.textContent=mapLocationStatus;if(nearbyFlowPanels.includes(nearbyPanel)&&nearbyScope==='near')render();return}
   mapLocating=true;mapLocationStatus=automatic?'':'Nosakām atrašanās vietu…';if(status)status.textContent=mapLocationStatus;if(button){button.disabled=true;button.setAttribute('aria-busy','true')}if(nearbyFlowPanels.includes(nearbyPanel)&&nearbyScope==='near')render();
   const finish=(message)=>{mapLocating=false;mapLocationStatus=message;if(page===0){const st=$('mapStatus'),b=$('mapLocate');if(st)st.textContent=message;if(b){b.disabled=false;b.removeAttribute('aria-busy')}if(detail<0&&publicSeller===null&&nearbyScope==='near')render()}};
-  const failed=()=>finish(automatic&&nearbyScope!=='near'?'':'Atrašanās vietu neizdevās noteikt. Pārbaudi pārlūka atļaujas.');
+  const failed=(error)=>{if(!automatic||nearbyScope==='near')diagnosticLog('gps','locate',diagnosticGpsCode(error));finish(automatic&&nearbyScope!=='near'?'':'Atrašanās vietu neizdevās noteikt. Pārbaudi pārlūka atļaujas.')};
   try{navigator.geolocation.getCurrentPosition(pos=>{
     const {latitude:lat,longitude:lng}=pos.coords;
     if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>85||Math.abs(lng)>180){failed();return}
@@ -1681,7 +1681,7 @@ function mountMap(){
   try{
     el.innerHTML='';activeMapElement=el;activeMapMode=mapRequest.mode;activeMap=L.map(el,{scrollWheelZoom:activeMapMode===0||activeMapMode===1,zoomControl:false,attributionControl:true,maxZoom:19,preferCanvas:true});
     const tile=L.tileLayer(mapTileUrl,{maxZoom:19,updateWhenIdle:false,updateInterval:150,keepBuffer:3,updateWhenZooming:true,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
-    tile.on('tileerror',()=>{const st=$('mapTileStatus');if(st)st.textContent='Daļa kartes fona nav ielādēta. Pārbaudi interneta savienojumu.'});tile.on('tileload',()=>{const st=$('mapTileStatus');if(st)st.textContent=''});tile.addTo(activeMap);
+    tile.on('tileerror',()=>{diagnosticLog('map','tiles',navigator.onLine===false?'network':'failed');const st=$('mapTileStatus');if(st)st.textContent='Daļa kartes fona nav ielādēta. Pārbaudi interneta savienojumu.'});tile.on('tileload',()=>{const st=$('mapTileStatus');if(st)st.textContent=''});tile.addTo(activeMap);
     routeLayer=L.layerGroup().addTo(activeMap);markerLayer=L.layerGroup().addTo(activeMap);livePickupLayer=L.layerGroup().addTo(activeMap);visibleMapIndexes='';const view=mapViewport[activeMapMode];
     if(view)activeMap.setView(view.center,view.zoom);else if(activeMapMode===0&&mapUserPoint&&nearbyScope!=='city')focusMapAround(mapUserPoint,nearbyScope==='near'?nearbyRadius:15);else fitMapOffers();
     activeMap.on('dragstart zoomstart',activeDriveManualCamera);let markerFrame=0;const mountedMap=activeMap;
@@ -3194,7 +3194,7 @@ function pickupPrefillNearest(rows){
 function locatePickup(){
  if(pickupGeoPending||cloudPublishing||!cloudUser||page!==3||sellPanel!=='new'||!$('pn'))return;
  rememberSellDraft();delete sellDraft.pickupAutoCandidate;clearTimeout(pickupTimer);const id=++pickupRequest;pickupSearchPending=false;pickupRows=[];pickupCityOpen=true;pickupCityActive=-1;
- if(!navigator.geolocation){pickupMessage='GPS nav pieejams. Meklē adresi pēc nosaukuma.';pickupPaintCities();updatePickupControls();return}
+ if(!navigator.geolocation){diagnosticLog('gps','seller_location','unavailable');pickupMessage='GPS nav pieejams. Meklē adresi pēc nosaukuma.';pickupPaintCities();updatePickupControls();return}
  pickupGeoPending=true;pickupMessage='Nosakām atrašanās vietu…';pickupPaintCities();updatePickupControls();
  const finish=message=>{if(!pickupCurrent(id))return;pickupGeoPending=false;pickupCityOpen=true;pickupMessage=message;pickupPaintCities();updatePickupControls()};
  try{navigator.geolocation.getCurrentPosition(async pos=>{
@@ -3206,7 +3206,7 @@ function locatePickup(){
    if(!pickupCurrent(id))return;if(error||!Array.isArray(data?.locations))throw Error('lookup');
    pickupRows=pickupValidRows(data).filter(loc=>Number.isFinite(loc.distance)).sort((a,b)=>a.distance-b.distance);if(pickupPrefillNearest(pickupRows))finish('Pārbaudi un apstiprini atrasto adresi vai izvēlies citu.');else finish('150 m attālumā nav reģistrētu adrešu. Meklē adresi pēc nosaukuma.');
   }catch(e){finish('Tuvākās adreses neizdevās atrast. Meklē adresi pēc nosaukuma.')}
- },()=>finish('Neizdevās noteikt atrašanās vietu. Meklē adresi pēc nosaukuma.'),{enableHighAccuracy:true,timeout:15000,maximumAge:0})}catch(e){finish('GPS nav pieejams. Meklē adresi pēc nosaukuma.')}
+ },error=>{if(pickupCurrent(id))diagnosticLog('gps','seller_location',diagnosticGpsCode(error));finish('Neizdevās noteikt atrašanās vietu. Meklē adresi pēc nosaukuma.')},{enableHighAccuracy:true,timeout:15000,maximumAge:0})}catch(e){finish('GPS nav pieejams. Meklē adresi pēc nosaukuma.')}
 }
 
 const productIconGroups=[
@@ -3879,8 +3879,8 @@ async function stripeCheckSandboxAccess(){
 }
 let cloudAdminAllowed=false,cloudAdminAccessLoading=false,cloudAdminVersion=0,cloudAdminRequest=0,cloudAdminSection='overview',cloudAdminSearch='',cloudAdminFilter='all',cloudAdminOffset=0,cloudAdminData=null,cloudAdminLoading=false,cloudAdminError='';
 let cloudAdminProblemPerson=null,cloudAdminProblemReturn=null,cloudAdminProblemOpen=new Set(),cloudAdminRefundActions=new Map();
-const cloudAdminTabs={overview:'Pārskats',users:'Lietotāji',products:'Produkti',reservations:'Rezervācijas',problems:'Problēmas',corrections:'Korekcijas'};
-const cloudAdminFilters={corrections:[['rejected','Noraidītās'],['all','Visas korekcijas'],['approved','Apstiprinātās'],['pending','Gaida lēmumu'],['withdrawn','Atsauktās'],['superseded','Vairs nav aktuālas']],users:[['all','Visi lietotāji'],['seller','Ar produktiem'],['buyer','Bez produktiem'],['admin','Administratori']],products:[['all','Visi produkti'],['published','Publicēti'],['inactive','Deaktivizēti'],['expired','Beidzies termiņš'],['sold_out','Izpārdoti']],reservations:[['all','Visi statusi'],['pending','Gaida apstiprinājumu'],['confirmed','Apstiprinātas'],['received','Saņemtas'],['cancelled','Atceltas'],['rejected','Noraidītas']],problems:[['active','Visi aktīvie'],['archive','Visa vēsture'],['all','Visi statusi'],['open','Jauni'],['reviewing','Izskatīšanā'],['resolved','Atrisināti'],['closed','Slēgti']]};
+const cloudAdminTabs={overview:'Pārskats',users:'Lietotāji',products:'Produkti',reservations:'Rezervācijas',problems:'Problēmas',corrections:'Korekcijas',errors:'Sistēmas kļūdas'};
+const cloudAdminFilters={errors:[['all','Visi statusi'],['new','Jaunas'],['reviewing','Izskatīšanā'],['resolved','Novērstas']],corrections:[['rejected','Noraidītās'],['all','Visas korekcijas'],['approved','Apstiprinātās'],['pending','Gaida lēmumu'],['withdrawn','Atsauktās'],['superseded','Vairs nav aktuālas']],users:[['all','Visi lietotāji'],['seller','Ar produktiem'],['buyer','Bez produktiem'],['admin','Administratori']],products:[['all','Visi produkti'],['published','Publicēti'],['inactive','Deaktivizēti'],['expired','Beidzies termiņš'],['sold_out','Izpārdoti']],reservations:[['all','Visi statusi'],['pending','Gaida apstiprinājumu'],['confirmed','Apstiprinātas'],['received','Saņemtas'],['cancelled','Atceltas'],['rejected','Noraidītas']],problems:[['active','Visi aktīvie'],['archive','Visa vēsture'],['all','Visi statusi'],['open','Jauni'],['reviewing','Izskatīšanā'],['resolved','Atrisināti'],['closed','Slēgti']]};
 function resetCloudAdmin(){cloudAdminRefundActions.clear();cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminVersion++;cloudAdminRequest++;cloudAdminAllowed=false;cloudAdminAccessLoading=false;cloudAdminSection='overview';cloudAdminSearch='';cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminData=null;cloudAdminLoading=false;cloudAdminError=''}
 function cloudAdminEntryHTML(){return cloudUser&&cloudAdminAllowed?'<button type="button" onclick="cloudAdminOpen()"><span>⚙ Laukur administrēšana</span><span aria-hidden="true">›</span></button>':''}
 async function cloudCheckAdminAccess(){
@@ -3891,7 +3891,7 @@ async function cloudCheckAdminAccess(){
  finally{if(cloudUser?.id===uid&&v===cloudAdminVersion){cloudAdminAccessLoading=false;const el=$('cloudAdminEntry');if(el)el.innerHTML=cloudAdminEntryHTML();if(page===5&&!cloudAdminAllowed){cloudAdminData=null;cloudAdminRequest++;render()}}}
 }
 function cloudAdminOpen(){if(!cloudUser||!cloudAdminAllowed)return;cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminSection='overview';cloudAdminSearch='';cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminData=null;go(5);cloudAdminLoad();window.scrollTo(0,0)}
-function cloudAdminSwitch(section){if(!Object.hasOwn(cloudAdminTabs,section)||!cloudAdminAllowed)return;if(section===cloudAdminSection){if(!cloudAdminLoading&&!document.querySelector('.admin-problem-form button:disabled')&&![...cloudAdminRefundActions.values()].some(a=>a.busy))cloudAdminLoad(true);return}cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminSection=section;cloudAdminSearch='';cloudAdminFilter=section==='problems'?'active':section==='corrections'?'rejected':'all';cloudAdminOffset=0;cloudAdminLoad()}
+function cloudAdminSwitch(section){if(!Object.hasOwn(cloudAdminTabs,section)||!cloudAdminAllowed)return;if(section===cloudAdminSection){if(!cloudAdminLoading&&!document.querySelector('.admin-problem-form button:disabled')&&![...cloudAdminRefundActions.values()].some(a=>a.busy))cloudAdminLoad(true);return}cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminSection=section;diagnosticAdminCategory='all';cloudAdminSearch='';cloudAdminFilter=section==='problems'?'active':section==='corrections'?'rejected':'all';cloudAdminOffset=0;cloudAdminLoad()}
 function cloudAdminComplaintFilter(id,role,name){
  if(!cloudUser||!cloudAdminAllowed||!(/^[0-9a-f-]{36}$/i.test(id))||!['buyer','seller'].includes(role))return;
  if(!cloudAdminProblemReturn)cloudAdminProblemReturn={section:cloudAdminSection,search:cloudAdminSearch,filter:cloudAdminFilter,offset:cloudAdminOffset,person:cloudAdminProblemPerson};
@@ -3918,7 +3918,7 @@ async function cloudAdminLoad(preserve=false){
  if(!cloudUser||!cloudAdminAllowed||!cloudClient)return;
  const uid=cloudUser.id,v=cloudAdminVersion,req=++cloudAdminRequest,still=()=>cloudUser?.id===uid&&v===cloudAdminVersion&&req===cloudAdminRequest;
  cloudAdminLoading=true;if(!preserve)cloudAdminData=null;cloudAdminError='';if(page===5){if(preserve){document.querySelector('.admin-tabs button[aria-pressed="true"]')?.setAttribute('aria-busy','true')}else render()}
- try{const {data,error}=await (cloudAdminSection==='problems'?cloudClient.rpc('laukur_admin_problem_reports_filtered',{p_search:cloudAdminSearch,p_offset:cloudAdminOffset,p_filter:cloudAdminFilter,p_user:cloudAdminProblemPerson?.id||null,p_role:cloudAdminProblemPerson?.role||null}):cloudClient.rpc('laukur_admin_dashboard',{p_section:cloudAdminSection,p_search:cloudAdminSearch,p_offset:cloudAdminOffset,p_filter:cloudAdminFilter}));if(!still())return;if(error)throw error;cloudAdminData=data;if(cloudAdminOffset>0&&cloudAdminOffset>=Number(data?.total||0)){cloudAdminOffset=Math.max(0,Math.floor((Number(data?.total||0)-1)/30)*30);return cloudAdminLoad()}}
+ try{const {data,error}=await (cloudAdminSection==='errors'?diagnosticAdminLoad():cloudAdminSection==='problems'?cloudClient.rpc('laukur_admin_problem_reports_filtered',{p_search:cloudAdminSearch,p_offset:cloudAdminOffset,p_filter:cloudAdminFilter,p_user:cloudAdminProblemPerson?.id||null,p_role:cloudAdminProblemPerson?.role||null}):cloudClient.rpc('laukur_admin_dashboard',{p_section:cloudAdminSection,p_search:cloudAdminSearch,p_offset:cloudAdminOffset,p_filter:cloudAdminFilter}));if(!still())return;if(error)throw error;cloudAdminData=data;if(cloudAdminOffset>0&&cloudAdminOffset>=Number(data?.total||0)){cloudAdminOffset=Math.max(0,Math.floor((Number(data?.total||0)-1)/30)*30);return cloudAdminLoad()}}
  catch(e){if(still()){cloudAdminError=e?.code==='42501'?'Administratora piekļuve nav pieejama.':'Neizdevās ielādēt datus. Mēģini vēlreiz.';if(e?.code==='42501'){cloudAdminAllowed=false;cloudAdminData=null}}}
  finally{if(still()){cloudAdminLoading=false;if(page===5){const drafts=preserve?cloudAdminDraftFields().map(({key,el})=>({key,value:el.value})):[],scroll=window.scrollY;render();if(preserve){cloudAdminRestoreDrafts(drafts);window.scrollTo(0,scroll)}}}}
 }
@@ -4044,6 +4044,7 @@ function cloudAdminCorrectionRow(r){
 }
 function cloudAdminStatusText(status){return ({pending:'Gaida apstiprinājumu',confirmed:'Apstiprināts',received:'Saņemts',cancelled:'Atcelts',rejected:'Noraidīts'})[status]||status||'—'}
 function cloudAdminRow(r){
+ if(cloudAdminSection==='errors')return diagnosticAdminRow(r);
  if(cloudAdminSection==='problems')return cloudAdminProblemRow(r);
  if(cloudAdminSection==='corrections')return cloudAdminCorrectionRow(r);
  let title='',pill='',body='';
@@ -4057,6 +4058,7 @@ function cloudAdminPage(){
  let html='<div class="admin-header"><button type="button" onclick="go(4)">‹ Profils</button></div><h2>Laukur administrēšana</h2><div class="admin-tabs" aria-label="Administrēšanas sadaļas">'+Object.entries(cloudAdminTabs).map(([key,label])=>'<button type="button" aria-pressed="'+(key===cloudAdminSection)+'" aria-busy="'+(key===cloudAdminSection&&cloudAdminLoading)+'" onclick="cloudAdminSwitch(\''+key+'\')">'+label+'</button>').join('')+'</div>';
  if(cloudAdminSection==='problems')html+=cloudAdminProblemNavigation()+cloudAdminComplaintLegend();
  if(cloudAdminSection!=='overview'){let filters=cloudAdminFilters[cloudAdminSection]||[];if(cloudAdminSection==='problems'){const g=cloudAdminProblemGroup(),allowed=g==='active'?['active','open','reviewing']:g==='archive'?['archive','resolved','closed']:[];filters=filters.filter(([v])=>allowed.includes(v))}html+='<article class="admin-search"><form onsubmit="cloudAdminSubmit(event)"><input id="adminSearch" type="search" aria-label="Meklēt" placeholder="Meklēt…" maxlength="100" value="'+esc(cloudAdminSearch)+'"><button type="submit">Meklēt</button></form>'+(filters.length?'<select aria-label="Filtrs" onchange="cloudAdminFilterChange(this.value)">'+filters.map(([v,label])=>'<option value="'+esc(v)+'" '+(v===cloudAdminFilter?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select>':'')+'</article>'}
+ if(cloudAdminSection==='errors')html+=diagnosticAdminOptions();
  if(cloudAdminLoading&&!cloudAdminData)return html+'<article class="admin-empty" role="status">Ielādē datus…</article>';
  if(cloudAdminError)html+='<article class="admin-empty admin-error" role="alert">'+esc(cloudAdminError)+' <button type="button" onclick="cloudAdminLoad(true)">Mēģināt vēlreiz</button></article>';
  if(!cloudAdminData)return html+'<article class="admin-empty">Dati vēl nav ielādēti.</article>';
@@ -4125,7 +4127,7 @@ function termsContinue(newAcceptance){
  render();cloudCheckAdminAccess();stripeCheckSandboxAccess();cloudLoadProducts();cloudLoadMarket();cloudLoadReservations();cloudLoadOwnSchedule();cloudChatLoad();cloudLoadReviews();cloudLoadWatches();cloudLoadProfile();
 }
 function cloudSetSession(session,event){
-  const next=session?.user||null,changed=next?.id!==cloudUser?.id;const wasReady=cloudReady;cloudReady=true;cloudUser=next;
+  const next=session?.user||null,changed=next?.id!==cloudUser?.id;const wasReady=cloudReady;cloudReady=true;cloudUser=next;if(changed)diagnosticReset();
   if(next||event==='PASSWORD_RECOVERY'){googleWelcomeDismiss();if($('guestAuthDialog').open)$('guestAuthDialog').close()}
   if(event==='PASSWORD_RECOVERY'){if(changed)termsReset();cloudRecovery=true;cloudMessage='Izveido jaunu paroli.';go(4);return;}
   if(changed){inboxResetAccount();profileFoldReset();livePickupReset();buyerPurchaseReset();laukurReceiptStopArrival(false);laukurReceiptClose();pickupArrivalSent.clear();termsReset();if(nearbyPanel==='product'){nearbyPanel='';nearbySelectedIndexes=[]}resetStripeSandbox();resetCloudAdmin();if(page===5)page=4;resetCloudWatches();resetCloudReviews();resetCloudChat();resetCloudMarket();resetCloudProducts();laukurPerfSamples.clear();filterPreferenceRestore();lastWorkspaceMap=null;lastNearbyWorkspaceMap=null;cloudEpoch++;cloudProfile=null;cloudLoading=false;cloudRecovery=false;if(next){let oauthPending=false;try{oauthPending=sessionStorage.getItem('laukur-oauth-pending')==='1';sessionStorage.removeItem('laukur-oauth-pending')}catch(e){}const justSignedIn=oauthPending||(wasReady&&event==='SIGNED_IN');termsLock(true);if(justSignedIn)go(0);else render();termsStart(next.id,justSignedIn);return;}cloudMessage='';cloudMode='login';}
@@ -4708,7 +4710,7 @@ async function cloudLoadPaymentTests(){
   const next=new Map();for(const r of rows)if(r.test_mode===true&&!next.has(r.reservation_id))next.set(r.reservation_id,r);
   const changed=JSON.stringify([...next])!==JSON.stringify([...cloudPaymentTests]);cloudPaymentTests=next;const first=!cloudPaymentTestReady;cloudPaymentTestReady=true;
   if(changed||first)cloudPaintOrders();
- }catch(e){if(still())console.warn('Laukur: neizdevās ielādēt testa maksājumu statusu',e)}
+ }catch(e){if(still()){diagnosticLog('payment','payment_load',diagnosticCode(e));console.warn('Laukur: neizdevās ielādēt testa maksājumu statusu',e)}}
  finally{if(still())cloudPaymentTestLoading=false}
 }
 function stripeLoadJs(){
@@ -4745,7 +4747,7 @@ async function stripePaymentAction(id,action,amount){
   if(!still())return;
   if(result.error)throw Error(result.error.message||'Karte noraidīta. Mēģini vēlreiz.');
   stripeAuthorizationActions.set(id,{message:'Stripe apstrādā testa autorizāciju. Gaidām parakstītu apstiprinājumu.'});
- }catch(e){if(still())stripeAuthorizationActions.set(id,{message:String(e?.message||'Darbība neizdevās.').slice(0,250)})}
+ }catch(e){if(still()){diagnosticLog('payment','authorize',diagnosticCode(e));stripeAuthorizationActions.set(id,{message:String(e?.message||'Darbība neizdevās.').slice(0,250)})}}
  finally{if(still()){const current=stripeAuthorizationActions.get(id);if(current?.busy)stripeAuthorizationActions.set(id,{message:current.message});cloudLoadPaymentTests();cloudLoadReservations();cloudPaintOrders()}}
 }
 async function stripeFinishPayment(id,amount){
@@ -4758,7 +4760,7 @@ async function stripeFinishPayment(id,amount){
   if(error){let message='Testa maksājumu nevarēja pabeigt.';try{const e=await error.context?.json();if(typeof e?.error==='string')message=e.error}catch(e){}throw Error(message)}
   if(data?.testMode!==true)throw Error('Nederīga testa maksājuma atbilde.');
   stripeAuthorizationActions.set(id,{message:data.transferred?'Testa darījums pabeigts.':'Gaidām Stripe apstiprinājumu.'});
- }catch(e){if(still())stripeAuthorizationActions.set(id,{message:String(e?.message||'Testa darbība neizdevās.').slice(0,250)})}
+ }catch(e){if(still()){diagnosticLog('payment','capture',diagnosticCode(e));stripeAuthorizationActions.set(id,{message:String(e?.message||'Testa darbība neizdevās.').slice(0,250)})}}
  finally{if(still()){const current=stripeAuthorizationActions.get(id);if(current?.busy)stripeAuthorizationActions.set(id,{message:current.message});cloudLoadReservations();cloudLoadPaymentTests();cloudPaintOrders()}}
 }
 const correctionHelpOpen=new Set(),correctionDrafts=new Map(),correctionReasonDrafts=new Map(),correctionBusy=new Set(),correctionMessages=new Map();
@@ -4857,7 +4859,7 @@ async function stripeCheckPayment(id){
   if(error){let message='Stripe testa pārbaude neizdevās.';try{const result=await error.context?.json();if(typeof result?.error==='string')message=result.error}catch(e){}throw Error(message)}
   if(data?.ready!==true||data?.testMode!==true||data?.authorizationEnabled!==false||!Number.isSafeInteger(data.amountCents)||!data.card||!/^\d{4}$/.test(data.card.last4))throw Error('Nederīga testa pārbaudes atbilde.');
   stripePaymentChecks.set(id,{ready:true,amountCents:data.amountCents,card:data.card});
- }catch(e){if(still()){const message=String(e?.message||'Pārbaude neizdevās.').slice(0,250);stripePaymentChecks.set(id,message==='Pārdevējs nepiedalās Stripe testa programmā.'?{unavailable:true}:{error:message})}}
+ }catch(e){if(still()){const message=String(e?.message||'Pārbaude neizdevās.').slice(0,250);if(message!=='Pārdevējs nepiedalās Stripe testa programmā.')diagnosticLog('payment','check',diagnosticCode(e));stripePaymentChecks.set(id,message==='Pārdevējs nepiedalās Stripe testa programmā.'?{unavailable:true}:{error:message})}}
  finally{if(still())cloudPaintOrders()}
 }
 function cloudPaymentTestHTML(order,showControls=true){
@@ -5109,10 +5111,10 @@ async function cloudSubmitRequests(items,feedbackId=null){
   cloudOrdersEpoch++;cloudOrdersBusy=false;for(const o of data){cloudOrders=[o,...cloudOrders.filter(x=>x.id!==o.id)];const s=cloudTrip.get(o.product_id);if(s){s.reservationId=o.id;s.reservation=o}if(plan.directPickup&&routeDirectPickup&&o.pickup_eta)routeDirectPickup.pickupEta=o.pickup_eta;for(const [k,v] of cloudPendingIds)if(v===o.id)cloudPendingIds.delete(k);}
   if(tripSaved)buyerTripRemember(tripId,snapshot);buyerTripLoad(true);
   cloudOrderMessage=data.some(o=>o.is_demo)?'✓ Rezervācijas nosūtītas. Demo rezervācijas apstiprinās automātiski pēc testa maksājuma autorizācijas.':payload.length===1?'✓ Rezervācijas pieprasījums nosūtīts. Gaidi pārdevēja apstiprinājumu.':'✓ Rezervācijas pieprasījumi nosūtīti. Gaidi pārdevēju apstiprinājumu.';
-  if(!tripSaved)cloudOrderMessage+=' Rezervācijas atrodamas sadaļā Pirkumi, bet brauciena saglabāšanu nevarēja apstiprināt.';
+  if(!tripSaved){diagnosticLog('reservation','submit','failed');cloudOrderMessage+=' Rezervācijas atrodamas sadaļā Pirkumi, bet brauciena saglabāšanu nevarēja apstiprināt.';}
   cloudLoadReservations();
   return true;
- }catch(e){if(cloudUser?.id===user&&cloudAuthGeneration===epoch){cloudOrderMessage=e?.message?.includes('reservation pickup exceeds 5 days')?reservationLimitMessage:e?.message?.includes('price changed')?'Cena ir mainījusies. Atjauno piedāvājumus.':e?.message?.includes('reservation already linked to trip')?'Rezervācija jau ir citā braucienā. Atver to sadaļā Pirkumi.':e?.code==='23505'?'Šim produktam jau ir neapstiprināts pieprasījums.':e?.message?.includes('seller unavailable')?'Pārdevējs izvēlētajā laikā nav aktīvs. Atjauno piedāvājumus.':e?.message?.includes('product unavailable')?'Produkts vai daudzums vairs nav pieejams izvēlētajā laikā.':'Neizdevās apstiprināt nosūtīšanu. Mēģini vēlreiz; tas pats pieprasījums netiks dublēts.';cloudOrderFeedbackError=true;cloudLoadMarket();cloudLoadReservations()}}
+ }catch(e){if(cloudUser?.id===user&&cloudAuthGeneration===epoch){diagnosticLog('reservation','submit',diagnosticCode(e));cloudOrderMessage=e?.message?.includes('reservation pickup exceeds 5 days')?reservationLimitMessage:e?.message?.includes('price changed')?'Cena ir mainījusies. Atjauno piedāvājumus.':e?.message?.includes('reservation already linked to trip')?'Rezervācija jau ir citā braucienā. Atver to sadaļā Pirkumi.':e?.code==='23505'?'Šim produktam jau ir neapstiprināts pieprasījums.':e?.message?.includes('seller unavailable')?'Pārdevējs izvēlētajā laikā nav aktīvs. Atjauno piedāvājumus.':e?.message?.includes('product unavailable')?'Produkts vai daudzums vairs nav pieejams izvēlētajā laikā.':'Neizdevās apstiprināt nosūtīšanu. Mēģini vēlreiz; tas pats pieprasījums netiks dublēts.';cloudOrderFeedbackError=true;cloudLoadMarket();cloudLoadReservations()}}
  finally{if(cloudUser?.id===user&&cloudAuthGeneration===epoch){cloudOrderAction=false;cloudRefreshSelection()}}
 }
 
@@ -5423,7 +5425,7 @@ function activeDriveSyncStatuses(){
 }
 function activeDriveResume(){
  const d=activeDrive;if(!d||!d.gps||document.hidden||activeDriveWatch!==null||d.uid!==cloudUser?.id)return;
- if(!navigator.geolocation){d.gpsMessage='GPS nav pieejams';activeDrivePaint();return}
+ if(!navigator.geolocation){diagnosticLog('gps','drive','unavailable');d.gpsMessage='GPS nav pieejams';activeDrivePaint();return}
  d.gpsMessage='Gaida GPS signālu…';
  try{activeDriveWatch=navigator.geolocation.watchPosition(pos=>{
   if(activeDrive!==d||document.hidden||d.uid!==cloudUser?.id)return;
@@ -5432,7 +5434,7 @@ function activeDriveResume(){
   else if(d.point&&livePickupDistance(d.point,point)>12){const rad=Math.PI/180;d.heading=(Math.atan2((point[1]-d.point[1])*Math.cos(point[0]*rad),point[0]-d.point[0])/rad+360)%360}
   d.point=point;d.accuracy=pos.coords.accuracy;d.lastFix=Date.now();d.gpsMessage='GPS aktīvs';d.projection=activeDriveProjection(d.line,point);d.off=d.projection?.distance>.18?d.off+1:0;
   activeDriveCamera();activeDrivePaint();if(d.sharePickup)livePickupTick();if(buyerTripMapId===d.id&&(d.off>=2||d.needsRoute))activeDriveReroute(d);
- },err=>{if(activeDrive!==d)return;if(err.code===1)activeDrivePause();else livePickupPauseTrip(d.id);d.gpsMessage=err.code===1?'GPS atļauja nav piešķirta':'GPS signāls nav pieejams';d.point=null;activeDrivePaint()},{enableHighAccuracy:true,maximumAge:5000,timeout:15000})}catch{d.gpsMessage='GPS nav pieejams';activeDrivePaint()}
+ },err=>{if(activeDrive!==d)return;diagnosticLog('gps','drive',diagnosticGpsCode(err));if(err.code===1)activeDrivePause();else livePickupPauseTrip(d.id);d.gpsMessage=err.code===1?'GPS atļauja nav piešķirta':'GPS signāls nav pieejams';d.point=null;activeDrivePaint()},{enableHighAccuracy:true,maximumAge:5000,timeout:15000})}catch{d.gpsMessage='GPS nav pieejams';activeDrivePaint()}
 }
 async function activeDriveReroute(d){
  if(activeDrive!==d||d.controller||document.hidden||!d.point||Date.now()-d.lastFix>25000||Date.now()-d.lastRoute<90000)return;
@@ -5447,7 +5449,7 @@ async function activeDriveReroute(d){
   if(!response.ok)throw Error('route');const json=await response.json(),r=routeReadAlternatives(json,'active-drive')[0];
   if(activeDrive!==d||controller.signal.aborted||JSON.stringify(activeDriveTargets(buyerTripById(d.id)))!==targetSignature)return;
   d.line=r.line;d.duration=r.duration;d.distance=r.distance;d.projection=activeDriveProjection(d.line,d.point);d.off=0;d.needsRoute=false;d.routeMessage='Ceļš atjaunots';activeDriveSyncStatuses();
- }catch{if(activeDrive===d&&!document.hidden){d.routeMessage='Ceļu neizdevās atjaunot; redzams iepriekšējais';activeDrivePaint()}}
+ }catch{if(activeDrive===d&&!document.hidden){diagnosticLog('route','reroute','failed');d.routeMessage='Ceļu neizdevās atjaunot; redzams iepriekšējais';activeDrivePaint()}}
  finally{clearTimeout(timeout);if(activeDrive===d&&d.controller===controller)d.controller=null}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)activeDrivePause();else activeDriveResume()});
@@ -5760,7 +5762,7 @@ async function laukurReceiptDemoCode(id){
  const o=cloudOrderById(id),uid=cloudUser?.id,epoch=laukurReceiptDialogEpoch;if(!o?.is_demo||o.buyer_id!==uid)return;
  try{const {data,error}=await cloudClient.rpc('laukur_pickup_code',{p_reservation_id:id});if(epoch!==laukurReceiptDialogEpoch||uid!==cloudUser?.id)return;if(error||!data?.ok)throw Error(data?.message||'Testa kods nav pieejams.');$('pickupCode').value=data.code;$('pickupFeedback').textContent='Testa kods aizpildīts. Pārbaudi un apstiprini.'}catch(e){if(epoch===laukurReceiptDialogEpoch)$('pickupFeedback').textContent=e.message}
 }
-function laukurReceiptPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(Error('GPS nav pieejams. Izmanto kodu.'));return}navigator.geolocation.getCurrentPosition(resolve,()=>reject(Error('Atrašanās vieta nav pieejama. Izmanto kodu.')),{enableHighAccuracy:true,maximumAge:0,timeout:12000})})}
+function laukurReceiptPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){diagnosticLog('gps','receipt','unavailable');reject(Error('GPS nav pieejams. Izmanto kodu.'));return}navigator.geolocation.getCurrentPosition(resolve,error=>{diagnosticLog('gps','receipt',diagnosticGpsCode(error));reject(Error('Atrašanās vieta nav pieejama. Izmanto kodu.'))},{enableHighAccuracy:true,maximumAge:0,timeout:12000})})}
 async function laukurReceiptSubmit(id,code){
  const o=cloudOrderById(id),uid=cloudUser?.id,epoch=laukurReceiptDialogEpoch,d=$('pickupVerifyDialog'),f=$('pickupFeedback');if(!o||o.buyer_id!==uid||o.status!=='confirmed'||!d?.open||d.dataset.busy==='1')return;
  const value=$('pickupCode')?.value.trim();if(code&&!/^[0-9]{6}$/.test(value)){f.textContent='Ievadi sešus ciparus.';return}
@@ -6187,7 +6189,7 @@ async function cloudChangeStatus(id,status,reason=null,expectedStatus=null,picku
   if(error)throw error;if(!data)throw Error('changed');
   if(cloudUser?.id!==user||cloudAuthGeneration!==epoch)return;
   cloudOrdersEpoch++;cloudOrdersBusy=false;cloudOrders=cloudOrders.map(o=>o.id===id?data:o);cloudPruneTrip();if(status==='received'){buyerPurchaseGroupOpen.add('unrated');if(!cloudReviewReady)buyerPurchaseGroupOpen.add('history')}cloudPaintOrders();if(page===0||page===1)cloudRefreshSelection();cloudLoadReservations();cloudLoadProducts();cloudLoadMarket();if(status==='received'&&data.buyer_id===user)cloudOpenReview(id);
- }catch(e){if(cloudUser?.id===user&&cloudAuthGeneration===epoch){alert(e?.message?.includes('pickup exceeds payment authorization')?'Saņemšanas laiks pārsniedz maksājuma autorizācijas termiņu.':e?.message?.includes('product unavailable')?'Nepietiek pieejamā daudzuma vai produkts vairs nav aktīvs.':'Statusu neizdevās mainīt. Atjauno rezervācijas.');cloudLoadReservations()}}
+ }catch(e){if(cloudUser?.id===user&&cloudAuthGeneration===epoch){diagnosticLog('reservation','status',diagnosticCode(e));alert(e?.message?.includes('pickup exceeds payment authorization')?'Saņemšanas laiks pārsniedz maksājuma autorizācijas termiņu.':e?.message?.includes('product unavailable')?'Nepietiek pieejamā daudzuma vai produkts vairs nav aktīvs.':'Statusu neizdevās mainīt. Atjauno rezervācijas.');cloudLoadReservations()}}
  finally{if(cloudUser?.id===user&&cloudAuthGeneration===epoch){cloudOrderAction=false;if(page===0||page===1)cloudRefreshSelection()}}
 }
 function cloudNoticeRows(){return cloudOrders.filter(o=>o.seller_id===cloudUser?.id&&(['pending','received'].includes(o.status)||o.status==='cancelled'&&o.cancelled_by!=='seller')||o.buyer_id===cloudUser?.id&&(['confirmed','rejected'].includes(o.status)||o.status==='cancelled'&&['seller','system'].includes(o.cancelled_by)))}
@@ -6905,4 +6907,101 @@ function syncResponsiveMapSize(){
   if(w>0&&h>0&&(w!==size.x||h!==size.y))activeMap.invalidateSize({pan:false,debounceMoveend:true});
  });
 }
-refreshDemoPublications();filterPreferenceRestore();applyLaukurTheme();if(location.hash==='#profile')page=4;render();syncMapNavHeight();if(typeof ResizeObserver!=='undefined'){const navSizeObserver=new ResizeObserver(syncMapNavHeight);navSizeObserver.observe($('nav'));const mapSizeObserver=new ResizeObserver(syncResponsiveMapSize);mapSizeObserver.observe($('main'))}window.addEventListener('resize',()=>{syncMapNavHeight();syncResponsiveMapSize();routeDockSchedule()});cloudInit();setInterval(applyLaukurTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyLaukurTheme()});setInterval(()=>{cloudQuickTick();paintApprovalDeadlines();cloudReviewPromptTick()},250);setInterval(cloudQuickCheckNew,5000);setInterval(syncSellerAvailability,15000);setInterval(cloudPresenceHeartbeat,25000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadWatches()},15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations(false)},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPresenceHeartbeat();if(!cloudUser&&cloudReady&&!document.hidden&&page===0)cloudLoadMarket();if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();cloudLoadWatches();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudReady&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);
+/* Beta 0.32 – bounded, privacy-limited diagnostics. Automatic events never send exception messages or URLs. */
+const diagnosticCategories={map:'Karte',route:'Maršruti',gps:'GPS',payment:'Maksājumi',reservation:'Rezervācijas',system:'Sistēma'};
+const diagnosticActions={tiles:'Kartes fons',market:'Piedāvājumu ielāde',world:'Valstu kartes kopsavilkums',route:'Maršruta aprēķins',stops:'Brauciens ar pieturām',reroute:'Atlikušā ceļa pārrēķins',locate:'GPS kartē',start:'GPS sākumpunktam',seller_location:'Pārdevēja GPS',drive:'Brauciena GPS',receipt:'GPS saņemšanas brīdī',payment_load:'Maksājumu ielāde',authorize:'Maksājuma autorizācija / atbrīvošana',capture:'Norēķina pabeigšana',check:'Maksājuma pārbaude',reservations:'Rezervāciju ielāde',submit:'Rezervācijas nosūtīšana',status:'Rezervācijas statusa maiņa',javascript:'JavaScript kļūda',promise:'Neapstrādāta darbība',resource:'Resursa ielāde',manual:'Lietotāja ziņojums'};
+const diagnosticCodes={failed:'Darbība neizdevās',network:'Savienojuma kļūda',timeout:'Beidzies gaidīšanas laiks',denied:'Atļauja nav piešķirta',unavailable:'Nav pieejams',invalid:'Nederīga atbilde',conflict:'Datu konflikts',permission:'Piekļuve liegta',exception:'Sistēmas kļūda',reported:'Lietotāja ziņots'};
+const diagnosticSections={nearby:'Apkārtnē',route:'Pa ceļam',purchases:'Pirkumi',sell:'Pārdot',profile:'Profils',admin:'Administrēšana',other:'Cita'};
+const diagnosticStatuses={new:'Jauna',reviewing:'Izskatīšanā',resolved:'Novērsta'};
+const diagnosticPerf={world:['map','world'],market:['map','market'],reservations:['reservation','reservations'],route:['route','route'],stops:['route','stops']};
+let diagnosticOwner='',diagnosticQueue=[],diagnosticSeen=new Map(),diagnosticSending=false,diagnosticRetryAt=0,diagnosticGeneration=0,diagnosticAdminCategory='all';
+function diagnosticReset(){diagnosticGeneration++;diagnosticOwner=cloudUser?.id||'';diagnosticQueue=[];diagnosticSeen.clear();diagnosticSending=false;diagnosticRetryAt=0;diagnosticAdminCategory='all';const d=$('diagnosticReportDialog');if(d?.open)d.close()}
+function diagnosticContext(){
+ const ua=String(navigator.userAgent||''),browser=/Edg|Edge/i.test(ua)?'Edge':/SamsungBrowser/i.test(ua)?'Samsung':/Firefox|FxiOS/i.test(ua)?'Firefox':/Chrome|CriOS|Chromium/i.test(ua)?'Chrome':/Safari/i.test(ua)?'Safari':'Other';
+ const device=/iPad|Tablet/i.test(ua)||/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1||/Android/i.test(ua)&&!/Mobile/i.test(ua)?'tablet':/Mobile|iPhone|Android/i.test(ua)?'phone':ua?'desktop':'unknown';
+ return {section:['nearby','route','purchases','sell','profile','admin'][page]||'other',browser,device};
+}
+function diagnosticCode(error){
+ if(navigator.onLine===false)return 'network';
+ if(error?.name==='AbortError'||error?.name==='TimeoutError')return 'timeout';
+ if(error?.code==='42501')return 'permission';
+ if(error?.code==='23505')return 'conflict';
+ if(error instanceof TypeError)return 'exception';
+ return 'failed';
+}
+function diagnosticGpsCode(error){return error?.code===1?'denied':error?.code===3?'timeout':'unavailable'}
+function diagnosticPayload(category,action,code,description=''){
+ return {category,action,code,source:action==='manual'?'manual':'automatic',...diagnosticContext(),description:action==='manual'?String(description).trim().slice(0,500):''};
+}
+function diagnosticLog(category,action,code='failed'){
+ try{
+  if(!cloudUser||!cloudClient||!Object.hasOwn(diagnosticCategories,category)||!Object.hasOwn(diagnosticActions,action)||!Object.hasOwn(diagnosticCodes,code)||action==='manual'||code==='reported')return;
+  if(diagnosticOwner!==cloudUser.id)diagnosticReset();
+  const data=diagnosticPayload(category,action,code),key=[category,action,code,data.section].join(':'),now=Date.now();
+  if(diagnosticSeen.has(key)&&now-diagnosticSeen.get(key)<300000)return;
+  diagnosticSeen.set(key,now);if(diagnosticSeen.size>100)diagnosticSeen.delete(diagnosticSeen.keys().next().value);
+  if(diagnosticQueue.length>=30)diagnosticQueue.shift();diagnosticQueue.push(data);void diagnosticFlush();
+ }catch(e){} // diagnostics cannot disrupt the transaction or recursively log itself
+}
+async function diagnosticFlush(){
+ if(!cloudUser||!cloudClient||diagnosticOwner!==cloudUser.id||diagnosticSending||!diagnosticQueue.length||navigator.onLine===false||Date.now()<diagnosticRetryAt)return;
+ const uid=cloudUser.id,gen=diagnosticGeneration,still=()=>cloudUser?.id===uid&&gen===diagnosticGeneration;
+ diagnosticSending=true;
+ try{
+  while(still()&&diagnosticQueue.length){
+   const item=diagnosticQueue[0],{error}=await cloudClient.from('laukur_system_errors').insert(item);
+   if(!still())return;
+   if(error){diagnosticRetryAt=Date.now()+60000;return}
+   if(diagnosticQueue[0]===item)diagnosticQueue.shift();
+  }
+ }catch(e){if(still())diagnosticRetryAt=Date.now()+60000}
+ finally{if(still())diagnosticSending=false}
+}
+function diagnosticReportEntryHTML(){return '<button type="button" class="guide-entry" onclick="diagnosticReportOpen()"><span>⚠ Ziņot par lietotnes kļūdu</span><span aria-hidden="true">›</span></button>'}
+function diagnosticReportOpen(){
+ if(!cloudUser){guestLoginPrompt('Pieraksties, lai ziņotu par lietotnes kļūdu.');return}
+ if(document.querySelector('dialog[open]'))return;
+ let dlg=$('diagnosticReportDialog');if(!dlg){dlg=document.createElement('dialog');dlg.id='diagnosticReportDialog';dlg.className='review-dialog cloud-cancel-dialog';dlg.setAttribute('aria-labelledby','diagnosticReportTitle');document.body.appendChild(dlg)}
+ dlg.dataset.uid=cloudUser.id;
+ dlg.innerHTML='<form class="cloud-cancel-form" onsubmit="diagnosticReportSubmit(event)"><h3 id="diagnosticReportTitle">Ziņot par lietotnes kļūdu</h3><label for="diagnosticReportCategory">Kļūdas veids</label><select id="diagnosticReportCategory">'+Object.entries(diagnosticCategories).map(([v,l])=>'<option value="'+v+'">'+esc(l)+'</option>').join('')+'</select><label for="diagnosticReportText">Kas notika?</label><textarea id="diagnosticReportText" required minlength="5" maxlength="500" rows="5" placeholder="Apraksti problēmu un darbības, ar kurām to var atkārtot."></textarea><p class="profile-note">Neievadi vārdus, adreses, koordinātas, kartes datus, paroles vai citus sensitīvus datus. Ziņojumu redz tikai Laukur administratori; žurnāla ieraksti tiek dzēsti pēc 90 dienām.</p><p id="diagnosticReportStatus" role="status"></p><button id="diagnosticReportSubmit" type="submit" class="wide">Nosūtīt ziņojumu</button><button type="button" class="reservation-cancel" onclick="this.closest(\'dialog\').close()">Aizvērt</button></form>';
+ dlg.showModal();
+}
+async function diagnosticReportSubmit(e){
+ e.preventDefault();const dlg=$('diagnosticReportDialog'),uid=cloudUser?.id,btn=$('diagnosticReportSubmit'),status=$('diagnosticReportStatus'),category=$('diagnosticReportCategory')?.value,desc=String($('diagnosticReportText')?.value||'').trim();
+ if(!uid||dlg?.dataset.uid!==uid||!cloudClient||btn?.disabled||!Object.hasOwn(diagnosticCategories,category)||desc.length<5||desc.length>500)return;
+ btn.disabled=true;status.textContent='Nosūtām…';const gen=diagnosticGeneration,still=()=>cloudUser?.id===uid&&gen===diagnosticGeneration&&dlg.open&&$('diagnosticReportStatus')===status;
+ try{
+  const {error}=await cloudClient.from('laukur_system_errors').insert(diagnosticPayload(category,'manual','reported',desc));
+  if(error)throw error;if(!still())return;
+  status.textContent='Paldies! Ziņojums nosūtīts.';$('diagnosticReportText').value='';$('diagnosticReportText').disabled=true;$('diagnosticReportCategory').disabled=true;
+ }catch(error){if(still()){status.textContent=error?.code==='P0001'?'Sasniegts ziņojumu limits. Mēģini vēlāk.':'Ziņojumu neizdevās nosūtīt. Pārbaudi internetu un mēģini vēlreiz.';btn.disabled=false}}
+}
+const diagnosticAdminCols='id,created_at,category,source,action,code,section,device,browser,description,status';
+async function diagnosticAdminLoad(){
+ let query=cloudClient.from('laukur_system_errors').select(diagnosticAdminCols,{count:'exact'});
+ if(cloudAdminFilter!=='all')query=query.eq('status',cloudAdminFilter);
+ if(diagnosticAdminCategory!=='all')query=query.eq('category',diagnosticAdminCategory);
+ const term=cloudAdminSearch.replace(/[^\p{L}\p{N} _-]/gu,'').trim();
+ if(term)query=query.or('description.ilike.*'+term+'*,action.ilike.*'+term+'*,code.ilike.*'+term+'*');
+ const {data,error,count}=await query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(cloudAdminOffset,cloudAdminOffset+29);
+ return {data:{rows:data||[],total:count||0},error};
+}
+function diagnosticAdminCategoryChange(value){if(value!=='all'&&!Object.hasOwn(diagnosticCategories,value))return;diagnosticAdminCategory=value;cloudAdminOffset=0;cloudAdminSearch=String($('adminSearch')?.value||'').trim().slice(0,100);cloudAdminLoad()}
+function diagnosticAdminOptions(){return '<article class="admin-search"><label for="diagnosticCategoryFilter">Kategorija</label><select id="diagnosticCategoryFilter" onchange="diagnosticAdminCategoryChange(this.value)"><option value="all">Visas kategorijas</option>'+Object.entries(diagnosticCategories).map(([k,v])=>'<option value="'+k+'" '+(diagnosticAdminCategory===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select><small>Reģistrētas kļūdas pierakstītiem lietotājiem; automātiskās kļūdas tiek ierobežotas, lai izvairītos no atkārtojumiem.</small></article>'}
+function diagnosticAdminRow(r){
+ const id=esc(r.id),status=diagnosticStatuses[r.status]||'Nezināma';
+ return '<article class="admin-row"><div class="admin-row-top"><strong>'+esc(diagnosticCategories[r.category]||'Sistēma')+' · '+esc(diagnosticActions[r.action]||'Kļūda')+'</strong>'+cloudAdminPill(status,r.status==='resolved'?'good':r.status==='new'?'warn':'')+'</div><p>'+esc(diagnosticCodes[r.code]||'Kļūda')+' · '+(r.source==='manual'?'Lietotāja ziņojums':'Automātiska')+'</p>'+(r.description?'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.description)+'</p>':'')+'<small>'+esc(cloudAdminDate(r.created_at))+' · '+esc(diagnosticSections[r.section]||'Cita')+' · '+esc(({phone:'Telefons',tablet:'Planšete',desktop:'Dators',unknown:'Nezināma ierīce'})[r.device]||'Nezināma ierīce')+' · '+esc(r.browser)+'</small><form class="admin-problem-form" data-id="'+id+'" onsubmit="diagnosticAdminStatus(event)"><label>Statuss<select name="status">'+Object.entries(diagnosticStatuses).map(([v,l])=>'<option value="'+v+'" '+(r.status===v?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label><button type="submit">Saglabāt</button><small role="status"></small></form></article>';
+}
+async function diagnosticAdminStatus(e){
+ e.preventDefault();const form=e.currentTarget,uid=cloudUser?.id,id=form.dataset.id,value=form.elements.status.value,button=form.querySelector('button'),message=form.querySelector('[role="status"]');
+ if(!uid||!cloudAdminAllowed||cloudAdminSection!=='errors'||!Object.hasOwn(diagnosticStatuses,value)||button.disabled)return;
+ button.disabled=true;const v=cloudAdminVersion;
+ try{const {data,error}=await cloudClient.from('laukur_system_errors').update({status:value}).eq('id',id).select('id,status').maybeSingle();if(error||!data)throw error||Error('not updated');if(cloudUser?.id===uid&&v===cloudAdminVersion&&cloudAdminSection==='errors')cloudAdminLoad(true)}
+ catch(e){if(form.isConnected)message.textContent='Statusu neizdevās saglabāt.'}
+ finally{if(form.isConnected)button.disabled=false}
+}
+window.addEventListener('error',e=>{diagnosticLog('system',e.error?'javascript':'resource','exception')},true);
+window.addEventListener('unhandledrejection',()=>diagnosticLog('system','promise','exception'));
+window.addEventListener('online',()=>{diagnosticRetryAt=0;diagnosticFlush()});
+
+refreshDemoPublications();filterPreferenceRestore();applyLaukurTheme();if(location.hash==='#profile')page=4;render();syncMapNavHeight();if(typeof ResizeObserver!=='undefined'){const navSizeObserver=new ResizeObserver(syncMapNavHeight);navSizeObserver.observe($('nav'));const mapSizeObserver=new ResizeObserver(syncResponsiveMapSize);mapSizeObserver.observe($('main'))}window.addEventListener('resize',()=>{syncMapNavHeight();syncResponsiveMapSize();routeDockSchedule()});cloudInit();setInterval(diagnosticFlush,30000);setInterval(applyLaukurTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyLaukurTheme()});setInterval(()=>{cloudQuickTick();paintApprovalDeadlines();cloudReviewPromptTick()},250);setInterval(cloudQuickCheckNew,5000);setInterval(syncSellerAvailability,15000);setInterval(cloudPresenceHeartbeat,25000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadWatches()},15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations(false)},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPresenceHeartbeat();if(!cloudUser&&cloudReady&&!document.hidden&&page===0)cloudLoadMarket();if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();cloudLoadWatches();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudReady&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);

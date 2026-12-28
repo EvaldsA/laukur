@@ -949,7 +949,7 @@ html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product sma
 .saved-trip-stop-head{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:7px;min-width:0}
 .saved-trip-stop-head>div{display:grid;min-width:0;overflow-wrap:anywhere}
 .saved-trip-stop-head>small{text-align:right;max-width:110px}
-.saved-trip-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.saved-trip-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .saved-trip-actions button{margin:0;min-width:0;white-space:normal}
 .saved-trip-nav{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--app-night-line,#dce5d8);font-size:13px}
 .saved-trip-nav a{color:var(--app-night-green,#28613d);font-weight:700;white-space:nowrap}
@@ -1042,10 +1042,18 @@ html[data-laukur-theme=dark] #inboxDialog .inbox-notice-error{color:#ffbcb5}
 }
 
 /* Direct departure action and icon-only journey help. */
-.active-drive-launch{display:flex;align-items:center;gap:4px;min-width:0;flex:1}
-.active-drive-launch>button:first-child{flex:1;min-width:0;margin:0;white-space:normal}
-.route-flow-footer .active-drive-launch>button:first-child{min-height:44px;font-size:13px}
-.saved-trip-actions{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.active-drive-launch{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:8px;min-width:0;flex:1;padding:12px 8px;box-sizing:border-box;border:1px solid var(--app-night-line,#dce5d8);border-radius:14px;background:var(--app-night-greenSurface,#edf2e8)}
+.active-drive-launch>button.active-drive-start{grid-column:2;justify-self:center;width:min(100%,224px);min-width:0;min-height:46px;margin:0;padding:10px 12px;border-radius:12px;font-size:15px;font-weight:700;white-space:normal}
+.active-drive-launch>button.active-drive-info-icon{grid-column:3;justify-self:center}
+@media(prefers-reduced-motion:no-preference){
+ .active-drive-start.is-waiting:not(:disabled){animation:laukur-drive-ready 2.2s ease-in-out infinite}
+ .active-drive-start.is-waiting:is(:hover,:focus-visible,:active){animation:none}
+}
+@keyframes laukur-drive-ready{
+ 0%,100%{transform:scale(1);box-shadow:0 0 0 0 #28774722}
+ 50%{transform:scale(1.035);box-shadow:0 0 0 6px #28774718}
+}
+@media(max-width:360px){.active-drive-launch{grid-template-columns:36px minmax(0,1fr) 36px;gap:4px;padding:10px 5px}.active-drive-launch>button.active-drive-start{font-size:14px;padding-inline:6px}}
 button.active-drive-info-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;min-height:36px;padding:0!important;margin:0!important;border:0!important;background:transparent!important;color:var(--app-night-green,#28613d)!important;box-shadow:none;border-radius:50%}
 .active-drive-info-icon svg{display:block;width:21px;height:21px;pointer-events:none}
 .active-drive-info-icon:focus-visible{outline:2px solid currentColor;outline-offset:1px}

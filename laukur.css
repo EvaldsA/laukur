@@ -1192,3 +1192,16 @@ html[data-laukur-theme=dark] body.nearby-map-mode .nearby-stage .nearby-control-
 .seller-income-limit progress{width:100%;height:10px;accent-color:var(--app-night-green,#28613d)}
 .seller-income-products{display:grid;gap:0}.seller-income-products>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--app-night-line,#dce5d8);font-size:13px}.seller-income-products small{display:block;font-size:11px}
 .seller-income-table-wrap{overflow-x:auto}.seller-income-table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.4}.seller-income-table th,.seller-income-table td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--app-night-line,#dce5d8);vertical-align:top}.seller-income-table small{display:block;font-size:10px}.seller-income-table td:last-child,.seller-income-table th:last-child{text-align:right;white-space:nowrap}
+
+/* Desktop map settings opens beside its lower-left gear, independently of the search dock. */
+@media(min-width:600px){
+ body.nearby-map-mode .nearby-stage .nearby-control-dock #nearbySheet[data-panel="settings"]:not([hidden]){
+  position:absolute;inset:auto;left:calc(var(--map-edge-left,10px) - 8px + var(--map-side-size,46px) + var(--map-panel-gap,10px));bottom:14px;
+  width:min(420px,calc(100vw - var(--map-edge-left,10px) - var(--map-side-size,46px) - var(--map-panel-gap,10px) - 16px));max-width:none;max-height:min(700px,100%);margin:0;transform:none;
+ }
+}
+@media(min-width:600px) and (min-height:560px){
+ body.nearby-map-mode .nearby-stage .nearby-control-dock #nearbySheet[data-panel="settings"]:not([hidden]){
+  left:calc(var(--map-side-size,46px) + var(--map-panel-gap,10px) - var(--map-dialog-offset,0px));
+ }
+}

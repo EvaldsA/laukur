@@ -5089,13 +5089,44 @@ function activeDriveInfo(id){
  d.innerHTML='<div class="cloud-cancel-form"><h3>Brauciena informācija</h3>'+(canStart&&activeDrive?'<p>Uzsākot šo braucienu, pašreizējais brauciena režīms tiks pārtraukts. Rezervācijas netiks atceltas.</p>':'')+(waiting?'<p>'+waiting+(waiting===1?' rezervācija':' rezervācijas')+' vēl gaida apstiprinājumu. Pirms saņemšanas pārbaudi statusu.</p>':'')+activeDriveLegendHTML()+'<p>Ar tavu atļauju apstiprinātie pārdevēji redz GPS un atlikušo ceļu līdz savai pieturai no 30 min pirms plānotās ierašanās, kamēr Laukur ir atvērts. Kopīgošana beidzas pēc saņemšanas, atcelšanas, brauciena beigām vai ne vēlāk kā 30 min pēc plānotās ierašanās. To vari izslēgt jebkurā brīdī.</p>'+(canStart?'<button type="button" class="wide route-step-secondary" data-id="'+esc(id)+'" onclick="activeDriveStart(this.dataset.id,false)">Sākt bez GPS</button>':'')+'<button type="button" class="welcome-skip" onclick="this.closest(\'dialog\').close()">Aizvērt</button></div>';
  if(!d.open)d.showModal();
 }
+// Capture the compact launch surface before render replaces the map panel.
+function activeDriveLaunchBounds(id){
+ if(!panelMotionAllowed())return null;
+ const button=document.querySelector('.active-drive-launch .active-drive-start');
+ if(!button||button.dataset.id!==id)return null;
+ const panel=button.closest('.active-drive-panel'),r=(panel||button).getBoundingClientRect();
+ return {width:r.width+(panel?0:54),height:r.height+(panel?0:14)};
+}
+function activeDriveExpandPanel(from){
+ if(!from||!panelMotionAllowed())return;
+ const panel=document.querySelector('.active-drive-panel');
+ if(!panel||!panel.querySelector('.active-drive-panel-title')||typeof panel.animate!=='function')return;
+ const target=panel.getBoundingClientRect();
+ if(!target.width||!target.height)return;
+ const startWidth=Math.min(target.width,Math.max(1,from.width)),startHeight=Math.min(target.height,Math.max(1,from.height));
+ if(Math.abs(target.width-startWidth)+Math.abs(target.height-startHeight)<2)return;
+ const previousOverflow=panel.style.overflow;
+ panel.dataset.driveTargetHeight=String(target.height);panel.style.overflow='hidden';
+ const cleanup=()=>{panel.style.overflow=previousOverflow;delete panel.dataset.driveTargetHeight};
+ try{
+  const motion=panel.animate([
+   {width:startWidth+'px',height:startHeight+'px'},
+   {width:target.width+'px',height:target.height+'px'}
+  ],{duration:420,easing:'cubic-bezier(.22,.75,.22,1)'});
+  motion.onfinish=cleanup;motion.oncancel=cleanup;
+  for(const child of panel.children){
+   child.animate([{opacity:0,translate:'0px 4px',offset:0},{opacity:0,translate:'0px 4px',offset:.2},{opacity:1,translate:'0px 0px',offset:1}],{duration:420,easing:'ease-out'});
+  }
+ }catch{cleanup()}
+}
 function activeDriveStart(id,gps=true){
  const t=buyerTripById(id),route=buyerTripMapRoute(t);
  if(!t||!route||!cloudUser||!buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status)))return;
  if(activeDrive?.id===id){buyerTripFocusMap(id);return}
+ const startBounds=activeDriveLaunchBounds(id);
  activeDriveReset();
  activeDrive={id,uid:cloudUser.id,gps:!!gps,sharePickup:false,shareExcluded:new Set(),accuracy:null,line:t.plan.line,duration:Number(t.plan.duration)||0,distance:Number(t.plan.distance)||0,point:null,projection:null,heading:null,follow:!!gps,cameraMove:false,lastFix:0,off:0,lastRoute:0,controller:null,needsRoute:false,gpsMessage:gps?'Gaida GPS signālu…':'GPS izslēgts',routeMessage:'',signature:'',targetsKey:null};
- buyerTripFocusMap(id);activeDriveSyncStatuses();activeDriveResume();
+ buyerTripFocusMap(id);activeDriveSyncStatuses();activeDriveResume();activeDriveExpandPanel(startBounds);
 }
 function activeDriveFinish(){
  if(!activeDrive)return;const id=activeDrive.id;
@@ -5353,7 +5384,7 @@ function buyerTripCloseMap(){buyerReplacementClear();buyerTripMapId=null;render(
 function buyerTripFocusMap(id){
  const t=buyerTripById(id),route=buyerTripMapRoute(t);if(!route)return;
  buyerTripMapId=id;buyerTripExpanded.add(id);if(page!==2)go(2);else render();
- requestAnimationFrame(()=>{if(page!==2||buyerTripMapId!==id||!activeMap)return;const d=activeDrive?.id===id?activeDrive:null;if(d?.follow&&d.point){activeDriveCamera(true);return}if(d)d.cameraMove=true;try{const panel=document.querySelector('.active-drive-panel'),top=Math.max(145,Math.ceil(panel?.getBoundingClientRect().height||0)+24);activeMap.fitBounds(route.line,{paddingTopLeft:[24,top],paddingBottomRight:[24,65],maxZoom:15,animate:false})}finally{if(d)d.cameraMove=false}});
+ requestAnimationFrame(()=>{if(page!==2||buyerTripMapId!==id||!activeMap)return;const d=activeDrive?.id===id?activeDrive:null;if(d?.follow&&d.point){activeDriveCamera(true);return}if(d)d.cameraMove=true;try{const panel=document.querySelector('.active-drive-panel'),top=Math.max(145,Math.ceil(Number(panel?.dataset.driveTargetHeight)||panel?.getBoundingClientRect().height||0)+24);activeMap.fitBounds(route.line,{paddingTopLeft:[24,top],paddingBottomRight:[24,65],maxZoom:15,animate:false})}finally{if(d)d.cameraMove=false}});
 }
 function buyerTripDialog(id,label){
  let d=$(id);if(!d){d=document.createElement('dialog');d.id=id;d.className='review-dialog cloud-cancel-dialog';d.setAttribute('aria-label',label);document.body.appendChild(d)}return d;

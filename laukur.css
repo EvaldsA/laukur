@@ -539,18 +539,18 @@ html[data-laukur-theme=dark].workspace-overlay-mode .workspace-panel :is(a,a:vis
 
 /* Consistent panel motion. The map and ordinary data refreshes do not animate. */
 .laukur-panel-ghost{position:fixed!important;pointer-events:none!important;z-index:90!important;isolation:isolate;overflow:hidden!important}
-@keyframes laukur-dialog-enter{from{opacity:0;translate:0 var(--laukur-dialog-shift,14px);scale:var(--laukur-dialog-scale,.97)}to{opacity:1;translate:0 0;scale:1}}
+@keyframes laukur-dialog-enter{from{opacity:0;translate:var(--laukur-dialog-shift-x,0px) var(--laukur-dialog-shift,14px);scale:var(--laukur-dialog-scale,.97)}to{opacity:1;translate:0 0;scale:1}}
 dialog#laukurGuide{--laukur-dialog-shift:0px;--laukur-dialog-scale:1}
 @media (prefers-reduced-motion:no-preference){
  @supports (transition-behavior:allow-discrete){
-  dialog{opacity:0;translate:0 var(--laukur-dialog-shift,14px);scale:var(--laukur-dialog-scale,.97);transform-origin:center bottom;transition:opacity 180ms ease,translate 220ms cubic-bezier(.2,.8,.2,1),scale 220ms cubic-bezier(.2,.8,.2,1),display 220ms allow-discrete,overlay 220ms allow-discrete}
+  dialog{opacity:0;translate:var(--laukur-dialog-shift-x,0px) var(--laukur-dialog-shift,14px);scale:var(--laukur-dialog-scale,.97);transform-origin:var(--laukur-dialog-origin,center bottom);transition:opacity 180ms ease,translate 220ms cubic-bezier(.2,.8,.2,1),scale 220ms cubic-bezier(.2,.8,.2,1),display 220ms allow-discrete,overlay 220ms allow-discrete}
   dialog[open]{opacity:1;translate:0 0;scale:1}
   dialog:not([open]){pointer-events:none}
   dialog::backdrop{opacity:0;transition:opacity 180ms ease,display 220ms allow-discrete,overlay 220ms allow-discrete}
   dialog[open]::backdrop{opacity:1}
-  @starting-style{dialog[open]{opacity:0;translate:0 var(--laukur-dialog-shift,14px);scale:var(--laukur-dialog-scale,.97)}dialog[open]::backdrop{opacity:0}}
+  @starting-style{dialog[open]{opacity:0;translate:var(--laukur-dialog-shift-x,0px) var(--laukur-dialog-shift,14px);scale:var(--laukur-dialog-scale,.97)}dialog[open]::backdrop{opacity:0}}
  }
- @supports not (transition-behavior:allow-discrete){dialog[open]{animation:laukur-dialog-enter 220ms cubic-bezier(.2,.8,.2,1) both}}
+ @supports not (transition-behavior:allow-discrete){dialog[open]{transform-origin:var(--laukur-dialog-origin,center bottom);animation:laukur-dialog-enter 220ms cubic-bezier(.2,.8,.2,1) both}}
 }
 @media(prefers-reduced-motion:reduce){.laukur-panel-ghost{display:none!important}}
 

@@ -1,0 +1,22 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert/strict');
+const src=fs.readFileSync('laukur.js','utf8'),code=src.slice(src.indexOf('/* Beta 0.35:'),src.indexOf('let cloudProducts=[],cloudProductsLoading=false'));
+const escape=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const a='11111111-1111-4111-8111-111111111111',b='22222222-2222-4222-8222-222222222222',p='33333333-3333-4333-8333-333333333333',shared='44444444-4444-4444-8444-444444444444';
+let remembered=a,dialog,calls=[];
+const ctx={Date,Intl,Math,Number,String,Map,Set,console,esc:escape,$:()=>null,cloudUser:{id:'seller'},cloudOwnScheduleReady:true,cloudOwnSchedule:{mode:'active'},availabilityAt:()=>true,cloudProducts:[{id:p,name:'Āboli',quantity:24,unit:'kg',icon:'🍎'},{id:shared,name:'Burkāni',quantity:7,unit:'kg'}],cloudProductsReady:true,sellerIncomeQuantity:String,cloudPublishing:false,productPhotoBusy:false,document:{hidden:false},navigator:{onLine:true},sessionStorage:{getItem:()=>remembered,setItem:(_,id)=>remembered=id,removeItem:()=>remembered=''},a,b,p,shared,recordDialog:(title,html)=>{dialog={title,html}},recordWrite:(name,args,success)=>{calls.push({name,args});return typeof success==='function'?success({ok:true,unassigned:1}):success}};
+vm.createContext(ctx);vm.runInContext(code,ctx);
+vm.runInContext(`
+salePointsReady=true;
+salePoints=[{id:a,name:'Pirmais',area:'A',selected:true,presence_until:new Date(Date.now()+120000).toISOString()},{id:b,name:'Otrais',area:'B',selected:false,presence_until:null}];
+salePointLinks=[{point_id:a,product_id:p,price_cents:170,enabled:true},{point_id:a,product_id:shared,price_cents:200,enabled:true},{point_id:b,product_id:shared,price_cents:200,enabled:true}];
+salePointDialog=recordDialog;salePointWrite=recordWrite;
+`,ctx);
+let html=vm.runInContext('salePointHTML()',ctx);
+assert.equal((html.match(/class="cloud-product-edit sale-point-icon sale-point-delete"/g)||[]).length,2);
+assert.ok(!html.includes('Produkti bez pārdošanas punkta'));
+vm.runInContext('salePointDelete(a)',ctx);assert.ok(dialog.title.includes('Dzēst'));assert.ok(dialog.html.includes('neizpildītas rezervācijas'));assert.ok(dialog.html.includes('Produkti bez cita punkta (1)'));assert.equal(calls.length,0);
+vm.runInContext('salePointDeleteSave({preventDefault(){}},a)',ctx);assert.equal(calls[0].name,'laukur_point_delete');assert.equal(remembered,'');
+html=vm.runInContext('salePointHTML()',ctx);assert.ok(!html.includes('Pirmais'));assert.ok(html.includes('Produkti bez pārdošanas punkta'));assert.ok(html.includes('Atlikums: 24 kg'));assert.ok(html.includes('Pievienot punktam'));
+vm.runInContext('salePointAssignOrphan(p)',ctx);assert.ok(dialog.html.includes('laukur_point_attach'));assert.ok(dialog.html.includes('Otrais'));
+vm.runInContext('salePointAddExisting(b)',ctx);assert.ok(dialog.html.includes('Bez pārdošanas punkta'));assert.ok(dialog.html.includes('unassigned|'));
+console.log('PASS: delete icons in expanded and collapsed points, confirmation, retained unassigned stock, session cleanup, reattach options');

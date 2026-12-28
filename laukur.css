@@ -146,15 +146,15 @@ body.nearby-map-mode>nav{position:relative;flex:0 0 auto;z-index:5}
 .nearby-city-no-match{font-size:13px;margin:12px}
 .nearby-city-radius{display:flex;align-items:center;justify-content:space-between;gap:8px}.nearby-city-radius label{flex:1}.nearby-city-radius select{width:100px;flex-shrink:0}
 
-.sell-actions.sell-menu{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
-.sell-menu .sell-menu-tile{position:relative;min-width:0;min-height:104px;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere;gap:5px;padding:27px 5px 9px}
-.sell-menu .sell-menu-tile strong{font-size:clamp(11px,3.35vw,15px);line-height:1.24}
-.sell-menu .sell-menu-tile small{font-size:clamp(10px,2.7vw,12px);line-height:1.25}
-.sell-menu .sell-menu-tile[aria-expanded=true]{padding:26px 4px 8px}
+.sell-actions.sell-menu{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:8px}
+.sell-menu .sell-menu-tile{position:relative;min-width:0;min-height:88px;align-items:center;justify-content:center;text-align:center;overflow-wrap:normal;gap:4px;padding:20px 8px 10px}
+.sell-menu .sell-menu-tile strong{font-size:clamp(13px,3.65vw,16px);line-height:1.25}
+.sell-menu .sell-menu-tile small{font-size:clamp(11px,3vw,12px);line-height:1.25}
+.sell-menu .sell-menu-tile[aria-expanded=true]{padding:19px 7px 9px}
 .sell-menu .sell-request-badge-slot{position:absolute;top:5px;right:5px}
 nav .sell-nav-icon{position:relative;display:inline-block}nav .sell-nav-dot{position:absolute;top:0;right:-6px;width:11px;height:11px;border:2px solid #fff;border-radius:50%;background:#df3333;pointer-events:none}nav .sell-nav-dot[hidden]{display:none}
 .sell-request-number{display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;background:var(--app-night-action,#28613d);color:#fff;border-radius:20px;font-size:12px;font-weight:700;line-height:1}
-.sell-zero-number{background:var(--app-night-control,#e2e8de);color:var(--app-night-text,#475c49)}
+.sell-zero-number{background:var(--app-night-control,#e2e8de);color:var(--app-night-text,#475c49)}.sell-point-number{background:var(--app-night-control,#e2e8de);color:var(--app-night-text,#475c49)}
 .sell-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
 .sell-heading h2{margin:0;min-width:0}
 .sell-heading .sell-availability-button{display:grid;grid-template-columns:1fr 16px;column-gap:9px;row-gap:2px;align-items:center;text-align:left;width:auto;min-width:126px;min-height:44px;background:var(--app-night-card,white);color:var(--app-night-green,#245c3b);border:1px solid var(--app-night-line,#d2d7d2);border-radius:12px;padding:7px 10px;flex-shrink:0;line-height:1.15;box-shadow:none}
@@ -166,7 +166,7 @@ nav .sell-nav-icon{position:relative;display:inline-block}nav .sell-nav-dot{posi
 
 .sell-tile-status{display:flex;align-items:center;gap:6px;font-weight:650}
 .sell-status-dot{width:9px;height:9px;border-radius:50%;flex:none;background:#a5ada3}.sell-status-dot.active{background:#318649}.sell-status-dot.inactive{background:#a5ada3}.sell-status-dot.unknown{background:#bca16b}
-@media(min-width:520px){.sell-menu .sell-menu-tile{min-height:100px;padding:27px 10px 9px}.sell-menu .sell-menu-tile[aria-expanded=true]{padding:26px 9px 8px}.sell-menu .sell-menu-tile strong{font-size:16px}.sell-menu .sell-menu-tile small{font-size:12px}}
+@media(min-width:520px){.sell-menu .sell-menu-tile{min-height:88px;padding:20px 10px 10px}.sell-menu .sell-menu-tile[aria-expanded=true]{padding:19px 9px 9px}.sell-menu .sell-menu-tile strong{font-size:16px}.sell-menu .sell-menu-tile small{font-size:12px}}
 .profile-legal-links{margin:16px 0 8px;padding:0 12px}.profile-legal-links a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--app-night-line,#dfe6dc);color:var(--app-night-green,#245c3b);text-decoration:none;font-size:14px}.profile-legal-links span{color:var(--app-night-muted,#65786a);white-space:nowrap;font-size:12px}.cloud-legal-note{text-align:center;font-size:13px;margin:12px 0 0}.cloud-legal-note a{color:var(--app-night-green,#245c3b);text-underline-offset:2px}.profile-legal-links a:focus-visible,.cloud-legal-note a:focus-visible{outline:2px solid var(--app-night-amberBorder,#92701c);outline-offset:3px}
 
 :is(#welcomeIntro,#googleWelcome,#guestAuthDialog,#walletWelcome,#termsWelcome){width:min(390px,calc(100% - 32px));max-width:390px;padding:24px 20px 20px;border:1px solid var(--app-night-line,#dfe6dc);border-radius:20px;background:var(--app-night-card,#fff);color:var(--app-night-text,#23432e);box-shadow:0 12px 50px #173a2550;overflow:visible}
@@ -1172,7 +1172,6 @@ html[data-laukur-theme=dark] body.nearby-map-mode .nearby-stage .nearby-control-
 }
 
 /* Seller income reporting */
-.sell-menu .seller-income-menu-tile,.sell-menu .seller-income-menu-tile[aria-expanded=true]{grid-column:1/-1;min-height:48px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;text-align:left}
 .seller-income-panel h3{margin:0 0 12px}
 .seller-income-panel h4{margin:16px 0 8px}
 .seller-income-period,.seller-income-export{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
@@ -1226,3 +1225,26 @@ html[data-laukur-theme=dark] #brandPulseDialog{background:#1d2b28!important;colo
 html[data-laukur-theme=dark] #brandPulseDialog :is(h2,p){color:#e3efe7!important;}
 html[data-laukur-theme=dark] #brandPulseDialog button{background:#33764d!important;color:#ffffff!important;border-color:#6b9b76;}
 #brandPulseDialog button:focus-visible{outline:2px solid #edce7e;outline-offset:3px;}
+
+/* Mobile route comparison: retain the selected alternative when the details are collapsed. */
+.route-flow-head-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+#routeFlowSheet .nearby-sheet-head{gap:7px}
+#routeFlowSheet .nearby-sheet-head h2{flex:1;min-width:0;line-height:1.2}
+#routeFlowSheet .route-choice-confirm{font-size:13px;font-weight:700;min-height:44px;padding:7px 10px;white-space:nowrap}
+#routeFlowSheet :is(.route-choice-toggle,.route-filter-top){min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;font-size:21px;line-height:1;background:var(--app-night-control,#edf2e9);color:var(--app-night-text,#23432e);border-color:var(--app-night-line,#d4e0d1)}
+#routeFlowSheet[data-step="5"] #routeFlowBody[hidden]{display:none!important}
+#routeFlowSheet[data-step="5"]:has(#routeFlowBody[hidden]){align-self:end}
+#routeFlowSheet[data-step="2"] .route-filter-catalog{border:1px solid var(--app-night-line,#d4e0d1);border-radius:12px;padding:9px;min-width:0;background:var(--app-night-card,#fff)}
+#routeFlowSheet[data-step="2"] .route-catalog-content{max-height:none;overflow:visible;overscroll-behavior:auto;touch-action:auto}
+body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step="2"]{overflow:hidden}
+body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step="2"] .nearby-sheet-body{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:360px){#routeFlowSheet[data-step="5"] .nearby-sheet-head h2{font-size:15px}#routeFlowSheet .route-choice-confirm{padding-inline:7px}}
+/* The number by Pirkumi counts plans; the red Pārdot number counts actionable seller tasks. */
+nav .nav-number-badge{position:absolute;top:-3px;left:calc(100% - 5px);min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border:1px solid #fff;border-radius:20px;font-size:10px;font-weight:750;line-height:1;color:white;pointer-events:none}
+nav .nav-number-badge[hidden]{display:none!important}
+nav .nav-attention-badge{background:#b91c1c}
+nav .nav-trip-badge{background:#28613d}
+.saved-trip-google{display:grid;gap:8px;margin:10px 0}
+.saved-trip-google-link{display:block;text-align:center;padding:12px;border-radius:12px;background:var(--app-night-action,#28613d);color:#fff!important;font-size:14px;font-weight:700;text-decoration:none}
+.saved-trip-waze{margin:12px 0;color:var(--app-night-text,#23432e)}
+.saved-trip-waze summary{font-size:14px;cursor:pointer}

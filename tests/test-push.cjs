@@ -1,0 +1,20 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert/strict');
+const handlers={},notifications=[],messages=[],storage=new Map();let visible=true;
+const self={registration:{scope:'https://evaldsa.github.io/laukur/',showNotification:async(title,options)=>notifications.push({title,...options}),getNotifications:async()=>[]},clients:{matchAll:async()=>[{url:'https://evaldsa.github.io/laukur/',visibilityState:visible?'visible':'hidden',postMessage:m=>messages.push(m)}],claim:async()=>{}},skipWaiting:async()=>{},addEventListener:(k,fn)=>handlers[k]=fn};
+const ctx={self,URL,Response,caches:{open:async()=>({match:async k=>storage.get(k)?.clone(),put:async(k,v)=>storage.set(k,v.clone())})},Date,Object,Promise};vm.createContext(ctx);vm.runInContext(fs.readFileSync('laukur-push-sw.js','utf8'),ctx);
+const dispatch=(type,props)=>new Promise((resolve,reject)=>handlers[type]({...props,waitUntil:p=>p.then(resolve,reject)}));
+const settings=(state)=>dispatch('message',{source:{url:self.registration.scope},data:{type:'settings',state},ports:[{postMessage:()=>{}}]});
+const push=(category,key,deviceId='d1')=>dispatch('push',{data:{json:()=>({category,key,deviceId})}});
+(async()=>{
+ await settings({enabled:true,deviceId:'d1',categories:['request','arrival','message'],sound:{request:true,arrival:true},backgroundSound:true});
+ await push('request','request:1');assert.equal(notifications.at(-1).silent,true);
+ await push('request','request:1');assert.equal(notifications.length,1);
+ visible=false;await push('arrival','arrival:1');assert.equal(notifications.at(-1).silent,false);assert.equal(messages.at(-1).background,true);
+ await dispatch('message',{source:{url:self.registration.scope},data:{type:'heard',deviceId:'d1',key:'request:2'},ports:[{postMessage:()=>{}}]});await push('request','request:2');assert.equal(notifications.at(-1).silent,true);
+ await push('offers','offers:1');assert.equal(notifications.length,3);
+ await push('message','message:1','other');assert.equal(notifications.length,3);
+ await settings({enabled:true,deviceId:'d1',categories:['arrival'],sound:{arrival:false},backgroundSound:true});
+ await push('arrival','arrival:2');assert.equal(notifications.at(-1).silent,true);
+ await settings({enabled:false});await push('arrival','arrival:3');assert.equal(notifications.length,4);
+ console.log('PASS: foreground silence, background sound, duplicate suppression, heard event, categories, device isolation, sound off and opt-out');
+})().catch(e=>{console.error(e);process.exit(1)});

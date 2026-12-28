@@ -1248,3 +1248,32 @@ nav .nav-trip-badge{background:#28613d}
 .saved-trip-google-link{display:block;text-align:center;padding:12px;border-radius:12px;background:var(--app-night-action,#28613d);color:#fff!important;font-size:14px;font-weight:700;text-decoration:none}
 .saved-trip-waze{margin:12px 0;color:var(--app-night-text,#23432e)}
 .saved-trip-waze summary{font-size:14px;cursor:pointer}
+
+/* Unread inbox rows slide sideways; read rows stay in their category history. */
+#inboxDialog .inbox-notice-group{background:transparent;border-color:transparent;padding:0;margin:0 0 12px}
+#inboxDialog .inbox-notice-group:not(.inbox-recent){border-top:1px solid var(--app-night-line,#d7dfd0);border-radius:0;padding-top:5px}
+html[data-laukur-theme=dark] #inboxDialog .inbox-notice-group{background:transparent!important;border-color:transparent}
+html[data-laukur-theme=dark] #inboxDialog .inbox-notice-group:not(.inbox-recent){border-top-color:#405e4e}
+#inboxDialog .inbox-notice-toolbar{position:static;background:transparent!important;padding:0 2px 3px;margin:0 0 6px}
+#inboxDialog .inbox-notice-item{position:relative;display:block;margin:7px 0;overflow:hidden;border-radius:11px;isolation:isolate}
+#inboxDialog .inbox-notice-item.is-unread{touch-action:pan-y}
+#inboxDialog .inbox-notice-card{position:relative;width:100%;min-width:0;transform:translateX(var(--notice-slide,0px));transition:transform 150ms ease-out;z-index:1}
+#inboxDialog .inbox-notice-item.is-swiping .inbox-notice-card{transition:none;user-select:none;-webkit-user-select:none}
+#inboxDialog .inbox-notice-card .notification-row{display:flex;width:100%;min-width:0;margin:0}
+#inboxDialog .is-unread .notification-row{padding-right:46px}
+#inboxDialog .inbox-notice-card .notification-row>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+#inboxDialog .inbox-archive-button{position:absolute;right:3px;bottom:3px;width:42px;height:42px;display:grid;place-items:center;padding:11px;background:transparent;color:#38734b;border:0;border-radius:10px}
+#inboxDialog .inbox-archive-button svg{width:20px;height:20px;pointer-events:none}
+#inboxDialog .inbox-archive-button:hover{background:#dce7d7}
+#inboxDialog .inbox-archive-button:focus-visible,#inboxDialog .inbox-notice-card .notification-row:focus-visible{outline:2px solid #34764b;outline-offset:-3px}
+#inboxDialog .inbox-swipe-underlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;gap:12px;background:#dce9de;color:#2c623e;font-size:12px;font-weight:700;opacity:0}
+#inboxDialog .is-swiping .inbox-swipe-underlay{opacity:1}
+#inboxDialog .is-armed .inbox-swipe-underlay{background:#28613d;color:white}
+html[data-laukur-theme=dark] #inboxDialog .inbox-archive-button{color:#b4e3bf}
+html[data-laukur-theme=dark] #inboxDialog .inbox-archive-button:hover{background:#355445}
+html[data-laukur-theme=dark] #inboxDialog .inbox-archive-button:focus-visible,html[data-laukur-theme=dark] #inboxDialog .inbox-notice-card .notification-row:focus-visible{outline-color:#a4deb2}
+html[data-laukur-theme=dark] #inboxDialog .inbox-swipe-underlay{background:#31503e;color:#cfebd5}
+html[data-laukur-theme=dark] #inboxDialog .is-armed .inbox-swipe-underlay{background:#28613d;color:white}
+@media(prefers-reduced-motion:reduce){#inboxDialog .inbox-notice-card{transition:none}}
+
+#inboxDialog .inbox-history-title{font-size:15px;margin:17px 2px 6px;font-weight:700}

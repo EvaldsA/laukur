@@ -1,0 +1,12 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert/strict');
+const src=fs.readFileSync('laukur.js','utf8'),code=src.slice(src.indexOf('function sellPointCount(){'),src.indexOf('/* Seller-side report:'));
+const style=fs.readFileSync('laukur.css','utf8'),badge={innerHTML:''};
+const context={cloudUser:{id:'seller'},salePointsReady:false,salePoints:[],sellPanel:'',uiHTML:k=>({'nav.sell':'Pārdot','sell.create':'Jauns produkts','sell.requests':'Rezervācijas pieprasījumi'}[k]||k),esc:String,sellRequestSubtitle:()=> 'Nav jaunu pieprasījumu',sellRequestBadge:()=>'', $:id=>id==='sellPointBadge'?badge:null};
+vm.createContext(context);vm.runInContext(code,context);
+const run=s=>vm.runInContext(s,context);
+assert.equal(run('sellPointBadge()'),'');context.salePointsReady=true;assert.ok(run('sellPointBadge()').includes('>0</span>'));
+context.salePoints=[{id:'a',selected:true},{id:'b',selected:false}];assert.ok(run('sellPointBadge()').includes('>2</span>'));
+run('paintSellPointBadge()');assert.ok(badge.innerHTML.includes('>2</span>'));
+context.salePoints.pop();run('paintSellPointBadge()');assert.ok(badge.innerHTML.includes('>1</span>'));
+const menu=run('sellMenu()'),order=['Pārdot','Rezervācijas pieprasījumi','Pārdošanas punkti','Ienākumu pārskats'];assert.ok(order.every(x=>menu.includes(x)));assert.ok(order.every((x,i)=>i===0||menu.indexOf(x)>menu.indexOf(order[i-1])));assert.equal((menu.match(/class="sell-menu-tile"/g)||[]).length,4);assert.ok(style.includes('.sell-actions.sell-menu{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;'));assert.ok(!style.includes('.seller-income-menu-tile,.sell-menu'));
+console.log('PASS: 2×2 order, equal tiles, accurate point count (active and inactive), zero/unknown and repaint');

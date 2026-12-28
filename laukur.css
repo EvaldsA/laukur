@@ -1205,3 +1205,14 @@ html[data-laukur-theme=dark] body.nearby-map-mode .nearby-stage .nearby-control-
   left:calc(var(--map-side-size,46px) + var(--map-panel-gap,10px) - var(--map-dialog-offset,0px));
  }
 }
+
+/* KlauKur visual identity; no routing, storage or account changes. */
+body>header .brand-button{appearance:none;display:inline-flex;align-items:center;justify-content:flex-start;flex:0 1 176px;min-width:0;width:clamp(124px,46vw,176px);height:44px;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;box-shadow:none;cursor:pointer;line-height:1;}
+body>header .brand-button svg{display:block;width:100%;height:auto;max-height:44px;overflow:visible;}
+body>header .brand-button:focus-visible{outline:2px solid #edce7e;outline-offset:3px;}
+body>header .header-actions{flex-shrink:0;}
+body>header .brand-button[data-new-fact="true"] .brand-bulb{animation:klaukurBulbPulse 3.2s ease-in-out infinite;}
+@keyframes klaukurBulbPulse{0%,100%{filter:drop-shadow(0 0 1px #edce7e50);opacity:.85}50%{filter:drop-shadow(0 0 5px #edce7ed0);opacity:1}}
+@media(prefers-reduced-motion:reduce){body>header .brand-button[data-new-fact="true"] .brand-bulb{animation:none}}
+#brandPulseDialog{width:min(92vw,400px);height:auto;max-height:90dvh;padding:20px;margin:auto;border-radius:18px;}
+#brandPulseDialog h2{margin:0 0 10px;font-size:20px}#brandPulseDialog p{margin:0 0 18px}#brandPulseDialog button{width:100%;}

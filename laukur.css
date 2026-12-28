@@ -968,7 +968,7 @@ html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product sma
 .saved-trip-finished small{flex:none;color:inherit;font-size:11px}
 
 /* Active buyer journey: compact foreground map panel and live status markers. */
-.active-drive-panel{width:min(420px,calc(100% - 24px));display:grid;gap:7px;top:10px;padding:10px 12px}
+.active-drive-panel{width:min(420px,calc(100% - 24px));display:grid;gap:7px;top:20px;padding:10px 12px}
 .active-drive-panel-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .active-drive-panel-title b{font-size:15px}
 .active-drive-status{font-size:12px;line-height:1.55;color:var(--app-night-text,#23432e);overflow-wrap:anywhere;min-height:1.5em}
@@ -991,7 +991,7 @@ html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product sma
 .drive-replacement-row small,.route-preference small{color:var(--app-night-muted,#52675a);font-size:12px}
 .route-preference{display:grid;gap:5px;margin-bottom:12px}
 .route-preference label{font-weight:650;font-size:13px}
-@media(max-width:480px){.active-drive-panel{top:8px;padding:8px 10px}.active-drive-shortcut{top:calc(var(--map-side-top,60px) + 52px)}}
+@media(max-width:480px){.active-drive-panel{top:20px;padding:8px 10px}.active-drive-shortcut{top:calc(var(--map-side-top,60px) + 52px)}}
 
 .active-drive-marker i{position:absolute;inset:0;text-align:center;line-height:14px;font-style:normal;transform-origin:20px 20px;pointer-events:none}
 
@@ -1045,7 +1045,7 @@ html[data-laukur-theme=dark] #inboxDialog .inbox-notice-error{color:#ffbcb5}
 /* Fill the existing map panel's grid track rather than sizing it to the buttons. */
 .active-drive-panel:has(>.active-drive-launch){grid-template-columns:minmax(0,1fr);justify-content:stretch}
 .active-drive-launch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:5px;width:100%;min-width:0;flex:1;padding:0;box-sizing:border-box;border:0;background:transparent}
-.active-drive-launch>button.active-drive-start{grid-column:2;justify-self:center;width:auto;min-width:0;min-height:36px;margin:0;padding:7px 12px;border-radius:11px;font-size:13px;font-weight:700;white-space:nowrap}
+.active-drive-launch>button.active-drive-start{grid-column:2;justify-self:center;width:auto;min-width:0;min-height:42px;margin:0;padding:8px 15px;border-radius:11px;font-size:14px;font-weight:700;white-space:nowrap}
 .active-drive-launch>button.active-drive-info-icon{grid-column:3;justify-self:start}
 /* Compact floating departure panel: keep the original outer surface, sized to
    the button and info icon together. Preserve full width for replacement offers. */
@@ -1060,7 +1060,7 @@ html[data-laukur-theme=dark] #inboxDialog .inbox-notice-error{color:#ffbcb5}
  0%,100%{transform:scale(1);box-shadow:0 0 0 0 #28774722}
  50%{transform:scale(1.035);box-shadow:0 0 0 6px #28774718}
 }
-@media(max-width:360px){.active-drive-launch{gap:4px}.active-drive-launch>button.active-drive-start{padding-inline:10px}}
+@media(max-width:360px){.active-drive-launch{gap:4px}.active-drive-launch>button.active-drive-start{padding-inline:13px}}
 button.active-drive-info-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;min-height:36px;padding:0!important;margin:0!important;border:0!important;background:transparent!important;color:var(--app-night-green,#28613d)!important;box-shadow:none;border-radius:50%}
 .active-drive-info-icon svg{display:block;width:21px;height:21px;pointer-events:none}
 .active-drive-info-icon:focus-visible{outline:2px solid currentColor;outline-offset:1px}

@@ -1085,7 +1085,7 @@ function workspaceBackgroundMap(nearbyOnly=false){
 }
 function workspacePanelKey(){return [page,detail,publicSeller===null?'':typeof publicSeller==='object'?publicSeller.sellerId:publicSeller,page===3?sellPanel:''].join('|')}
 function workspacePanelHTML(h,key){
- if(page===2&&buyerTripMapId&&buyerTripMapRoute(buyerTripById(buyerTripMapId)))return '<div class="nearby-stage workspace-backdrop saved-trip-map-backdrop">'+workspaceBackgroundMap()+'</div>'+activeDrivePanel(buyerTripById(buyerTripMapId));
+ if(page===2&&buyerTripMapId&&buyerTripMapRoute(buyerTripById(buyerTripMapId)))return '<div class="nearby-stage workspace-backdrop saved-trip-map-backdrop">'+workspaceBackgroundMap()+activeDriveMapTools(buyerTripMapId)+'</div>'+activeDrivePanel(buyerTripById(buyerTripMapId));
  const label=page===2?uiText('nav.purchases'):page===3?uiText('nav.sell'):uiText('nav.profile');
  return '<div class="nearby-stage workspace-backdrop" inert aria-hidden="true">'+workspaceBackgroundMap()+'</div><section class="workspace-panel" aria-label="'+esc(label)+'" data-workspace-key="'+esc(key)+'"><div class="workspace-panel-head">'+nearbyTool(page===3&&sellPanel==='edit'?'close':'minimize',page===3&&sellPanel==='edit'?'Atpakaļ uz karti':'Minimizēt paneli','goMapFromNav()')+'</div><div class="workspace-panel-body" id="workspacePanelBody">'+h+'</div></section>';
 }
@@ -5163,12 +5163,17 @@ function activeDrivePanelToggle(){
  content.hidden=d.panelCollapsed;
  activeDriveExpandPanel(from,false);
 }
+function activeDriveMapTools(id){
+ const d=activeDrive;if(!d||d.id!==id)return '';
+ const following=!!(d.follow&&d.gps&&d.point&&Date.now()-d.lastFix<25000);
+ return '<div class="nearby-tools-bottom active-drive-map-tools">'+nearbyTool('locate','Atsākt GPS sekošanu','activeDriveLocate()','id="activeDriveFollow" aria-pressed="'+following+'" '+(!d.gps?'disabled':''))+'</div>';
+}
 function activeDrivePanel(t){
  const on=activeDrive?.id===t?.id,canStart=buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status)),collapsed=on&&!!activeDrive.panelCollapsed;
  const replacement='<div id="buyerReplacementOffer" aria-live="polite"></div>';
  queueMicrotask(buyerReplacementRefresh);
  if(!on)return '<section class="saved-trip-map-panel active-drive-panel">'+activeDriveLaunchHTML(t.id,canStart)+replacement+'</section>';
- return '<section class="saved-trip-map-panel active-drive-panel is-active'+(collapsed?' is-collapsed':'')+'" onclick="activeDrivePanelClick(event)"><div class="active-drive-panel-title"><button type="button" class="active-drive-title-toggle" aria-expanded="'+(!collapsed)+'" aria-controls="activeDrivePanelContent" onclick="activeDrivePanelToggle()"><span>🚗 Aktīvs brauciens</span><svg class="active-drive-title-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>'+activeDriveInfoIcon(t.id)+'</div><div id="activeDrivePanelContent" class="active-drive-panel-content" '+(collapsed?'hidden':'')+'><div id="activeDriveStatus" class="active-drive-status" role="status">'+esc(activeDriveStatusText())+'</div>'+activeDriveShareHTML()+'<div class="active-drive-actions"><button type="button" id="activeDriveFollow" class="active-drive-follow" aria-label="Atsākt GPS sekošanu" aria-pressed="false" onclick="activeDriveLocate()" '+(!activeDrive.gps?'disabled':'')+'>'+mapIcon('locate')+'</button><button type="button" onclick="buyerTripOpenNavigation(buyerTripMapId)">Navigācija</button><button type="button" class="route-step-secondary" onclick="activeDriveFinish()">Beigt</button></div>'+replacement+'</div></section>';
+ return '<section class="saved-trip-map-panel active-drive-panel is-active'+(collapsed?' is-collapsed':'')+'" onclick="activeDrivePanelClick(event)"><div class="active-drive-panel-title"><button type="button" class="active-drive-title-toggle" aria-expanded="'+(!collapsed)+'" aria-controls="activeDrivePanelContent" onclick="activeDrivePanelToggle()"><span>🚗 Aktīvs brauciens</span><svg class="active-drive-title-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>'+activeDriveInfoIcon(t.id)+'</div><div id="activeDrivePanelContent" class="active-drive-panel-content" '+(collapsed?'hidden':'')+'><div id="activeDriveStatus" class="active-drive-status" role="status">'+esc(activeDriveStatusText())+'</div>'+activeDriveShareHTML()+'<div class="active-drive-actions"><button type="button" onclick="buyerTripOpenNavigation(buyerTripMapId)">Navigācija</button><button type="button" class="route-step-secondary" onclick="activeDriveFinish()">Beigt</button></div>'+replacement+'</div></section>';
 }
 function activeDriveStatusText(){
  const d=activeDrive;if(!d)return '';
@@ -5181,11 +5186,6 @@ function activeDriveStatusText(){
 function activeDriveLocate(){
  const d=activeDrive;if(!d?.gps)return;
  d.follow=true;d.animateNextFocus=true;activeDriveResume();activeDriveCamera(true);activeDrivePaint();
- clearTimeout(d.locateCollapseTimer);
- d.locateCollapseTimer=setTimeout(()=>{
-  d.locateCollapseTimer=null;
-  if(activeDrive===d&&buyerTripMapId===d.id&&!d.panelCollapsed)activeDrivePanelToggle();
- },300);
 }
 function activeDriveManualCamera(){
  const d=activeDrive;if(!d||d.cameraMove||mapRequest?.route?.tripId!==d.id)return;

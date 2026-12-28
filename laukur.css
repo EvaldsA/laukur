@@ -1047,6 +1047,11 @@ html[data-laukur-theme=dark] #inboxDialog .inbox-notice-error{color:#ffbcb5}
 .active-drive-launch{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:5px;width:100%;min-width:0;flex:1;padding:0;box-sizing:border-box;border:0;background:transparent}
 .active-drive-launch>button.active-drive-start{grid-column:2;justify-self:center;width:auto;min-width:0;min-height:36px;margin:0;padding:7px 12px;border-radius:11px;font-size:13px;font-weight:700;white-space:nowrap}
 .active-drive-launch>button.active-drive-info-icon{grid-column:3;justify-self:start}
+/* Compact floating departure panel: keep the original outer surface, sized to
+   the button and info icon together. Preserve full width for replacement offers. */
+.active-drive-panel:has(>.active-drive-launch):has(>#buyerReplacementOffer:empty){width:max-content;max-width:calc(100% - 24px);padding:6px 8px;border-radius:16px}
+.active-drive-panel:has(>.active-drive-launch):has(>#buyerReplacementOffer:empty)>.active-drive-launch{display:flex;justify-content:center;width:auto;gap:5px}
+.active-drive-panel:has(>.active-drive-launch):has(>#buyerReplacementOffer:empty) .active-drive-start{flex:0 0 auto}
 @media(prefers-reduced-motion:no-preference){
  .active-drive-start.is-waiting:not(:disabled){animation:laukur-drive-ready 2.2s ease-in-out infinite}
  .active-drive-start.is-waiting:is(:hover,:focus-visible,:active){animation:none}

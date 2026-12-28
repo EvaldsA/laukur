@@ -1,4 +1,4 @@
-/* Laukur Beta 0.34: notifications only; no fetch handler or offline map cache. */
+/* KlauKur Beta 0.34: notifications only; no fetch handler or offline map cache. */
 const CACHE='laukur-push-settings-v1', STATE=new URL('.__laukur_push_state',self.registration.scope).href;
 const labels={request:'Jauns rezervācijas pieprasījums',status:'Rezervācijas statuss mainīts',message:'Jauna ziņa',offers:'Jauns piedāvājums no taviem sekojumiem',reminder:'Tuvojas plānotā preces saņemšana',arrival:'Pircējs tuvojas',completion:'Preces saņemšana apstiprināta',review:'Jauna atsauksme',test:'Paziņojumu pārbaude'};
 let chain=Promise.resolve();
@@ -28,7 +28,7 @@ self.addEventListener('push',e=>e.waitUntil(serial(async()=>{
  const windows=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(isLocal);
  const bell=kind==='request'||kind==='arrival',visible=windows.some(c=>c.visibilityState==='visible'),local=bell&&visible;
  const silent=!!prior?.local||local||!s.backgroundSound||(bell&&s.sound[kind]===false);
- await self.registration.showNotification('Laukur',{body:labels[kind],tag:'laukur-'+key,renotify:false,silent,data:{category:kind}});
+ await self.registration.showNotification('KlauKur',{body:labels[kind],tag:'laukur-'+key,renotify:false,silent,data:{category:kind}});
  if(prior)prior.shown=true;else s.recent.push({key,at:Date.now(),shown:true,background:bell&&!visible});
  await write(s);
  for(const c of windows)c.postMessage({type:'laukur-push-delivered',key,category:kind,background:bell&&!visible,deviceId:s.deviceId});

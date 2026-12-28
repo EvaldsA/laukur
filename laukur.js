@@ -2274,12 +2274,22 @@ function routeCatalogChip(row,model){
 function routeCatalogGrid(model){
  const tab=routeCatalogActiveTab(),recent=routeRecentRead(),clear='<button type="button" class="route-category-chip route-category-reset" data-choice-id="clear" aria-pressed="'+(!routeCategorySet.size)+'" onclick="routeToggleCategory(\'all\')"><span aria-hidden="true">🧺</span><span>Bez filtra</span></button>';
  if(tab==='recent')return '<div class="route-category-grid">'+clear+recent.map(r=>routeCatalogChip(r,model)).join('')+'</div>'+(recent.length?'':'<p class="route-catalog-empty">Šeit parādīsies pēdējos maršrutos izmantotie produkti.</p>');
- const broad=routeRankedCategories().map(([group,icon,label])=>({group,icon,label,value:''}));
- const offers=page===0?nearbyItems(nearbyBaseItems(),false,true):loadedCategoryOffers().filter(p=>marketInScope(p)&&(!routeData||routeDistance(p)<=radius));
- const types=rankCategoryEntries(productIconGroups,offers,categoryOfferIcon).map(([icon,label])=>{
+ const nearby=page===0;
+ if(nearby&&(!routeOfferScopeReady()||nearbyScope==='near'&&!mapUserPoint||nearbyScope==='city'&&!nearbyCity)){
+  const message=nearbyScope==='near'&&!mapUserPoint?'Nosaki atrašanās vietu, lai redzētu pieejamos produktus.':nearbyScope==='city'&&!nearbyCity?'Izvēlies pilsētu, lai redzētu pieejamos produktus.':cloudMarketError?'Neizdevās ielādēt pieejamos produktus.':'Ielādē pieejamos produktus…';
+  return '<div class="route-category-grid">'+clear+'</div><p class="route-catalog-empty" role="status">'+esc(message)+'</p>';
+ }
+ // In nearby search, the catalogue is based on the geographic scope, not the
+ // currently selected product filters, so buyers can add other available items.
+ const offers=nearby?nearbyItems(nearbyBaseItems(),false,true):loadedCategoryOffers().filter(p=>marketInScope(p)&&(!routeData||routeDistance(p)<=radius));
+ const groupCounts=nearby?countCategoryEntries(offers,categoryGroupKey):null,iconCounts=nearby?countCategoryEntries(offers,categoryOfferIcon):null;
+ const broad=rankCategoryEntries(routeCategoryGroups,offers,categoryGroupKey).filter(([group])=>!nearby||groupCounts.has(group)).map(([group,icon,label,icons])=>({
+  group,icon:nearby&&!iconCounts.has(icon)?[...icons].sort((a,b)=>(iconCounts.get(b)||0)-(iconCounts.get(a)||0))[0]:icon,label,value:''
+ }));
+ const types=rankCategoryEntries(productIconGroups,offers,categoryOfferIcon).filter(([icon])=>!nearby||iconCounts.has(icon)).map(([icon,label])=>{
   const group=routeCategoryGroups.find(g=>g[3].includes(icon));return group?{group:group[0],icon,label,value:'icon:'+icon}:null;
  }).filter(Boolean);
- return '<div class="route-category-grid">'+clear+broad.map(r=>routeCatalogChip(r,model)).join('')+'</div><div class="route-catalog-heading">Produktu veidi</div><div class="route-category-grid">'+types.map(r=>routeCatalogChip(r,model)).join('')+'</div>';
+ return '<div class="route-category-grid">'+clear+broad.map(r=>routeCatalogChip(r,model)).join('')+'</div>'+(types.length?'<div class="route-catalog-heading">Produktu veidi</div><div class="route-category-grid">'+types.map(r=>routeCatalogChip(r,model)).join('')+'</div>':'<p class="route-catalog-empty" role="status">Izvēlētajā teritorijā pašlaik nav pieejamu produktu.</p>');
 }
 // Use listing counts, not mixed quantities (kg/l/pieces). Preserve the canonical
 // category order for ties, and never reorder the name/icon classification rules.
@@ -2344,7 +2354,7 @@ function routeSpecificFilters(model){
   const current=routeCategoryProductFilters.get(key),names=new Map(model?.choices.get(key)||[]);
   if(current&&!names.has(current.key))names.set(current.key,current.label);
   // A buyer can explicitly ask for milk even if a seller only has cheese/curd.
-  if(key==='dairy'&&!names.has('piens'))names.set('piens','Piens');
+  if(page!==0&&key==='dairy'&&!names.has('piens'))names.set('piens','Piens');
   if(names.size<2&&!current&&key!=='dairy')continue;
   const category=routeCategoryGroups.find(g=>g[0]===key)?.[2]||key,starred=model?.optionStars.get(key);
   h+='<div class="route-specific-row"><label for="routeSpecific-'+key+'">'+esc(category)+'</label><select id="routeSpecific-'+key+'" data-category="'+key+'" onchange="routeSetSpecificProduct(this.dataset.category,this.value,this.options[this.selectedIndex].dataset.name)"><option value="">Visa kategorija</option>'+[...names].sort((a,b)=>a[1].localeCompare(b[1],'lv')).map(([name,label])=>'<option value="'+esc(name)+'" data-name="'+esc(label)+'" '+(current?.key===name?'selected':'')+'>'+(starred?.has(name)?'✦ ':'')+esc(label)+'</option>').join('')+'</select></div>';

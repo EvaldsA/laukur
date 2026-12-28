@@ -6052,7 +6052,6 @@ function cloudBuyerOrderCard(o){
  h+=cloudCancellationDetails(o)+(o.status==='confirmed'?'':pickupOrderTimeHTML(o))+(p?cloudPaymentTestHTML(o,false):'');
  if(!p&&o.status==='pending'&&stripePaymentChecks.get(o.id)?.ready&&!o.is_demo)h+='<button type="button" class="buyer-purchase-menu-action" data-id="'+id+'" onclick="stripeCheckPayment(this.dataset.id)">Pārbaudīt karti vēlreiz</button>';
  h+='<div class="buyer-purchase-menu"><button type="button" class="buyer-purchase-menu-action" data-id="'+id+'" onclick="cloudChatReservation(this.dataset.id)">💬 Rakstīt pārdevējam</button>';
- if(active&&precisePickup(cloudBookedProduct(o)))h+='<button type="button" class="buyer-purchase-menu-action" data-id="'+id+'" onclick="cloudAddBooked(this.dataset.id)">🚗 Pievienot braucienam</button>';
  if(o.status==='confirmed'&&!o.is_demo&&o.latitude!=null&&o.longitude!=null)h+='<button type="button" id="arrival-'+id+'" class="buyer-purchase-menu-action" data-id="'+id+'" onclick="laukurReceiptToggleArrival(this.dataset.id)" '+(pickupArrivalSent.has(o.id)?'disabled':'')+'>'+(pickupArrivalSent.has(o.id)?'Pārdevējam paziņots':pickupWatchId===o.id?'Pārtraukt tuvošanās paziņošanu':'Paziņot par tuvošanos · 300 m')+'</button>';
  h+=livePickupShareHTML(o);
  if(active&&canClose&&cloudPaymentTestReady)h+='<button type="button" class="buyer-purchase-menu-action purchase-cancel-action" data-id="'+id+'" onclick="cloudOpenCancel(this.dataset.id)">Atcelt rezervāciju</button>';
@@ -6077,7 +6076,6 @@ function cloudOrderCard(o,seller){
  if(isConfirmed&&seller)h+='<button class="edit-repeat" data-id="'+id+'" onclick="laukurReceiptOpen(this.dataset.id,true)">Saņemšanas kods</button>';
  if(isConfirmed&&!seller&&!o.is_demo&&o.latitude!=null&&o.longitude!=null)h+='<button id="arrival-'+id+'" class="edit-repeat" data-id="'+id+'" onclick="laukurReceiptToggleArrival(this.dataset.id)" '+(pickupArrivalSent.has(o.id)?'disabled':'')+'>'+(pickupArrivalSent.has(o.id)?'Pārdevējam paziņots':pickupWatchId===o.id?'Pārtraukt tuvošanās paziņošanu':'Paziņot par tuvošanos · 300 m')+'</button>';
  if(!seller)h+=livePickupShareHTML(o);
- if(!seller&&(isPending||isConfirmed)&&precisePickup(p))h+='<button onclick="cloudAddBooked(\''+id+'\')">🚗 Pievienot braucienam</button>';
  h+=cloudReviewAction(o,seller);
  h+='<button type="button" data-id="'+id+'" onclick="cloudChatReservation(this.dataset.id)">💬 '+(seller?'Rakstīt pircējam':'Rakstīt pārdevējam')+'</button>';
  if(!seller&&o.status==='received'&&o.buyer_id===cloudUser?.id){

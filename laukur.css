@@ -981,11 +981,15 @@ html[data-laukur-theme=dark] #cloudSingleReserveDialog .cloud-cancel-product sma
 .active-drive-title-chevron{display:none;width:18px;height:18px;flex:none;pointer-events:none;color:var(--app-night-green,#28613d)}
 .active-drive-panel.is-collapsed .active-drive-title-chevron{display:block}
 .active-drive-status{font-size:12px;line-height:1.55;color:var(--app-night-text,#23432e);overflow-wrap:anywhere;min-height:1.5em}
-.active-drive-actions{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,.7fr);gap:7px}
+.active-drive-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr);gap:7px}
 .active-drive-actions button{min-width:0}
-.active-drive-follow{display:grid;place-items:center;background:var(--app-night-greenSurface,#edf2e8);color:var(--app-night-green,#28613d);border:1px solid var(--app-night-line,#dce5d8);border-radius:11px;padding:6px!important}
-.active-drive-follow svg{width:22px;height:22px}
-.active-drive-follow.is-following{background:#287747;color:#fff;border-color:#287747}
+/* Match the regular map location control: the invisible slot preserves the
+   position normally occupied by its neighbouring information icon. */
+.active-drive-map-tools{pointer-events:none}
+.active-drive-map-tools::after{content:'';width:46px;height:46px;flex:none}
+.active-drive-map-tools>button{pointer-events:auto}
+.active-drive-map-tools #activeDriveFollow[aria-pressed=true]{background:var(--app-night-action,#287747);color:#fff;border-color:var(--app-night-action,#287747)}
+@media(max-height:520px){.active-drive-map-tools::after{width:40px;height:40px}}
 .active-drive-shortcut{position:absolute;z-index:3;top:var(--map-side-top,78px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:20px;box-shadow:0 2px 10px #173a3040;font-size:12px;white-space:nowrap;max-width:62%;background:var(--app-night-action,#28613d);color:#fff}
 .active-drive-marker-wrap{background:none;border:0}
 .active-drive-marker{position:relative;width:40px;height:40px;display:grid;place-items:center;color:#1769d2;font-size:15px;line-height:1;filter:drop-shadow(0 2px 3px #0007)}

@@ -24,3 +24,18 @@ html[data-laukur-theme=dark] .sale-point-icon.sale-point-delete{color:#f5b4aa;bo
 .sale-point-icon.sale-point-delete:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
 .sale-point-unassigned h3{margin:0 0 6px;font-size:16px;}.sale-point-unassigned-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--app-night-line,#d4e0d1);font-size:13px;}.sale-point-unassigned-row>div{min-width:0;overflow-wrap:anywhere;}.sale-point-unassigned-row small{display:block;color:var(--app-night-muted,#526b55);margin-top:3px;}.sale-point-unassigned-row button{flex:none;padding:7px 9px;font-size:12px;}
 #salePointDialog .sale-point-delete-confirm{background:#a13c37!important;color:#fff!important;border-color:#a13c37!important;margin:6px 0;}
+
+/* The status pill is an independent activation control, even on a collapsed point. */
+.sale-point-header .sale-point-activate{min-height:42px;min-width:60px;max-width:90px;white-space:normal;cursor:pointer;border:1px solid var(--app-night-line,#c4d2c0);font-weight:750;padding:5px 7px;line-height:1.2}
+.sale-point-header .sale-point-activate.on{border-color:var(--app-night-greenBorder,#34764b);color:var(--app-night-green,#245c3b);background:var(--app-night-greenSurface,#e8f0e2)}
+.sale-point-header .sale-point-activate.off{background:var(--app-night-panel,#f2f5ee);color:var(--app-night-text,#23432e)}
+.sale-point-header .sale-point-activate:focus-visible{outline:2px solid var(--app-night-greenBorder,#34764b);outline-offset:2px}
+.sale-point-header .sale-point-activate:not(:disabled):hover{border-color:var(--app-night-greenBorder,#34764b)}
+.sale-point-icon.sale-product-remove{color:#8e3231;border-color:#deb0aa;background:#fff2ef}
+html[data-laukur-theme=dark] .sale-point-icon.sale-product-remove{color:#f5b4aa;border-color:#a96960;background:#422b28}
+.sale-point-unassigned-row>div{flex:1}
+#salePointDialog .sale-point-unlimited{display:flex;align-items:center;gap:8px;font-weight:650;background:var(--app-night-panel,#f2f5ee);border:1px solid var(--app-night-line,#c4d2c0);border-radius:10px;padding:10px;margin:6px 0}
+#salePointDialog .sale-point-unlimited input{accent-color:#34764b;min-width:18px;height:18px;margin:0}
+#salePointDialog .sale-point-remove-listing{color:#8e3231;border-color:#deb0aa}
+html[data-laukur-theme=dark] #salePointDialog .sale-point-remove-listing{color:#f5b4aa;border-color:#a96960}
+@media(max-width:355px){.sale-point-header .sale-point-activate{min-width:57px;max-width:67px;padding-inline:4px}.sale-point-unassigned-row{gap:4px}.sale-point-unassigned-row button.edit-repeat{font-size:11px;padding-inline:5px}}

@@ -28,7 +28,7 @@ begin
   raise exception 'optimistic lock missing';
  exception when others then if sqlerrm not like '%stock or listing changed%' then raise;end if;end;
  select public.laukur_point_gps(b,'activate',a.latitude,a.longitude,8,false) into response;
- if response->>'state'<>'outside' then raise exception '1km guard failed';end if;
+ if response->>'state'<>'outside' then raise exception '500m guard failed';end if;
  select public.laukur_point_gps(b,'activate',a.latitude+0.02,a.longitude,8,false) into response;
  if response->>'state'<>'active' then raise exception 'switch failed';end if;
  select count(*) into n from public.laukur_sale_points where seller_id=uid and selected;
@@ -38,7 +38,8 @@ begin
  if response->>'moved'<>'true' then raise exception 'move failed';end if;
  if not exists(select 1 from public.products where id=pr.id and latitude=a.latitude+0.0203) then raise exception 'coordinates not changed';end if;
  select public.laukur_point_gps(b,'move',a.latitude+0.02031,a.longitude,8,false) into response;
- if response->>'moved'<>'false' then raise exception '20m threshold failed';end if;
+ if response->>'moved'<>'true' then raise exception 'small GPS correction failed';end if;
+ if not exists(select 1 from public.products where id=pr.id and latitude=a.latitude+0.02031) then raise exception 'small correction did not update catalog';end if;
  begin
   update public.products set is_active=false where id=pr.id;
   raise exception 'direct activation modification permitted';
@@ -55,4 +56,4 @@ begin
  select count(*) into n from public.products where id=pr.id;if n<>0 then raise exception 'stale presence catalog visibility';end if;
  reset role;
 end $$;
-rollback;select 'PASS: owner isolation, 1km, single active point, 20m move, shared stock, duplication, optimistic lock, catalog projection, expired presence' as result;
+rollback;select 'PASS: owner isolation, 500m, single active point, small GPS correction, shared stock, duplication, optimistic lock, catalog projection, expired presence' as result;

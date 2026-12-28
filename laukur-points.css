@@ -17,3 +17,10 @@
 .sale-point-new{font-size:14px;padding:10px 12px;background:transparent;color:var(--app-night-green,#245c3b);border-style:dashed}
 .sale-point-check{display:flex;align-items:center;gap:8px;margin:10px 0}.sale-point-check input{width:auto;margin:0}.sale-point-dialog .nearby-city-option{display:block;width:100%;margin:4px 0;text-align:left;white-space:normal}.sale-point-dialog form>small{display:block;margin-bottom:8px}
 @media(max-width:355px){.sale-point-card{padding:7px}.sale-point-row{gap:4px;grid-template-columns:minmax(0,1.2fr) minmax(48px,.7fr) minmax(32px,.5fr) 30px}.sale-point-icon.cloud-product-edit{width:30px;min-width:30px;height:30px}.sale-point-badge{max-width:62px;padding:4px;font-size:9px}}
+
+/* Deletion is directly available from collapsed and expanded point headings. */
+.sale-point-icon.sale-point-delete{color:#8e3231;border-color:#deb0aa;background:#fff2ef;}
+html[data-laukur-theme=dark] .sale-point-icon.sale-point-delete{color:#f5b4aa;border-color:#a96960;background:#422b28;}
+.sale-point-icon.sale-point-delete:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
+.sale-point-unassigned h3{margin:0 0 6px;font-size:16px;}.sale-point-unassigned-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--app-night-line,#d4e0d1);font-size:13px;}.sale-point-unassigned-row>div{min-width:0;overflow-wrap:anywhere;}.sale-point-unassigned-row small{display:block;color:var(--app-night-muted,#526b55);margin-top:3px;}.sale-point-unassigned-row button{flex:none;padding:7px 9px;font-size:12px;}
+#salePointDialog .sale-point-delete-confirm{background:#a13c37!important;color:#fff!important;border-color:#a13c37!important;margin:6px 0;}

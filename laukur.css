@@ -1052,13 +1052,20 @@ html[data-laukur-theme=dark] #inboxDialog .inbox-notice-error{color:#ffbcb5}
 .active-drive-panel:has(>.active-drive-launch):has(>#buyerReplacementOffer:empty){width:max-content;max-width:calc(100% - 24px);padding:6px 8px;border-radius:16px}
 .active-drive-panel:has(>.active-drive-launch):has(>#buyerReplacementOffer:empty)>.active-drive-launch{display:flex;justify-content:center;width:auto;gap:5px}
 .active-drive-panel:has(>.active-drive-launch):has(>#buyerReplacementOffer:empty) .active-drive-start{flex:0 0 auto}
+.active-drive-start-content{display:inline-flex;align-items:center;justify-content:center;gap:7px;vertical-align:middle}
+.active-drive-start-arrow{display:block;width:18px;height:18px;flex:none;pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
- .active-drive-start.is-waiting:not(:disabled){animation:laukur-drive-ready 2.2s ease-in-out infinite}
- .active-drive-start.is-waiting:is(:hover,:focus-visible,:active){animation:none}
+ .active-drive-start.is-waiting:not(:disabled){animation:laukur-drive-ready 4.4s ease-in-out infinite}
+ .active-drive-start.is-waiting:not(:disabled) .active-drive-start-content{animation:laukur-drive-nudge 4.4s ease-in-out infinite}
+ .active-drive-start.is-waiting:is(:hover,:focus-visible,:active),.active-drive-start.is-waiting:is(:hover,:focus-visible,:active) .active-drive-start-content{animation:none}
 }
 @keyframes laukur-drive-ready{
- 0%,100%{transform:scale(1);box-shadow:0 0 0 0 #28774722}
- 50%{transform:scale(1.035);box-shadow:0 0 0 6px #28774718}
+ 0%,17%,34%,100%{box-shadow:0 0 0 0 #28774700}
+ 8%,25%{box-shadow:0 0 0 5px #28774720}
+}
+@keyframes laukur-drive-nudge{
+ 0%,17%,34%,100%{transform:translateX(0)}
+ 8%,25%{transform:translateX(3px)}
 }
 @media(max-width:360px){.active-drive-launch{gap:4px}.active-drive-launch>button.active-drive-start{padding-inline:13px}}
 button.active-drive-info-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;min-height:36px;padding:0!important;margin:0!important;border:0!important;background:transparent!important;color:var(--app-night-green,#28613d)!important;box-shadow:none;border-radius:50%}

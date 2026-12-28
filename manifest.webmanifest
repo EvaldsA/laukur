@@ -1,0 +1,11 @@
+{
+  "name": "Laukur",
+  "short_name": "Laukur",
+  "lang": "lv",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#173c2a",
+  "background_color": "#102219"
+}

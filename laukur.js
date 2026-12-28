@@ -143,7 +143,7 @@ function positionNoticeClose(){
  dlg.style.setProperty('--inbox-right',Math.max(0,window.innerWidth-rect.right)+'px');
 }
 function inboxShow(){
- const dlg=$('inboxDialog');positionNoticeClose();if(!dlg.open){inboxOrigin=document.activeElement;dlg.show()}inboxPaintHeader();
+ const dlg=$('inboxDialog');positionNoticeClose();if(!dlg.open){inboxOrigin=document.activeElement;laukurPrepareDialogMotion(dlg);dlg.show()}inboxPaintHeader();
 }
 function paintNoticePanel(body){
  const dlg=$('inboxDialog');dlg.classList.add('notices-view');
@@ -360,7 +360,7 @@ function startLaukurGuide(){
  if(!dialog?.showModal||document.querySelector('dialog[open]'))return;
  laukurGuideUid=cloudUser?.id||null;laukurGuideSteps=buildLaukurGuide(!!cloudUser);laukurGuideIndex=0;laukurGuideSample=null;
  laukurGuideSnapshot={uid:laukurGuideUid,indexes:[...nearbySelectedIndexes],category:nearbyOpenCategory,steps:new Set(routeOpenSteps),last:routeLastPanelStep,direct:routeDirectPickup,directStops:routeDirectStops,route:routeData,settings:profileFoldState.settings};
- dialog.showModal();showLaukurGuideStep();laukurGuideTimer=setInterval(()=>{if(guideIsActive()){if((cloudUser?.id||null)!==laukurGuideUid)finishLaukurGuide(false);else layoutLaukurGuide()}},350);
+ laukurShowModal(dialog);showLaukurGuideStep();laukurGuideTimer=setInterval(()=>{if(guideIsActive()){if((cloudUser?.id||null)!==laukurGuideUid)finishLaukurGuide(false);else layoutLaukurGuide()}},350);
 }
 function showLaukurGuideStep(){
  const step=laukurGuideSteps[laukurGuideIndex];if(!step)return;
@@ -624,7 +624,7 @@ function reviewOptions(role){return role==='buyer'?['Svaigi produkti','Laba komu
 function openReview(j,role){
   const g=reviewGroup(j);if(!g||!['buyer','seller'].includes(role)||reviewExists(g,role)||g.sellerKey==='own')return;
   reviewOrder=j;reviewRole=role;reviewRating=0;reviewTags=[];reviewOrigin=document.activeElement;const dlg=$('reviewDialog');
-  renderReview();if(!dlg.open)dlg.showModal();
+  renderReview();if(!dlg.open)laukurShowModal(dlg);
 }
 $('reviewDialog').addEventListener('close',()=>{if(reviewOrigin&&reviewOrigin.isConnected)reviewOrigin.focus()});
 function closeReview(){$('reviewDialog').close()}
@@ -2871,7 +2871,17 @@ function routeNavigateStep(n){
 function routeRevealStep(n){if(routeCurrentStep()!==n)routeNavigateStep(n)}
 
 /* Animate real panel changes, never a routine rerender of the same view. */
-let laukurPanelGhost=null;
+let laukurPanelGhost=null, panelMotionClick=null;
+const panelMotionAnchors=new Map();
+function panelMotionWide(){return window.innerWidth>=600&&window.innerHeight>=560}
+function panelMotionButtonRect(el){if(!el||!el.getBoundingClientRect)return null;const r=el.getBoundingClientRect();return r.width>0&&r.height>0?{left:r.left,top:r.top,width:r.width,height:r.height}:null}
+function panelMotionCapture(event){const el=event.target?.closest?.('button,a,[role="button"],summary');if(!el||!panelMotionWide())return;const rect=panelMotionButtonRect(el);if(!rect)return;const click={el,rect};panelMotionClick=click;setTimeout(()=>{if(panelMotionClick===click)panelMotionClick=null},0)}
+function panelMotionKeySelector(key){const [family,name]=key.split(':');if(family==='workspace'&&['2','3','4'].includes(name))return '[data-guide-nav="'+name+'"]';if(family==='nearby'&&['filters','offers','review','trip','settings','info'].includes(name))return '[data-nearby-panel="'+name+'"]';if(family==='route'&&['2','3','4','6'].includes(name))return '#routePanelTools button[onclick="routeToggleStep('+name+')"]';return family==='route'?'.market-route-tab':family==='nearby'?'.market-nearby-tab':null}
+function panelMotionKeyRect(key){const selector=panelMotionKeySelector(key);if(!selector)return null;for(const el of document.querySelectorAll(selector)){const r=panelMotionButtonRect(el);if(r)return r}return null}
+function panelMotionAnchor(key,opening){if(opening){const click=panelMotionClick,rect=click?.rect||panelMotionKeyRect(key);if(rect)panelMotionAnchors.set(key,{el:click?.el,rect});else panelMotionAnchors.delete(key);return rect}const stored=panelMotionAnchors.get(key),el=stored?.el;if(el){if(el.isConnected){const live=panelMotionButtonRect(el);if(live)return live}const id=el.id,action=el.getAttribute?.('onclick');if(id||action){for(const candidate of document.querySelectorAll('button,a,[role="button"],summary')){if(id?candidate.id===id:candidate.getAttribute('onclick')===action){const live=panelMotionButtonRect(candidate);if(live)return live}}}return stored.rect}return panelMotionKeyRect(key)||stored?.rect||null}
+function panelMotionDirection(rect,button,distance=14){if(!rect||!button||!rect.width||!rect.height)return null;const x=button.left+button.width/2,y=button.top+button.height/2,rx=rect.left,ry=rect.top,w=rect.width,h=rect.height;const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));let dx=x-clamp(x,rx,rx+w),dy=y-clamp(y,ry,ry+h);if(Math.hypot(dx,dy)<1){dx=x-(rx+w/2);dy=y-(ry+h/2)}const length=Math.hypot(dx,dy);if(length<1)return null;return {offset:(distance*dx/length).toFixed(2)+'px '+(distance*dy/length).toFixed(2)+'px',origin:(100*clamp((x-rx)/w,0,1)).toFixed(1)+'% '+(100*clamp((y-ry)/h,0,1)).toFixed(1)+'%'}}
+function laukurPrepareDialogMotion(dialog){if(!dialog||dialog.id==='laukurGuide'||!dialog.style)return;dialog.style.removeProperty('--laukur-dialog-shift-x');dialog.style.removeProperty('--laukur-dialog-shift');dialog.style.removeProperty('--laukur-dialog-origin');if(!panelMotionWide())return;const anchor=panelMotionClick?.rect||(dialog.id==='inboxDialog'?panelMotionButtonRect($('noticeHeader')):null);if(!anchor)return;const view={left:0,top:0,width:window.innerWidth,height:window.innerHeight};if(dialog.id==='inboxDialog'){const top=(parseFloat(dialog.style.getPropertyValue('--inbox-top'))||60)+8,right=(parseFloat(dialog.style.getPropertyValue('--inbox-right'))||0)+12,w=Math.min(560,view.width-24);Object.assign(view,{left:view.width-right-w,top,width:w,height:Math.min(780,view.height-top-12)})}const direction=panelMotionDirection(view,anchor);if(direction){const [x,y]=direction.offset.split(' ');dialog.style.setProperty('--laukur-dialog-shift-x',x);dialog.style.setProperty('--laukur-dialog-shift',y);dialog.style.setProperty('--laukur-dialog-origin',direction.origin)}}
+function laukurShowModal(dialog){if(!dialog)return;laukurPrepareDialogMotion(dialog);dialog.showModal()}
 function panelMotionAllowed(){return typeof Element!=='undefined'&&typeof Element.prototype.animate==='function'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches}
 function panelMotionCurrent(){
  const el=$('main')?.querySelector('.workspace-panel,#routeFlowSheet:not([hidden]),#nearbySheet:not([hidden])');
@@ -2880,8 +2890,9 @@ function panelMotionCurrent(){
  return {el,key:el.id==='routeFlowSheet'?'route:'+el.dataset.step:'nearby:'+el.dataset.panel};
 }
 function panelMotionFamily(key){return key.split(':')[0]}
-function panelMotionVector(key){
- if(window.innerWidth>=600&&window.innerHeight>=560){
+function panelMotionVector(key,el,opening=false){
+ if(panelMotionWide()){
+  const direction=panelMotionDirection(panelMotionButtonRect(el),panelMotionAnchor(key,opening));if(direction)return direction;
   if(key==='nearby:offers')return {offset:'0px -14px',origin:'left top'};
   if(panelMotionFamily(key)==='nearby')return {offset:'-14px 0px',origin:'left top'};
   if(panelMotionFamily(key)==='route')return {offset:'14px 0px',origin:'right top'};
@@ -2896,7 +2907,7 @@ function panelMotionBefore(nextKey){
  // In-place switches only animate the new panel; closing uses a short inert visual copy.
  if(!el||nextKey&&panelMotionFamily(key)===panelMotionFamily(nextKey))return key;
  const rect=el.getBoundingClientRect();if(!rect.width||!rect.height)return key;
- const computed=getComputedStyle(el),ghost=el.cloneNode(true),{offset,origin}=panelMotionVector(key);
+ const computed=getComputedStyle(el),ghost=el.cloneNode(true),{offset,origin}=panelMotionVector(key,el);
  const oldBody=el.querySelector('.nearby-sheet-body,.workspace-panel-body'),newBody=ghost.querySelector('.nearby-sheet-body,.workspace-panel-body');
  ghost.removeAttribute('id');ghost.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
  ghost.querySelectorAll('iframe,script,video,audio,object,embed').forEach(node=>node.remove());
@@ -2952,8 +2963,8 @@ function routeDockSchedule(){
 }
 
 function panelMotionAfter(previousKey){
- const movedRouteSheet=routeDockTrack();const {el,key}=panelMotionCurrent();if(movedRouteSheet)return;if(!el||!key||key===previousKey||!panelMotionAllowed())return;
- const {offset,origin}=panelMotionVector(key);
+ const movedRouteSheet=routeDockTrack();const {el,key}=panelMotionCurrent();if(movedRouteSheet){if(panelMotionWide()&&key&&key!==previousKey)panelMotionAnchor(key,true);return;}if(!el||!key||key===previousKey||!panelMotionAllowed())return;
+ const {offset,origin}=panelMotionVector(key,el,true);
  try{el.animate([{opacity:0,translate:offset,scale:'.96',transformOrigin:origin},{opacity:1,translate:'0px 0px',scale:'1',transformOrigin:origin}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})}catch{}
 }
 
@@ -3431,7 +3442,7 @@ async function salePointGps(id,action,background=false){
 async function salePointStopPresence(){const id=salePointSession();if(!id||!cloudUser)return;salePointRemember('');try{await cloudClient.rpc('laukur_point_gps',{p_point:id,p_action:'deactivate'})}catch{}}
 function salePointHeartbeat(){if(!cloudUser||document.hidden||navigator.onLine===false||!salePointsReady)return;const id=salePointSession();if(!id)return;const point=salePointFind(id);if(!point?.selected){salePointRemember('');return}if(!salePointGpsBusy&&!salePointBusy)salePointGps(id,'refresh',true)}
 function salePointDialog(title,html){let d=$('salePointDialog');if(!d){d=document.createElement('dialog');d.id='salePointDialog';d.className='review-dialog cloud-cancel-dialog sale-point-dialog';document.body.appendChild(d);d.addEventListener('close',()=>{salePointDialogEpoch++})}
- salePointDialogEpoch++;d.innerHTML='<div class="cloud-cancel-form"><h3>'+esc(title)+'</h3>'+html+'<p class="cloud-status" id="salePointDialogStatus" role="status"></p><button class="reservation-cancel" type="button" onclick="$(\'salePointDialog\').close()">Aizvērt</button></div>';if(!d.open)d.showModal();return d
+ salePointDialogEpoch++;d.innerHTML='<div class="cloud-cancel-form"><h3>'+esc(title)+'</h3>'+html+'<p class="cloud-status" id="salePointDialogStatus" role="status"></p><button class="reservation-cancel" type="button" onclick="$(\'salePointDialog\').close()">Aizvērt</button></div>';if(!d.open)laukurShowModal(d);return d
 }
 function salePointDialogStatus(text){const e=$('salePointDialogStatus');if(e)e.textContent=text}
 async function salePointWrite(name,args,success){if(salePointBusy||!cloudUser)return;const uid=cloudUser.id,ep=salePointDialogEpoch;salePointBusy=true;salePointPaint();salePointDialogStatus('Saglabājam…');
@@ -3598,7 +3609,7 @@ function offerProductVisual(p,kind='nearby'){
 }
 function openProductPhoto(button){
  const src=productPhotoURL(button.dataset.photo);if(!src)return;
- const dialog=$('productPhotoDialog'),img=$('productPhotoLarge');img.alt=button.dataset.photoName||'Produkta foto';img.src=src;dialog.showModal();
+ const dialog=$('productPhotoDialog'),img=$('productPhotoLarge');img.alt=button.dataset.photoName||'Produkta foto';img.src=src;laukurShowModal(dialog);
 }
 function closeProductPhoto(){const dialog=$('productPhotoDialog');if(dialog.open)dialog.close()}
 $('productPhotoDialog').addEventListener('click',e=>{if(e.target===$('productPhotoDialog'))closeProductPhoto()});
@@ -3961,7 +3972,7 @@ let welcomeIntroSeen=false,googleWelcomeSeen=false,welcomeGuidePending=false;
 function guestLoginPrompt(message='Lai turpinātu, pieraksties savā KlauKur kontā.'){
  if(cloudUser)return;
  const dialog=$('guestAuthDialog');$('guestAuthText').textContent=message;
- if(!dialog.open)dialog.showModal();
+ if(!dialog.open)laukurShowModal(dialog);
 }
 function guestAuthSignIn(){$('guestAuthDialog').close();googleWelcomeRemember();cloudMode='login';go(4)}
 function guestAccountCard(title,message){return '<h2>'+esc(title)+'</h2><article><p>'+esc(message)+'</p><button type="button" class="wide" onclick="guestLoginPrompt()">Pierakstīties</button></article>'}
@@ -3980,13 +3991,13 @@ function startWelcomeGuide(){
 }
 function googleWelcomeMaybe(){
  if(!cloudReady||!cloudClient||cloudUser||cloudRecovery||cloudBusy||cloudMode==='reset'||document.querySelector('dialog[open]'))return;
- if(!welcomeIntroSeen){const intro=$('welcomeIntro');if(!intro?.showModal)return;welcomeIntroSeen=true;intro.showModal();return}
+ if(!welcomeIntroSeen){const intro=$('welcomeIntro');if(!intro?.showModal)return;welcomeIntroSeen=true;laukurShowModal(intro);return}
  if(googleWelcomeSeen||welcomeGuidePending||!cloudProviders)return;
  const dialog=$('googleWelcome');if(!dialog?.showModal)return;
  const google=cloudProviders.google===true;
  $('googleWelcomeIcon').hidden=!google;
  $('googleWelcomeButtonLabel').textContent=google?uiText('welcome.google'):uiText('common.signIn');
- googleWelcomeRemember();dialog.showModal();
+ googleWelcomeRemember();laukurShowModal(dialog);
 }
 async function googleWelcomeSignIn(){
  const btn=$('googleWelcomeButton'),label=$('googleWelcomeButtonLabel'),err=$('googleWelcomeError');
@@ -4044,7 +4055,7 @@ async function walletWelcomeMaybe(){
   if(error||!/^pk_test_/.test(data?.publishableKey||'')||!Array.isArray(data?.cards)||data.cards.length!==0)return;
   if(cloudUser?.id!==uid||v!==stripeSandboxVersion||!termsAccepted()||!stripeSandboxAllowed||walletWelcomeAlreadySeen(uid)||document.querySelector('dialog[open]'))return;
   const dialog=$('walletWelcome');if(!dialog?.showModal)return;
-  walletWelcomeOpenUid=uid;dialog.showModal();
+  walletWelcomeOpenUid=uid;laukurShowModal(dialog);
  }catch(e){}
 }
 async function stripeCheckSandboxAccess(){
@@ -4278,7 +4289,7 @@ function termsPaint(){
  $('termsDecline').disabled=pending;
  $('termsWelcomeError').textContent=termsError;
 }
-function termsShow(){termsPaint();const dialog=$('termsWelcome');if(!dialog.open)dialog.showModal()}
+function termsShow(){termsPaint();const dialog=$('termsWelcome');if(!dialog.open)laukurShowModal(dialog)}
 $('termsWelcome').addEventListener('cancel',e=>e.preventDefault());
 async function termsRead(uid){const {data,error}=await cloudClient.from('laukur_terms_acceptances').select('version,accepted_at').eq('user_id',uid).eq('version',LAUKUR_TERMS_VERSION).maybeSingle();if(error)throw error;return data?.version===LAUKUR_TERMS_VERSION&&!!data.accepted_at}
 function termsStart(uid,justSignedIn=false){termsUid=uid;termsNewLogin=justSignedIn;termsLock(true);termsCheck()}
@@ -5193,7 +5204,7 @@ function cloudOpenSingleReserve(i){
  const p=db.products[i],dlg=$('cloudSingleReserveDialog');if(!p||!dlg)return;
  cloudSingleReserveChoice={i,id:p.cloudId,uid:cloudUser.id,epoch:cloudAuthGeneration,amount:cloudDesired(i),page,panel:nearbyPanel};
  dlg.innerHTML='<div class="cloud-cancel-form"><h3 id="cloudSingleReserveTitle" style="padding-right:34px">Kad plāno braukt?</h3><button type="button" class="welcome-close" aria-label="Aizvērt" onclick="cloudCloseSingleReserve()">×</button><div class="cloud-cancel-product"><b>'+esc(p.icon)+' '+esc(p.name)+'</b><small>'+esc(cloudSingleReserveChoice.amount)+' '+esc(p.unit)+' · €'+(cloudSingleReserveChoice.amount*p.price).toFixed(2)+'</small></div><button type="button" class="wide" onclick="cloudConfirmSingleReserve(false)">Braukšu tūlīt</button><button type="button" id="cloudSingleLaterButton" class="wide route-step-secondary" onclick="cloudShowSingleLater()">Braukšu vēlāk</button><form id="cloudSingleLaterForm" hidden onsubmit="event.preventDefault();cloudConfirmSingleReserve(true)"><label for="cloudSingleEta">Plānotais saņemšanas laiks</label><input id="cloudSingleEta" type="datetime-local" required min="'+esc(localDateTimeValue(Date.now()+60000))+'" max="'+esc(reservationMaxDeparture())+'" value="'+esc(localDateTimeValue(Date.now()+3600000))+'"><small>Ne vairāk kā 5 dienas uz priekšu.</small><button type="submit" class="wide" style="margin-top:8px">Apstiprināt rezervāciju</button></form><p id="cloudSingleReserveError" class="reservation-feedback is-error" role="alert" hidden></p></div>';
- if(!dlg.open)dlg.showModal();
+ if(!dlg.open)laukurShowModal(dlg);
 }
 function cloudShowSingleLater(){
  const form=$('cloudSingleLaterForm'),button=$('cloudSingleLaterButton');if(!form||!button)return;
@@ -5435,7 +5446,7 @@ function activeDriveInfo(id){
  const d=buyerTripDialog('activeDriveInfoDialog','Brauciena informācija'),orders=buyerTripOrders(t),waiting=orders.filter(o=>o.status==='pending').length;
  const canStart=activeDrive?.id!==id&&orders.some(o=>['pending','confirmed'].includes(o.status));
  d.innerHTML='<div class="cloud-cancel-form"><h3>Brauciena informācija</h3>'+(canStart&&activeDrive?'<p>Uzsākot šo braucienu, pašreizējais brauciena režīms tiks pārtraukts. Rezervācijas netiks atceltas.</p>':'')+(waiting?'<p>'+waiting+(waiting===1?' rezervācija':' rezervācijas')+' vēl gaida apstiprinājumu. Pirms saņemšanas pārbaudi statusu.</p>':'')+activeDriveLegendHTML()+'<p>Ar tavu atļauju apstiprinātie pārdevēji redz GPS un atlikušo ceļu līdz savai pieturai no 30 min pirms plānotās ierašanās, kamēr KlauKur ir atvērts. Kopīgošana beidzas pēc saņemšanas, atcelšanas, brauciena beigām vai ne vēlāk kā 30 min pēc plānotās ierašanās. To vari izslēgt jebkurā brīdī.</p>'+(canStart?'<button type="button" class="wide route-step-secondary" data-id="'+esc(id)+'" onclick="activeDriveStart(this.dataset.id,false)">Sākt bez GPS</button>':'')+'<button type="button" class="welcome-skip" onclick="this.closest(\'dialog\').close()">Aizvērt</button></div>';
- if(!d.open)d.showModal();
+ if(!d.open)laukurShowModal(d);
 }
 // Capture the compact launch surface before render replaces the map panel.
 function activeDriveLaunchBounds(id){
@@ -5644,7 +5655,7 @@ async function activeDriveFindReplacement(id){
  const d=buyerTripDialog('activeDriveReplacementDialog','Atrast aizvietotāju');
  const still=()=>activeDriveReplacement===search&&cloudUser?.id===uid&&!controller.signal.aborted&&d.open;
  d.innerHTML='<div class="cloud-cancel-form"><h3>Atrast aizvietotāju</h3><p>'+esc(o.product_name)+' · '+esc(o.quantity)+' '+esc(o.unit)+'</p><div id="activeDriveReplacementResults" role="status">Meklē līdz 5 km no maršruta…</div><button type="button" class="wide route-step-secondary" onclick="this.closest(\'dialog\').close()">Aizvērt</button></div>';
- d.onclose=()=>{controller.abort();if(activeDriveReplacement===search)activeDriveReplacement=null};if(!d.open)d.showModal();
+ d.onclose=()=>{controller.abort();if(activeDriveReplacement===search)activeDriveReplacement=null};if(!d.open)laukurShowModal(d);
  try{
   const drive=activeDrive?.id===t.id?activeDrive:null,line=drive?.line||t.plan.line,rest=drive?.projection?.distance<=.18?line.slice(Math.max(0,drive.projection.index-1)):line;
   const boxes=marketBoundsOf(rest,5),raw=await marketRead({kind:'route',boxes,name:o.product_name,full:true,demo:testOffersEnabled},uid,controller.signal,still);if(!still())return;
@@ -5784,7 +5795,7 @@ function buyerTripDialog(id,label){
 function buyerTripOpenDelete(id){
  const t=buyerTripById(id);if(!t||buyerTripDeleting.has(id))return;
  const active=buyerTripOrders(t).filter(o=>['pending','confirmed'].includes(o.status)),d=buyerTripDialog('buyerTripDeleteDialog','Dzēst braucienu');buyerTripDeleteTarget=id;
- d.innerHTML='<div class="cloud-cancel-form"><h3>Dzēst braucienu?</h3><p>'+ (active.length?'Šim braucienam ir '+active.length+' aktīvas rezervācijas. Dzēšot braucienu, tās paliks sadaļā Aktīvās rezervācijas. Lai atceltu pirkumus un atbrīvotu rezervēto summu, atcel katru rezervāciju atsevišķi.':'Brauciena plāns tiks dzēsts. Rezervāciju un maksājumu vēsture saglabāsies.')+'</p><p id="buyerTripDeleteError" role="status"></p><div class="cloud-cancel-actions"><button type="button" class="reservation-cancel" onclick="this.closest(\'dialog\').close()">Paturēt</button><button type="button" class="cloud-cancel-confirm" onclick="buyerTripDelete()">Dzēst'+(active.length?' tikai braucienu':'')+'</button></div></div>';if(!d.open)d.showModal();
+ d.innerHTML='<div class="cloud-cancel-form"><h3>Dzēst braucienu?</h3><p>'+ (active.length?'Šim braucienam ir '+active.length+' aktīvas rezervācijas. Dzēšot braucienu, tās paliks sadaļā Aktīvās rezervācijas. Lai atceltu pirkumus un atbrīvotu rezervēto summu, atcel katru rezervāciju atsevišķi.':'Brauciena plāns tiks dzēsts. Rezervāciju un maksājumu vēsture saglabāsies.')+'</p><p id="buyerTripDeleteError" role="status"></p><div class="cloud-cancel-actions"><button type="button" class="reservation-cancel" onclick="this.closest(\'dialog\').close()">Paturēt</button><button type="button" class="cloud-cancel-confirm" onclick="buyerTripDelete()">Dzēst'+(active.length?' tikai braucienu':'')+'</button></div></div>';if(!d.open)laukurShowModal(d);
 }
 async function buyerTripDelete(){
  const id=buyerTripDeleteTarget,t=buyerTripById(id),uid=cloudUser?.id,d=$('buyerTripDeleteDialog');if(!t||!uid||buyerTripDeleting.has(id))return;
@@ -5819,7 +5830,7 @@ function buyerTripOpenNavigation(id){
  const t=buyerTripById(id);if(!t?.plan||!cloudOrdersReady||cloudOrdersError)return;
  const targets=buyerTripNavigationTargets(t,buyerTripOrders(t)),google=buyerTripGoogleLinks(targets),d=buyerTripDialog('buyerTripNavigationDialog','Navigācija');
  const waze=targets.map(x=>'<div class="saved-trip-nav"><b>'+esc(x.label)+'</b><a href="'+esc('https://www.waze.com/ul?'+new URLSearchParams({ll:x.point.join(','),navigate:'yes'}))+'" target="_blank" rel="noopener noreferrer">Waze</a></div>').join('');
- d.innerHTML='<div class="cloud-cancel-form"><h3>Navigācija</h3><p>Google Maps aprēķinās ceļu no tavas atrašanās vietas, saglabājot KlauKur pieturu secību. Pirms došanās pārbaudi rezervāciju apstiprinājumus.</p>'+(google.length?'<div class="saved-trip-google">'+google.map((x,i)=>'<a class="saved-trip-google-link" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+(google.length===1?'Atvērt maršrutu Google Maps':'Google Maps · '+(i+1)+'. posms līdz '+esc(x.label))+' ↗</a>').join('')+'</div>'+(google.length>1?'<small>Vairāk nekā trīs starppieturas: atver posmus secīgi, lai nepazaudētu pieturas.</small>':'')+'<details class="saved-trip-waze"><summary>Waze · pa pieturām</summary>'+waze+'</details>':'<p>Nav aktīvu pieturu.</p>')+'<button type="button" class="wide route-step-secondary" onclick="this.closest(\'dialog\').close()">Aizvērt</button></div>';if(!d.open)d.showModal();
+ d.innerHTML='<div class="cloud-cancel-form"><h3>Navigācija</h3><p>Google Maps aprēķinās ceļu no tavas atrašanās vietas, saglabājot KlauKur pieturu secību. Pirms došanās pārbaudi rezervāciju apstiprinājumus.</p>'+(google.length?'<div class="saved-trip-google">'+google.map((x,i)=>'<a class="saved-trip-google-link" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+(google.length===1?'Atvērt maršrutu Google Maps':'Google Maps · '+(i+1)+'. posms līdz '+esc(x.label))+' ↗</a>').join('')+'</div>'+(google.length>1?'<small>Vairāk nekā trīs starppieturas: atver posmus secīgi, lai nepazaudētu pieturas.</small>':'')+'<details class="saved-trip-waze"><summary>Waze · pa pieturām</summary>'+waze+'</details>':'<p>Nav aktīvu pieturu.</p>')+'<button type="button" class="wide route-step-secondary" onclick="this.closest(\'dialog\').close()">Aizvērt</button></div>';if(!d.open)laukurShowModal(d);
 }
 
 let cloudSellerHistoryOpen=false;
@@ -6021,7 +6032,7 @@ async function laukurReceiptOpen(id,seller=false){
  const o=cloudOrderById(id),uid=cloudUser?.id;if(!o||!uid||o.status!=='confirmed'||(seller?o.seller_id:o.buyer_id)!==uid)return;
  const d=laukurReceiptDialog(),epoch=++laukurReceiptDialogEpoch,p=cloudPaymentTests.get(id);d.dataset.reservationId=id;d.dataset.seller=seller?'1':'0';
  d.innerHTML='<div class="cloud-cancel-form"><h3>'+(seller?'Saņemšanas kods':'Apstiprināt saņemšanu')+'</h3><div class="cloud-cancel-product"><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><small>'+esc(o.quantity)+' '+esc(o.unit)+'</small></div>'+(seller?'<p>Rādi kodu pircējam tikai tad, kad prece nodota. Kods derīgs 10 minūtes.</p><p id="pickupFeedback" role="status">Izveido kodu…</p>':'<p>Apstiprini tikai tad, kad prece ir saņemta.</p>'+(o.is_demo?'<p class="profile-note">Izmēģinājuma piedāvājums — izmanto testa kodu.</p><button type="button" class="edit-repeat" onclick="laukurReceiptDemoCode(\''+esc(id)+'\')">Parādīt testa kodu</button>':'<button type="button" onclick="laukurReceiptSubmit(\''+esc(id)+'\',false)">Apstiprināt ar GPS · 150 m</button>')+'<label for="pickupCode">Vai ievadi pārdevēja 6 ciparu kodu</label><input id="pickupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000"><button type="button" onclick="laukurReceiptSubmit(\''+esc(id)+'\',true)">Apstiprināt ar kodu</button><p id="pickupFeedback" role="status"></p>')+'<button type="button" class="reservation-cancel" onclick="laukurReceiptClose()">Aizvērt</button></div>';
- if(!d.open)d.showModal();
+ if(!d.open)laukurShowModal(d);
  if(seller){try{const {data,error}=await cloudClient.rpc('laukur_pickup_code',{p_reservation_id:id});if(epoch!==laukurReceiptDialogEpoch||cloudUser?.id!==uid)return;if(error||!data?.ok)throw Error(data?.message||'Kodu neizdevās izveidot.');const f=$('pickupFeedback');f.textContent=data.code;f.style.cssText='font-size:2rem;font-weight:800;letter-spacing:.18em;text-align:center';}catch(e){if(epoch===laukurReceiptDialogEpoch)$('pickupFeedback').textContent=e.message}}
 }
 async function laukurReceiptDemoCode(id){
@@ -6407,7 +6418,7 @@ function cloudOpenProblem(id){
  const o=cloudOrderById(id);if(!cloudUser||!o||o.buyer_id!==cloudUser.id||o.status!=='received'||cloudProblemReports.has(id)||cloudProblemSubmitting)return;
  cloudProblemTarget={id,user:cloudUser.id};const dlg=$('cloudProblemDialog');
  dlg.innerHTML='<form class="cloud-cancel-form" onsubmit="cloudSubmitProblem(event)"><h3>Ziņot par problēmu</h3><div class="cloud-cancel-product"><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><small>'+esc(o.seller_name||'Pārdevējs')+'</small></div><p class="profile-note"><span aria-hidden="true" class="laukur-tip-mark">✦</span> Ja iespējams, vispirms pārrunā problēmu ar pārdevēju.</p><p>Pieteikumu izskatīs KlauKur administrators; tas nenozīmē automātisku atmaksu.</p><button type="button" class="reservation-cancel" data-id="'+esc(id)+'" onclick="cloudCloseProblem();cloudChatReservation(this.dataset.id)">Rakstīt pārdevējam</button><label for="cloudProblemDescription">Kas notika?</label><textarea id="cloudProblemDescription" required minlength="10" maxlength="1200" rows="4" placeholder="Apraksti problēmu"></textarea><label class="problem-contact"><input type="checkbox" id="cloudProblemContact">Jau mēģināju sazināties ar pārdevēju</label><p id="cloudProblemFeedback" role="status"></p><div class="cloud-cancel-actions"><button type="button" class="reservation-cancel" onclick="cloudCloseProblem()">Aizvērt</button><button type="submit" id="cloudProblemSend">Iesniegt pieteikumu</button></div></form>';
- if(!dlg.open)dlg.showModal();
+ if(!dlg.open)laukurShowModal(dlg);
 }
 function cloudCloseProblem(){cloudProblemTarget=null;const dlg=$('cloudProblemDialog');if(dlg?.open)dlg.close()}
 async function cloudSubmitProblem(e){
@@ -6435,7 +6446,7 @@ function cloudOpenCancel(id){
  const o=cloudOrderById(id);if(cloudOrderAction||!cloudCanCancel(o))return;
  cloudCancelTarget={id:o.id,status:o.status,user:cloudUser.id};const dlg=$('cloudCancelDialog');
  dlg.innerHTML='<form class="cloud-cancel-form" onsubmit="cloudSubmitCancel(event)"><h3 id="cloudCancelTitle">Atcelt rezervāciju?</h3><div class="cloud-cancel-product"><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><small>'+esc(o.quantity)+' '+esc(o.unit)+' · €'+(Number(o.quantity)*o.price_cents/100).toFixed(2)+'</small></div><p>'+(o.status==='confirmed'?'Rezervācija tiks atcelta, daudzums atgriezīsies produkta atlikumā un otra puse saņems paziņojumu.':'Pieprasījums tiks atcelts, un pārdevējs saņems paziņojumu.')+'</p><label for="cloudCancelReason">Atcelšanas iemesls (pēc izvēles)</label><textarea id="cloudCancelReason" maxlength="200" rows="3" placeholder="Piemēram, mainījās plāni"></textarea><div class="cloud-cancel-actions"><button type="button" class="reservation-cancel" onclick="cloudCloseCancel()">Paturēt rezervāciju</button><button type="submit" class="cloud-cancel-confirm">Atcelt rezervāciju</button></div></form>';
- if(!dlg.open)dlg.showModal();
+ if(!dlg.open)laukurShowModal(dlg);
 }
 function cloudCloseCancel(){cloudCancelTarget=null;const dlg=$('cloudCancelDialog');if(dlg?.open)dlg.close()}
 function cloudSubmitCancel(e){
@@ -7081,7 +7092,7 @@ function cloudOpenReview(id){
  cloudReviewTarget={id:o.id,user:cloudUser.id};cloudReviewRating=0;
  const dlg=$('cloudReviewDialog');
  dlg.innerHTML='<div class="review-top"><strong>Novērtēt '+(asSeller?'pircēju':'pārdevēju')+'</strong><button type="button" aria-label="Aizvērt" onclick="cloudCloseReview()">✕</button></div><form class="review-body" onsubmit="cloudSubmitReview(event)"><h2>'+esc(asSeller?o.buyer_name:o.seller_name)+'</h2><p class="review-context">'+esc(o.icon)+' '+esc(o.product_name)+' · Saņemts</p><div class="review-stars" role="group" aria-label="Vērtējums no 1 līdz 5">'+[1,2,3,4,5].map(n=>'<button type="button" data-cloud-star="'+n+'" aria-label="'+n+' no 5 zvaigznēm" aria-pressed="false" onclick="cloudSelectRating('+n+')">☆</button>').join('')+'</div><p class="review-label" id="cloudReviewLabel">Izvēlies vērtējumu</p><label for="cloudReviewComment">Komentārs (nav obligāts)</label><textarea id="cloudReviewComment" placeholder="Dalies pieredzē…" maxlength="500"></textarea><p class="profile-note">Vidējais vērtējums ir redzams KlauKur lietotājiem. Komentāru redz tikai darījuma dalībnieki.</p><button id="cloudReviewSubmit" class="wide" type="submit" disabled>Saglabāt atsauksmi</button><small id="cloudReviewStatus" class="cloud-status" role="status"></small></form>';
- if(!dlg.open)dlg.showModal();
+ if(!dlg.open)laukurShowModal(dlg);
  cloudReviewPromptQueue.delete(id);
 }
 function cloudCloseReview(){if(cloudReviewBusy)return;cloudReviewTarget=null;const dlg=$('cloudReviewDialog');if(dlg?.open)dlg.close()}
@@ -7275,7 +7286,7 @@ function diagnosticReportOpen(){
  let dlg=$('diagnosticReportDialog');if(!dlg){dlg=document.createElement('dialog');dlg.id='diagnosticReportDialog';dlg.className='review-dialog cloud-cancel-dialog';dlg.setAttribute('aria-labelledby','diagnosticReportTitle');document.body.appendChild(dlg)}
  dlg.dataset.uid=cloudUser.id;
  dlg.innerHTML='<form class="cloud-cancel-form" onsubmit="diagnosticReportSubmit(event)"><h3 id="diagnosticReportTitle">Ziņot par lietotnes kļūdu</h3><label for="diagnosticReportCategory">Kļūdas veids</label><select id="diagnosticReportCategory">'+Object.entries(diagnosticCategories).map(([v,l])=>'<option value="'+v+'">'+esc(l)+'</option>').join('')+'</select><label for="diagnosticReportText">Kas notika?</label><textarea id="diagnosticReportText" required minlength="5" maxlength="500" rows="5" placeholder="Apraksti problēmu un darbības, ar kurām to var atkārtot."></textarea><p class="profile-note">Neievadi vārdus, adreses, koordinātas, kartes datus, paroles vai citus sensitīvus datus. Ziņojumu redz tikai KlauKur administratori; žurnāla ieraksti tiek dzēsti pēc 90 dienām.</p><p id="diagnosticReportStatus" role="status"></p><button id="diagnosticReportSubmit" type="submit" class="wide">Nosūtīt ziņojumu</button><button type="button" class="reservation-cancel" onclick="this.closest(\'dialog\').close()">Aizvērt</button></form>';
- dlg.showModal();
+ laukurShowModal(dlg);
 }
 async function diagnosticReportSubmit(e){
  e.preventDefault();const dlg=$('diagnosticReportDialog'),uid=cloudUser?.id,btn=$('diagnosticReportSubmit'),status=$('diagnosticReportStatus'),category=$('diagnosticReportCategory')?.value,desc=String($('diagnosticReportText')?.value||'').trim();
@@ -7458,7 +7469,7 @@ function moderationDashboard(d){
 function moderationDialog(){let d=$('moderationDialog');if(!d){d=document.createElement('dialog');d.id='moderationDialog';d.className='review-dialog cloud-cancel-dialog';d.setAttribute('aria-label','Administrēšana');document.body.appendChild(d)}return d}
 function moderationClose(){moderationTargetRequest++;moderationTarget=null;moderationDialog().close()}
 async function moderationOpen(kind,id){
- if(!cloudAdminAllowed||!cloudUser||!salePointUUID(id))return;const uid=cloudUser.id,req=++moderationTargetRequest,d=moderationDialog();moderationTarget=null;d.innerHTML='<h2>Moderēšana</h2><p>Ielādē datus…</p><button type="button" onclick="moderationClose()">Aizvērt</button>';if(!d.open)d.showModal();
+ if(!cloudAdminAllowed||!cloudUser||!salePointUUID(id))return;const uid=cloudUser.id,req=++moderationTargetRequest,d=moderationDialog();moderationTarget=null;d.innerHTML='<h2>Moderēšana</h2><p>Ielādē datus…</p><button type="button" onclick="moderationClose()">Aizvērt</button>';if(!d.open)laukurShowModal(d);
  try{const {data,error}=await cloudClient.rpc('laukur_moderation_target',{p_kind:kind,p_id:id});if(req!==moderationTargetRequest||cloudUser?.id!==uid||!d.open)return;if(error)throw error;
  moderationTarget={kind,id,uid,req,busy:false,request:null,data};const actions=kind==='product'?(data.restriction?['restore']:['hide']):(data.protected?[]:(data.restriction?['warn','resume']:['warn','suspend']));
  d.innerHTML='<h2>'+esc(data.name)+'</h2><p>Neizpildītas rezervācijas: '+esc(data.open_reservations)+'. Tās netiks mainītas.</p>'+(data.restriction?'<p><strong>Aktīvs ierobežojums:</strong> '+esc(data.restriction.reason)+(data.restriction.expires_at?' · līdz '+esc(cloudAdminDate(data.restriction.expires_at)):'')+'</p>':'<p>Aktīvu moderēšanas ierobežojumu nav.</p>')+(actions.length?'<form onsubmit="moderationApply(event)"><label>Darbība<select id="moderationAction" onchange="moderationActionChange()">'+actions.map(a=>'<option value="'+a+'">'+esc(moderationLabels[a])+'</option>').join('')+'</select></label><div id="moderationDuration" hidden><label>Termiņš<select id="moderationDays"><option value="1">1 diena</option><option value="7">7 dienas</option><option value="30">30 dienas</option><option value="">Bez termiņa</option></select></label></div><label>Pamatojums (to redzēs lietotājs)<textarea id="moderationReason" required minlength="5" maxlength="500" rows="4"></textarea></label><button type="button" class="admin-secondary" onclick="moderationDraftReason()">Ievietot rediģējamu melnrakstu</button><label><input id="moderationConfirm" type="checkbox" required> Esmu pārbaudījis situāciju un apstiprinu darbību.</label><p id="moderationFeedback" role="status"></p><button type="submit" id="moderationSubmit">Apstiprināt darbību</button></form>':'<p>Administratora konts ir aizsargāts.</p>')+'<button type="button" class="admin-secondary" onclick="moderationClose()">Aizvērt</button>';moderationActionChange()
@@ -7476,9 +7487,9 @@ async function moderationApply(e){
 function moderationComplaintDraft(id){
  if(!cloudAdminAllowed)return;const r=cloudAdminData?.rows?.find(x=>x.id===id);if(!r)return;
  const summary='Pieteikums: '+(r.product_name||'Darījums')+'\nDatums: '+cloudAdminDate(r.created_at)+'\nStatuss: '+(cloudProblemLabels[r.status]||r.status)+'\nSaziņas mēģinājums: '+(r.contact_attempted?'norādīts':'nav norādīts')+'\nPircēja sniegtais apraksts (nav pārbaudīts): '+String(r.description||'').slice(0,500);
- const d=moderationDialog();d.innerHTML='<h2>Pieteikuma palīgs</h2><p>Automātisks kopsavilkums un rediģējams atbildes melnraksts (noteikumu asistents, nevis ģeneratīvs AI). Nekas netiek nosūtīts.</p><label>Pieteikuma kopsavilkums<textarea rows="6" readonly>'+esc(summary)+'</textarea></label><label>Atbildes melnraksts<textarea id="moderationReply" rows="5">Paldies par pieteikumu. Situāciju izskatīsim, pamatojoties uz pieejamo darījuma informāciju. Ja būs nepieciešami precizējumi, sazināsimies ar jums. Lēmums vēl nav pieņemts.</textarea></label><button type="button" class="admin-secondary" onclick="moderationCopyReply()">Kopēt melnrakstu</button><p id="moderationCopyFeedback" role="status"></p><button type="button" onclick="moderationClose()">Aizvērt</button>';if(!d.open)d.showModal()
+ const d=moderationDialog();d.innerHTML='<h2>Pieteikuma palīgs</h2><p>Automātisks kopsavilkums un rediģējams atbildes melnraksts (noteikumu asistents, nevis ģeneratīvs AI). Nekas netiek nosūtīts.</p><label>Pieteikuma kopsavilkums<textarea rows="6" readonly>'+esc(summary)+'</textarea></label><label>Atbildes melnraksts<textarea id="moderationReply" rows="5">Paldies par pieteikumu. Situāciju izskatīsim, pamatojoties uz pieejamo darījuma informāciju. Ja būs nepieciešami precizējumi, sazināsimies ar jums. Lēmums vēl nav pieņemts.</textarea></label><button type="button" class="admin-secondary" onclick="moderationCopyReply()">Kopēt melnrakstu</button><p id="moderationCopyFeedback" role="status"></p><button type="button" onclick="moderationClose()">Aizvērt</button>';if(!d.open)laukurShowModal(d)
 }
 async function moderationCopyReply(){const el=$('moderationReply');if(!el)return;try{await navigator.clipboard.writeText(el.value);$('moderationCopyFeedback').textContent='Melnraksts nokopēts.'}catch{el.select();$('moderationCopyFeedback').textContent='Nokopē atlasīto tekstu manuāli.'}}
 
 setInterval(()=>{if(!document.hidden)moderationLoad()},30000);
-refreshDemoPublications();filterPreferenceRestore();applyLaukurTheme();if(location.hash==='#profile')page=4;render();syncMapNavHeight();if(typeof ResizeObserver!=='undefined'){const navSizeObserver=new ResizeObserver(syncMapNavHeight);navSizeObserver.observe($('nav'));const mapSizeObserver=new ResizeObserver(syncResponsiveMapSize);mapSizeObserver.observe($('main'))}window.addEventListener('resize',()=>{syncMapNavHeight();syncResponsiveMapSize();routeDockSchedule()});connectionInstall();cloudInit();setInterval(connectionTick,5000);setInterval(diagnosticFlush,30000);setInterval(applyLaukurTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyLaukurTheme()});setInterval(()=>{cloudQuickTick();paintApprovalDeadlines();cloudReviewPromptTick()},250);setInterval(cloudQuickCheckNew,5000);setInterval(syncSellerAvailability,15000);setInterval(salePointHeartbeat,45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){salePointHeartbeat();if(page===3&&cloudUser)salePointLoad()}});setInterval(cloudPresenceHeartbeat,25000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadWatches()},15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations(false)},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPresenceHeartbeat();if(!cloudUser&&cloudReady&&!document.hidden&&page===0)cloudLoadMarket();if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();cloudLoadWatches();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudReady&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);
+document.addEventListener('click',panelMotionCapture,true);refreshDemoPublications();filterPreferenceRestore();applyLaukurTheme();if(location.hash==='#profile')page=4;render();syncMapNavHeight();if(typeof ResizeObserver!=='undefined'){const navSizeObserver=new ResizeObserver(syncMapNavHeight);navSizeObserver.observe($('nav'));const mapSizeObserver=new ResizeObserver(syncResponsiveMapSize);mapSizeObserver.observe($('main'))}window.addEventListener('resize',()=>{syncMapNavHeight();syncResponsiveMapSize();routeDockSchedule()});connectionInstall();cloudInit();setInterval(connectionTick,5000);setInterval(diagnosticFlush,30000);setInterval(applyLaukurTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyLaukurTheme()});setInterval(()=>{cloudQuickTick();paintApprovalDeadlines();cloudReviewPromptTick()},250);setInterval(cloudQuickCheckNew,5000);setInterval(syncSellerAvailability,15000);setInterval(salePointHeartbeat,45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){salePointHeartbeat();if(page===3&&cloudUser)salePointLoad()}});setInterval(cloudPresenceHeartbeat,25000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadWatches()},15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations(false)},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPresenceHeartbeat();if(!cloudUser&&cloudReady&&!document.hidden&&page===0)cloudLoadMarket();if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();cloudLoadWatches();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudReady&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);

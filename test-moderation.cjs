@@ -1,0 +1,11 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert/strict');
+const src=fs.readFileSync('laukur.js','utf8'),code=src.slice(src.indexOf('/* Beta 0.36 manual moderation.'),src.indexOf('setInterval(()=>{if(!document.hidden)moderationLoad()}'));
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const id='11111111-1111-4111-8111-111111111111';
+const ctx={esc,console,Date,cloudAdminDate:String,salePointUUID:v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v),$:()=>null};
+vm.createContext(ctx);vm.runInContext(code,ctx);
+const html=vm.runInContext('moderationDashboard('+JSON.stringify({active:[{user_id:id,name:'<script>',reason:'<img>',expires_at:null}],signals:[{user_id:id,name:'Pārdevējs',kind:'seller_reject',n:3,total:10}],errors:[{category:'map',action:'tiles',code:'timeout',n:4}],history:[],hidden:[]})+')',ctx);
+assert.ok(html.includes('3 no 10'));assert.ok(html.includes('&lt;script&gt;'));assert.ok(!html.includes('<script>'));assert.ok(html.includes('Signāli nav pierādījumi'));assert.ok(html.includes('moderationOpen'));
+vm.runInContext('moderationMine='+JSON.stringify({suspended:true,hidden:[{product_name:'Āboli',reason:'<b>'}],notices:[{action:'warn',reason:'<script>',read_at:null,created_at:'2026-12-28'}]})+';',ctx);
+assert.equal(vm.runInContext('moderationUnread()',ctx),1);assert.ok(vm.runInContext('moderationActiveHTML()',ctx).includes('Esošās rezervācijas'));assert.ok(vm.runInContext('moderationNoticeHTML()',ctx).includes('&lt;script&gt;'));vm.runInContext('moderationReset()',ctx);assert.equal(vm.runInContext('moderationUnread()',ctx),0);
+console.log('PASS: signals and context, escaped user data, action entry, notice count, account isolation');

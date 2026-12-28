@@ -5185,6 +5185,8 @@ function activeDriveLocate(){
 function activeDriveManualCamera(){
  const d=activeDrive;if(!d||d.cameraMove||mapRequest?.route?.tripId!==d.id)return;
  d.follow=false;d.animateNextFocus=false;d.cameraFlight=null;activeDrivePaintFollow();
+ // A deliberate map gesture frees the map area, without toggling an already collapsed panel open.
+ if(!d.panelCollapsed)activeDrivePanelToggle();
 }
 function activeDrivePaintFollow(){
  const b=$('activeDriveFollow');if(!b)return;const d=activeDrive;

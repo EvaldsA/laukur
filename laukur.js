@@ -292,8 +292,8 @@ function buildLaukurGuide(signedIn){
  const mapStep=(title,description,selectors,panel='',extra={})=>({page:0,panel,title,description,selectors,...extra});
  const steps=[
   mapStep('Iepazīsti karti','Ar pogu Apkārtnē meklē tuvākos produktus. Izvēlies kartīti tieši kartē, lai apskatītu piedāvājumu un sāktu rezervāciju. Attālinot karti, piedāvājumi apvienojas ciparotos apļos; pietuvini, lai redzētu atsevišķas kartītes.',['.market-nearby-tab']),
-  mapStep('Meklē apkārtnē','Atver Apkārtnē. Izvēlies produktu un meklēšanu savā apkārtnē, pilsētā vai visā Latvijā. Pilsētas un apkārtnes rādiusu vari mainīt.',['.nearby-scope','.route-category-grid','.nearby-sheet-head'],'filters',{contextSelector:'#nearbySheet[data-panel="filters"]'}),
-  mapStep('Salīdzini piedāvājumus','Atver Piedāvājumi un salīdzini cenas, attālumu vai produktus, ko iespējams paņemt vienā pieturā.',['.nearby-result-sort','.nearby-results-label','.nearby-sheet-head'],'offers',{contextSelector:'#nearbySheet[data-panel="offers"]'}),
+  mapStep('Meklē apkārtnē','Atver Apkārtnē. Izvēlies produktu un meklēšanu savā apkārtnē, pilsētā vai visā Latvijā. Pilsētas un apkārtnes rādiusu vari mainīt.',['.nearby-scope','.route-category-grid','.nearby-sheet-head'],'filters',{contextSelector:'#nearbySheet[data-panel="filters"]',contextControlSelector:signedIn?'':'#nearbyPanelTools [data-nearby-panel="filters"]'}),
+  mapStep('Salīdzini piedāvājumus','Atver Piedāvājumi un salīdzini cenas, attālumu vai produktus, ko iespējams paņemt vienā pieturā.',['.nearby-result-sort','.nearby-results-label','.nearby-sheet-head'],'offers',{contextSelector:'#nearbySheet[data-panel="offers"]',contextControlSelector:signedIn?'':'#nearbyPanelTools [data-nearby-panel="offers"]'}),
   mapStep('Apskati produktu',signedIn?'Apskati cenu, aprakstu un foto. Ar − un + maini daudzumu un redzi kopējo cenu.':'Apskati cenu, aprakstu un foto. Ar − un + izvēlies daudzumu un redzi kopējo cenu. Lai rezervētu, pieraksties.',['#nearbySheet[data-panel="product"] .nearby-offer-item','.nearby-sheet-head','.market-nearby-tab'],'product',{sample:true,fullProduct:true})
  ];
  if(signedIn){
@@ -368,6 +368,17 @@ function findLaukurGuideTarget(){
  }}
  return null;
 }
+function guideContextRect(node,dw,dh){
+ if(!node||node.hidden||node.closest('[hidden]'))return null;
+ const r=node.getBoundingClientRect();if(r.width<=4||r.height<=4||getComputedStyle(node).visibility==='hidden')return null;
+ const b={left:Math.max(0,r.left),top:Math.max(0,r.top),right:Math.min(dw,r.right),bottom:Math.min(dh,r.bottom)};
+ return b.right>b.left&&b.bottom>b.top?b:null;
+}
+function guideContextUnion(a,b){return b?{left:Math.min(a.left,b.left),top:Math.min(a.top,b.top),right:Math.max(a.right,b.right),bottom:Math.max(a.bottom,b.bottom)}:a}
+function guideContextDimPath(dw,dh,boxes){
+ const rect=(l,t,r,b)=>'M '+l+' '+t+' H '+r+' V '+b+' H '+l+' Z';
+ return rect(0,0,dw,dh)+' '+boxes.map(b=>rect(b.left,b.top,b.right,b.bottom)).join(' ');
+}
 function layoutLaukurGuide(){
  if(!guideIsActive())return;
  const dialog=$('laukurGuide'),spot=$('guideSpotlight'),card=$('guideCard'),target=findLaukurGuideTarget(),dw=dialog.clientWidth||innerWidth,dh=dialog.clientHeight||innerHeight;
@@ -375,14 +386,21 @@ function layoutLaukurGuide(){
  if(target){const r=target.getBoundingClientRect(),clip=target.closest('.nearby-sheet-body,.workspace-panel-body');let bounds=clip?clip.getBoundingClientRect():{left:0,top:0,right:dw,bottom:dh};left=Math.max(4,bounds.left,r.left-5);top=Math.max(4,bounds.top,r.top-5);right=Math.min(dw-4,bounds.right,r.right+5);bottom=Math.min(dh-4,bounds.bottom,r.bottom+5);if(right-left<4||bottom-top<4){left=dw/2-2;top=dh/2-2;right=left+4;bottom=top+4}}
  spot.style.left=left+'px';spot.style.top=top+'px';spot.style.width=Math.max(4,right-left)+'px';spot.style.height=Math.max(4,bottom-top)+'px';
  // The search step keeps its whole window lit, while the pulse stays on the buttons.
- const contextSelector=laukurGuideSteps[laukurGuideIndex]?.contextSelector,context=contextSelector?document.querySelector(contextSelector):null;
- const r=context&&!context.hidden?context.getBoundingClientRect():null;
- const lit=r&&r.width>4&&r.height>4?{left:Math.max(0,r.left),top:Math.max(0,r.top),right:Math.min(dw,r.right),bottom:Math.min(dh,r.bottom)}:null;
- const contextVisible=Boolean(lit&&lit.right>lit.left&&lit.bottom>lit.top);
+ const step=laukurGuideSteps[laukurGuideIndex],context=step?.contextSelector?document.querySelector(step.contextSelector):null;
+ const lit=guideContextRect(context,dw,dh),control=guideContextRect(step?.contextControlSelector?document.querySelector(step.contextControlSelector):null,dw,dh);
+ const contextVisible=Boolean(lit),extent=lit?guideContextUnion(lit,control):null;
  let mask=$('guideContextLight');
  if(contextVisible&&!mask){mask=document.createElement('div');mask.id='guideContextLight';mask.setAttribute('aria-hidden','true');Object.assign(mask.style,{position:'absolute',pointerEvents:'none',borderRadius:'18px',boxShadow:'0 0 0 200vmax #08190ed1'});dialog.insertBefore(mask,spot)}
  if(mask)mask.style.display=contextVisible?'block':'none';spot.style.boxShadow=contextVisible?'none':'';
- if(contextVisible){mask.style.left=lit.left+'px';mask.style.top=lit.top+'px';mask.style.width=(lit.right-lit.left)+'px';mask.style.height=(lit.bottom-lit.top)+'px'}
+ if(contextVisible){
+  const disjoint=control&&(control.right<=lit.left||control.left>=lit.right||control.bottom<=lit.top||control.top>=lit.bottom);
+  const clip=disjoint?'path(evenodd, "'+guideContextDimPath(dw,dh,[lit,control])+'")':'';
+  if(clip&&window.CSS?.supports('clip-path',clip)){
+   Object.assign(mask.style,{left:'0px',top:'0px',width:dw+'px',height:dh+'px',borderRadius:'0',boxShadow:'none',background:'#08190ed1',clipPath:clip});
+  }else{
+   Object.assign(mask.style,{left:extent.left+'px',top:extent.top+'px',width:(extent.right-extent.left)+'px',height:(extent.bottom-extent.top)+'px',borderRadius:'18px',boxShadow:'0 0 0 200vmax #08190ed1',background:'transparent',clipPath:'none'});
+  }
+ }
  const cw=card.offsetWidth,ch=card.offsetHeight,pad=12,gap=16;
  let cy=bottom+gap;
  if(cy+ch>dh-pad){if(top-gap-ch>=pad)cy=top-gap-ch;else cy=(top>=dh-bottom?pad:dh-pad-ch)}
@@ -394,10 +412,14 @@ function layoutLaukurGuide(){
  }
  if(contextVisible){
   // Prefer placing the explanation entirely outside the lit search panel when space allows.
-  if(lit.right+gap+cw<=dw-pad){cx=lit.right+gap;cy=(lit.top+lit.bottom-ch)/2}
-  else if(lit.left-gap-cw>=pad){cx=lit.left-gap-cw;cy=(lit.top+lit.bottom-ch)/2}
-  else if(lit.top-gap-ch>=pad){cy=lit.top-gap-ch}
-  else if(lit.bottom+gap+ch<=dh-pad){cy=lit.bottom+gap}
+  if(extent.right+gap+cw<=dw-pad){cx=extent.right+gap;cy=(extent.top+extent.bottom-ch)/2}
+  else if(extent.left-gap-cw>=pad){cx=extent.left-gap-cw;cy=(extent.top+extent.bottom-ch)/2}
+  else if(extent.top-gap-ch>=pad){cy=extent.top-gap-ch}
+  else if(extent.bottom+gap+ch<=dh-pad){cy=extent.bottom+gap}
+  else if(control&&cy<control.bottom&&cy+ch>control.top&&cx<control.right&&cx+cw>control.left){
+   if(control.top-gap-ch>=pad)cy=control.top-gap-ch;
+   else if(control.bottom+gap+ch<=dh-pad)cy=control.bottom+gap;
+  }
  }
  card.style.left=cx+'px';card.style.top=Math.max(pad,Math.min(dh-pad-ch,cy))+'px';
 }
@@ -1983,7 +2005,7 @@ function nearbyOpenStep(panel){if(nearbyPanel!==panel)nearbyToggle(panel)}
 function nearbyPanelTools(items){
  if(!nearbyFlowActive&&!nearbyFlowPanels.includes(nearbyPanel))return '';
  const trips=cloudUser?cloudTripItems():[],stops=pickupGroups(trips.filter(o=>precisePickup(o.product)),o=>o.product).length;
- return '<div class="route-flow-actions">'+[['filters','filter','Filtri',''],['offers','list','Piedāvājumi',items.length],['review','basket','Pārskats',trips.length],['trip','route','Pieturas',stops]].map(([panel,icon,label,count])=>'<button type="button" class="route-flow-tool" aria-pressed="'+(nearbyPanel===panel)+'" onclick="nearbyToggle(\''+panel+'\')">'+mapIcon(icon)+'<span>'+label+'</span>'+(count!==''?'<b>'+count+'</b>':'')+'</button>').join('')+'</div>';
+ return '<div class="route-flow-actions">'+[['filters','filter','Filtri',''],['offers','list','Piedāvājumi',items.length],['review','basket','Pārskats',trips.length],['trip','route','Pieturas',stops]].map(([panel,icon,label,count])=>'<button type="button" class="route-flow-tool" data-nearby-panel="'+panel+'" aria-pressed="'+(nearbyPanel===panel)+'" onclick="nearbyToggle(\''+panel+'\')">'+mapIcon(icon)+'<span>'+label+'</span>'+(count!==''?'<b>'+count+'</b>':'')+'</button>').join('')+'</div>';
 }
 function nearbyTripStopsHTML(){
  const trips=cloudTripItems().filter(o=>precisePickup(o.product)),groups=pickupGroups(trips,o=>o.product);

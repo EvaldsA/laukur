@@ -5181,6 +5181,11 @@ function activeDriveStatusText(){
 function activeDriveLocate(){
  const d=activeDrive;if(!d?.gps)return;
  d.follow=true;d.animateNextFocus=true;activeDriveResume();activeDriveCamera(true);activeDrivePaint();
+ clearTimeout(d.locateCollapseTimer);
+ d.locateCollapseTimer=setTimeout(()=>{
+  d.locateCollapseTimer=null;
+  if(activeDrive===d&&buyerTripMapId===d.id&&!d.panelCollapsed)activeDrivePanelToggle();
+ },300);
 }
 function activeDriveManualCamera(){
  const d=activeDrive;if(!d||d.cameraMove||mapRequest?.route?.tripId!==d.id)return;

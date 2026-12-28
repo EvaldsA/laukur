@@ -79,8 +79,9 @@ let publicSeller=null;const subScreens=[];
 db.reviews=Array.isArray(db.reviews)?db.reviews:[];db.favorites=Array.isArray(db.favorites)?db.favorites:[];let favoritesOpen=false,favoriteMessage='';let reviewOrder=-1,reviewRole='buyer',reviewRating=0,reviewTags=[],reviewOrigin=null;
 db.chats=Array.isArray(db.chats)?db.chats:[];db.notices=Array.isArray(db.notices)?db.notices:[];
 let inboxView='chats',chatIndex=-1,chatBack='chats',inboxOrigin=null;
-const inboxReadTimes=new Map(),inboxDismissed=new Set(),inboxSelected=new Set(),inboxGroupsOpen=new Set();
-let inboxDismissReady=false,inboxDismissLoading=false,inboxDismissBusy=false,inboxDismissLoadedAt=0,inboxDismissEpoch=0,inboxDismissError='',inboxNoticeGroups=new Map();
+const inboxReadTimes=new Map(),inboxDismissed=new Set(),inboxGroupsOpen=new Set(),inboxModerationReading=new Set();
+let inboxSwipe=null,inboxSwipeSuppress=false,inboxReadFeedback='';
+let inboxDismissReady=false,inboxDismissLoading=false,inboxDismissLoadedAt=0,inboxDismissEpoch=0,inboxDismissError='',inboxNoticeGroups=new Map();
 function timeLabel(ts){return new Date(ts).toLocaleString(uiLocale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
 function noticeTime(ts){
  if(ts==null||ts==='')return '';const date=new Date(ts);if(!Number.isFinite(date.getTime()))return '';
@@ -116,12 +117,12 @@ function inboxShow(){
 function paintNoticePanel(body){
  const dlg=$('inboxDialog');dlg.classList.add('notices-view');
  const content=$('noticePanelContent');
- if(content){const scroll=content.scrollTop;if(content.innerHTML!==body){const focused=document.activeElement,focusKey=focused?.dataset?.noticeKey,focusGroup=focused?.dataset?.noticeGroup,focusToggle=focused?.dataset?.noticeToggle;content.innerHTML=body;content.scrollTop=scroll;const next=[...content.querySelectorAll('input,button')].find(e=>focusKey&&e.dataset.noticeKey===focusKey||focusGroup&&e.dataset.noticeGroup===focusGroup||focusToggle&&e.dataset.noticeToggle===focusToggle);if(next)next.focus({preventScroll:true})}return}
+ if(content){const scroll=content.scrollTop;if(content.innerHTML!==body){const focused=document.activeElement,focusKey=focused?.dataset?.noticeKey,focusGroup=focused?.dataset?.noticeGroup,focusToggle=focused?.dataset?.noticeToggle,focusArchive=focused?.dataset?.archiveKey;content.innerHTML=body;content.scrollTop=scroll;const next=[...content.querySelectorAll('input,button')].find(e=>focusKey&&e.dataset.noticeKey===focusKey||focusGroup&&e.dataset.noticeGroup===focusGroup||focusToggle&&e.dataset.noticeToggle===focusToggle||focusArchive&&e.dataset.archiveKey===focusArchive);if(next)next.focus({preventScroll:true});else if((focusKey||focusArchive)&&focused?.closest?.('.inbox-notice-item'))content.querySelector('.inbox-recent [data-notice-key],.inbox-group-toggle')?.focus({preventScroll:true})}return}
  positionNoticeClose();
  dlg.innerHTML='<div class="inbox-layout"><div class="inbox-top"><strong>Paziņojumi</strong></div><div class="inbox-content" id="noticePanelContent">'+body+'</div></div>';
 }
 window.addEventListener('resize',()=>{if($('inboxDialog').open)positionNoticeClose()});
-function closeInbox(){const d=$('inboxDialog');if(d.open)d.close();inboxSelected.clear();inboxPaintHeader()}
+function closeInbox(){inboxSwipeReset();const d=$('inboxDialog');if(d.open)d.close();inboxPaintHeader()}
 $('inboxDialog').addEventListener('close',()=>{if($('inboxDialog').open)return;inboxPaintHeader();if(inboxOrigin&&inboxOrigin.isConnected)inboxOrigin.focus({preventScroll:true})});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('inboxDialog').open&&!document.querySelector('dialog[open]:modal')){e.preventDefault();closeInbox()}});
 let chatPrefill='';
@@ -6429,11 +6430,6 @@ function resetCloudProblemNotices(){
 }
 function cloudProblemNoticeStore(){if(!cloudUser)return;try{const key=cloudProblemNoticeStorage();if(cloudProblemNoticePending.size)localStorage.setItem(key,JSON.stringify([...cloudProblemNoticePending]));else localStorage.removeItem(key)}catch(e){}}
 function cloudProblemNoticeCount(){return cloudProblemNotices.filter(n=>!n.read_at&&!cloudProblemNoticeSeen.has(n.id)&&!inboxDismissed.has('problem:'+n.id)).length}
-function cloudProblemNoticeMark(){
- if(!cloudUser)return;
- for(const n of cloudProblemNotices)if(!n.read_at&&!cloudProblemNoticeSeen.has(n.id)){cloudProblemNoticeSeen.add(n.id);cloudProblemNoticePending.add(n.id);inboxRememberRead('problem:'+n.id)}
- cloudProblemNoticeStore();cloudSyncProblemNoticeReads();
-}
 async function cloudSyncProblemNoticeReads(){
  if(!cloudUser||!cloudClient||cloudProblemNoticeSyncing||!cloudProblemNoticePending.size)return;
  const uid=cloudUser.id,v=cloudProblemNoticeVersion,still=()=>cloudUser?.id===uid&&v===cloudProblemNoticeVersion;cloudProblemNoticeSyncing=true;
@@ -6463,7 +6459,7 @@ async function cloudLoadProblemNotices(){
   for(const n of rows)if(n.read_at){cloudProblemNoticeSeen.add(n.id);cloudProblemNoticePending.delete(n.id)}
   cloudProblemNoticeStore();
   const changed=JSON.stringify(rows)!==JSON.stringify(cloudProblemNotices);cloudProblemNotices=rows;
-  if(changed)cloudPaintOrders();else if($('inboxDialog').open&&inboxView==='notices')cloudProblemNoticeMark();updateInboxBadges();
+  if(changed)cloudPaintOrders();updateInboxBadges();
  }catch(e){if(still())console.warn('KlauKur: problēmu paziņojumus neizdevās ielādēt',e?.code||'')}
  finally{if(still()){cloudProblemNoticeLoading=false;cloudSyncProblemNoticeReads()}}
 }
@@ -6506,12 +6502,12 @@ function inboxReadTime(key,source=null,already=false){
  return null;
 }
 function inboxResetAccount(){
- closeInbox();inboxReadTimes.clear();inboxDismissed.clear();inboxSelected.clear();inboxGroupsOpen.clear();inboxNoticeGroups.clear();
- inboxDismissReady=false;inboxDismissLoading=false;inboxDismissBusy=false;inboxDismissLoadedAt=0;inboxDismissError='';inboxDismissEpoch++;
+ closeInbox();inboxReadTimes.clear();inboxDismissed.clear();inboxGroupsOpen.clear();inboxNoticeGroups.clear();inboxModerationReading.clear();inboxReadFeedback='';inboxSwipeSuppress=false;
+ inboxDismissReady=false;inboxDismissLoading=false;inboxDismissLoadedAt=0;inboxDismissError='';inboxDismissEpoch++;
  if($('inboxDialog'))$('inboxDialog').innerHTML='';
 }
 async function inboxLoadDismissed(force=false){
- if(!cloudUser||!cloudClient||inboxDismissLoading||inboxDismissBusy||(!force&&inboxDismissReady&&Date.now()-inboxDismissLoadedAt<30000))return;
+ if(!cloudUser||!cloudClient||inboxDismissLoading||(!force&&inboxDismissReady&&Date.now()-inboxDismissLoadedAt<30000))return;
  const uid=cloudUser.id,v=++inboxDismissEpoch,still=()=>cloudUser?.id===uid&&v===inboxDismissEpoch;inboxDismissLoading=true;
  try{
   const keys=[];for(let off=0;;off+=200){
@@ -6520,10 +6516,10 @@ async function inboxLoadDismissed(force=false){
    for(const row of data||[])keys.push(row.notice_key);if(!data||data.length<200)break;
   }
   inboxDismissed.clear();for(const key of keys)inboxDismissed.add(key);inboxDismissReady=true;inboxDismissLoadedAt=Date.now();inboxDismissError='';
- }catch{if(still())inboxDismissError='Neizdevās ielādēt dzēsto paziņojumu statusu. Mēģini vēlreiz.'}
+ }catch{if(still())inboxDismissError='Neizdevās ielādēt paziņojumu vēsturi. Mēģini vēlreiz.'}
  finally{if(still()){inboxDismissLoading=false;updateInboxBadges();if($('inboxDialog').open&&inboxView==='notices')inboxRenderNotices()}}
 }
-const INBOX_CATEGORIES=[['reservation','Rezervācijas'],['chat','Sarakste'],['watch','Jaunie piedāvājumi'],['arrival','Pircēju tuvošanās'],['correction','Darījumu korekcijas'],['refund','Atmaksu lēmumi'],['problem','Problēmu pieteikumi']];
+const INBOX_CATEGORIES=[['reservation','Rezervācijas'],['chat','Sarakste'],['watch','Jaunie piedāvājumi'],['arrival','Pircēju tuvošanās'],['correction','Darījumu korekcijas'],['refund','Atmaksu lēmumi'],['problem','Problēmu pieteikumi'],['moderation','Administrācijas paziņojumi']];
 function inboxNoticeRows(){
  const rows=[],put=(key,category,icon,title,body,ts,readAt,action,target,historical=false)=>{
   if(inboxDismissed.has(key))return;
@@ -6556,61 +6552,113 @@ function inboxNoticeRows(){
   else if(n.notice_source==='arrival')put(key,'arrival','🔔','Pircējs tuvojas',(o?.buyer_name||'Pircējs')+' · aptuveni 300 m no saņemšanas vietas',n.created_at,read,'order',n.reservation_id);
   else put(key,'problem','💬',o?.product_name||'Problēmas pieteikums',(n.status_changed?'Pieteikuma statuss: '+(cloudProblemLabels[n.status]||n.status):'Administrators atjaunoja atbildi.')+(n.status_changed&&n.response_changed?' · Atjaunota atbilde':''),n.created_at,read,'problem',n.reservation_id);
  }
+ for(const n of moderationMine?.notices||[]){
+  const key='moderation:'+n.id;
+  put(key,'moderation','⚠️',(moderationLabels[n.action]||n.action)+(n.product_name?' · '+n.product_name:''),n.reason+(n.expires_at?' · līdz '+cloudAdminDate(n.expires_at):''),n.created_at,inboxReadTime(key,n.read_at),'moderation',n.id);
+ }
  return rows.sort((a,b)=>(Date.parse(b.ts)||0)-(Date.parse(a.ts)||0)||a.key.localeCompare(b.key));
 }
-function inboxGroupRows(rows,now=Date.now()){
- const recent=rows.filter(n=>n.readAt===null||now-n.readAt<86400000),old=rows.filter(n=>n.readAt!==null&&now-n.readAt>=86400000);
+function inboxGroupRows(rows){
+ const recent=rows.filter(n=>n.readAt===null),old=rows.filter(n=>n.readAt!==null);
  return new Map([['recent',recent],...INBOX_CATEGORIES.map(([k])=>[k,old.filter(n=>n.category===k)])]);
 }
 function inboxOpenNotice(action,id){
  const fn={order:cloudOpenOrderNotice,chat:cloudChatOpenThread,watch:cloudOpenWatchNotice,refund:cloudOpenSellerRefundNotice,correction:cloudOpenCorrectionNotice,problem:cloudOpenProblemNotice}[action];
  if(fn&&cloudUser)fn(id);
 }
+// A bell acknowledgement does not change order, payment or chat message status.
+async function inboxMarkNoticeRead(key){
+ if(!cloudUser||!inboxDismissReady)return false;
+ const n=inboxNoticeRows().find(r=>r.key===key);if(!n)return false;if(n.readAt!==null)return true;
+ const split=key.indexOf(':'),type=key.slice(0,split),id=key.slice(split+1);
+ if(type==='reservation'){
+  const order=cloudNoticeRows().find(o=>cloudNoticeKey(o)===id);if(!order)return false;cloudMarkReservationNotices([order]);
+ }else if(type==='chat'){
+  cloudBellChatSeen.add(id);cloudBellChatPending.add(id);inboxRememberRead(key);cloudBellStore();cloudBellSync();
+ }else if(type==='watch'){
+  cloudBellWatchSeen.add(id);cloudBellWatchPending.add(id);inboxRememberRead(key);cloudBellStore();cloudBellSync();
+ }else if(type==='problem'){
+  cloudProblemNoticeSeen.add(id);cloudProblemNoticePending.add(id);inboxRememberRead(key);cloudProblemNoticeStore();cloudSyncProblemNoticeReads();
+ }else if(type==='moderation'){
+  if(inboxModerationReading.has(id)||!cloudClient)return false;
+  const uid=cloudUser.id,v=moderationEpoch;inboxModerationReading.add(id);inboxReadFeedback='';inboxRenderNotices();
+  try{
+   const {error}=await cloudClient.rpc('laukur_moderation_read',{p_ids:[id]});
+   if(cloudUser?.id!==uid||v!==moderationEpoch)return false;if(error)throw error;
+   inboxRememberRead(key);const current=moderationMine?.notices?.find(x=>x.id===id);if(current)current.read_at=new Date().toISOString();
+  }catch(e){if(cloudUser?.id===uid&&v===moderationEpoch)inboxReadFeedback='Neizdevās atzīmēt paziņojumu kā izlasītu. Mēģini vēlreiz.';return false}
+  finally{if(cloudUser?.id===uid&&v===moderationEpoch){inboxModerationReading.delete(id);updateInboxBadges();inboxRenderNotices()}}
+ }else return false;
+ inboxReadFeedback='';updateInboxBadges();inboxRenderNotices();return true;
+}
+async function inboxNoticeActivate(key){
+ const row=inboxNoticeRows().find(n=>n.key===key),uid=cloudUser?.id;if(!row||!uid)return;
+ if(row.readAt===null&&!await inboxMarkNoticeRead(key))return;
+ if(cloudUser?.id!==uid||row.action==='moderation')return;
+ inboxOpenNotice(row.action,row.target);
+}
 function inboxRowHTML(n){
- const enabled=inboxDismissReady&&!inboxDismissBusy;
- return '<div class="inbox-notice-item"><input type="checkbox" class="inbox-notice-check" aria-label="Atlasīt '+esc(n.title)+'" data-notice-key="'+esc(n.key)+'" onchange="inboxSelectNotice(this.dataset.noticeKey,this.checked)" '+(inboxSelected.has(n.key)?'checked':'')+' '+(!enabled?'disabled':'')+'><button type="button" class="inbox-card notification-row" data-action="'+esc(n.action)+'" data-id="'+esc(n.target)+'" onclick="inboxOpenNotice(this.dataset.action,this.dataset.id)"><span class="inbox-avatar">'+esc(n.icon)+'</span><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.body)+'</small>'+(n.historical?'<small>Datums: paziņojuma nolasīšanas laiks</small>':'')+'</span>'+noticeTime(n.ts)+'</button></div>';
+ const recent=n.readAt===null,busy=n.category==='moderation'&&inboxModerationReading.has(n.target),key=esc(n.key),staticCard=n.category==='moderation'&&!recent;
+ return '<div class="inbox-notice-item'+(recent?' is-unread':'')+'"'+(recent?' data-swipe-key="'+key+'"':'')+'>'+(recent?'<div class="inbox-swipe-underlay" aria-hidden="true"><span>✓ Izlasīts</span><span>Izlasīts ✓</span></div>':'')+'<div class="inbox-notice-card">'+(staticCard?'<div class="inbox-card notification-row"':'<button type="button" class="inbox-card notification-row" data-notice-key="'+key+'" onclick="inboxNoticeActivate(this.dataset.noticeKey)"'+(busy?' disabled':''))+'><span class="inbox-avatar">'+esc(n.icon)+'</span><span><strong>'+esc(n.title)+'</strong><small>'+esc(n.body)+'</small>'+(n.historical?'<small>Datums: paziņojuma nolasīšanas laiks</small>':'')+'</span>'+noticeTime(n.ts)+(staticCard?'</div>':'</button>')+(recent?'<button type="button" class="inbox-archive-button" data-archive-key="'+key+'" aria-label="Atzīmēt kā izlasītu: '+esc(n.title)+'" title="Atzīmēt kā izlasītu" onclick="inboxMarkNoticeRead(this.dataset.archiveKey)"'+(busy?' disabled':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>':'')+'</div></div>';
 }
 function inboxGroupHTML(key,title,rows){
- const open=key==='recent'||inboxGroupsOpen.has(key),checked=rows.length&&rows.every(n=>inboxSelected.has(n.key)),some=rows.some(n=>inboxSelected.has(n.key)),enabled=inboxDismissReady&&!inboxDismissBusy&&rows.length;
- return '<section class="inbox-notice-group"><div class="inbox-group-heading"><input type="checkbox" class="inbox-notice-check" aria-label="Atlasīt visu: '+esc(title)+'" data-notice-group="'+key+'" onchange="inboxSelectGroup(this.dataset.noticeGroup,this.checked)" '+(checked?'checked':'')+' '+(!enabled?'disabled':'')+' data-partial="'+(some&&!checked)+'">'+(key==='recent'?'<strong>'+esc(title)+'</strong>':'<button type="button" class="inbox-group-toggle" aria-expanded="'+open+'" data-notice-toggle="'+key+'" onclick="inboxToggleGroup(this.dataset.noticeToggle)"><strong>'+esc(title)+'</strong><span aria-hidden="true">'+(open?'⌃':'⌄')+'</span></button>')+'<span class="inbox-group-count">'+rows.length+'</span></div>'+(open?(rows.length?rows.map(inboxRowHTML).join(''):'<p class="inbox-empty">Nav jaunu paziņojumu.</p>'):'')+'</section>';
+ const open=key==='recent'||inboxGroupsOpen.has(key);
+ return '<section class="inbox-notice-group'+(key==='recent'?' inbox-recent':'')+'"><div class="inbox-group-heading">'+(key==='recent'?'<strong>'+esc(title)+'</strong>':'<button type="button" class="inbox-group-toggle" aria-expanded="'+open+'" data-notice-toggle="'+key+'" onclick="inboxToggleGroup(this.dataset.noticeToggle)"><strong>'+esc(title)+'</strong><span aria-hidden="true">'+(open?'⌃':'⌄')+'</span></button>')+'<span class="inbox-group-count">'+rows.length+'</span></div>'+(open?(rows.length?rows.map(inboxRowHTML).join(''):'<p class="inbox-empty">Nav jaunu paziņojumu.</p>'):'')+'</section>';
 }
 function inboxRenderNotices(){
  if(!cloudUser||!$('inboxDialog').open||inboxView!=='notices')return;
+ // Do not replace a card under a finger during an asynchronous refresh.
+ if(inboxSwipe?.row?.isConnected){inboxSwipe.refresh=true;return}
  if(!inboxDismissReady){paintNoticePanel(inboxDismissError?'<p class="inbox-notice-error" role="status">'+esc(inboxDismissError)+' <button type="button" onclick="inboxLoadDismissed(true)">Mēģināt vēlreiz</button></p>':'<p class="inbox-empty">Ielādē paziņojumus…</p>');return}
- const rows=inboxNoticeRows(),valid=new Set(rows.map(n=>n.key));for(const key of inboxSelected)if(!valid.has(key))inboxSelected.delete(key);
- inboxNoticeGroups=inboxGroupRows(rows);
- let html='<div class="inbox-notice-toolbar">'+(inboxSelected.size?'<span>Atlasīti: '+inboxSelected.size+'</span><button type="button" class="inbox-delete" onclick="inboxDeleteSelected()" '+(inboxDismissBusy||!inboxDismissReady?'disabled':'')+'>'+(inboxDismissBusy?'Dzēš…':'Dzēst atlasītos')+'</button><button type="button" class="inbox-clear-selection" onclick="inboxClearSelection()">Atcelt atlasi</button>':'<small>Atzīmē paziņojumus vai kategoriju, lai dzēstu.</small>')+'</div>';
+ const rows=inboxNoticeRows();inboxNoticeGroups=inboxGroupRows(rows);
+ let html=(inboxNoticeGroups.get('recent')||[]).length?'<div class="inbox-notice-toolbar"><small>Velc sānis, lai atzīmētu kā izlasītu.</small></div>':'';
  if(inboxDismissError)html+='<p class="inbox-notice-error" role="status">'+esc(inboxDismissError)+' <button type="button" onclick="inboxLoadDismissed(true)">Mēģināt vēlreiz</button></p>';
- html+=moderationNoticeHTML();
+ if(inboxReadFeedback)html+='<p class="inbox-notice-error" role="status">'+esc(inboxReadFeedback)+'</p>';
  html+=inboxGroupHTML('recent','Jaunākie',inboxNoticeGroups.get('recent')||[]);
+ if(INBOX_CATEGORIES.some(([key])=>inboxNoticeGroups.get(key)?.length))html+='<h3 class="inbox-history-title">Vēsture</h3>';
  for(const [key,title] of INBOX_CATEGORIES){const group=inboxNoticeGroups.get(key)||[];if(group.length)html+=inboxGroupHTML(key,title,group)}
- if(!cloudOrdersReady||!cloudChatReady||!cloudWatchReady)html+='<p class="inbox-meta">Ielādē pārējos paziņojumus…</p>';
+ if(!cloudOrdersReady||!cloudChatReady||!cloudWatchReady||!cloudNoticeReadReady||!cloudBellChatReady)html+='<p class="inbox-meta">Ielādē pārējos paziņojumus…</p>';
  paintNoticePanel(html);
- for(const el of $('noticePanelContent')?.querySelectorAll('[data-partial]')||[])el.indeterminate=el.dataset.partial==='true';
 }
 setInterval(()=>{if($('inboxDialog').open&&inboxView==='notices'&&!document.hidden){inboxRenderNotices();inboxLoadDismissed()}},60000);
 function inboxToggleGroup(key){if(inboxGroupsOpen.has(key))inboxGroupsOpen.delete(key);else inboxGroupsOpen.add(key);inboxRenderNotices()}
-function inboxSelectNotice(key,checked){if(!inboxDismissReady||inboxDismissBusy)return;if(checked)inboxSelected.add(key);else inboxSelected.delete(key);inboxRenderNotices()}
-function inboxSelectGroup(key,checked){if(!inboxDismissReady||inboxDismissBusy)return;for(const n of inboxNoticeGroups.get(key)||[]){if(checked)inboxSelected.add(n.key);else inboxSelected.delete(n.key)}inboxRenderNotices()}
-function inboxClearSelection(){if(!inboxDismissBusy){inboxSelected.clear();inboxRenderNotices()}}
-async function inboxDeleteSelected(){
- if(!cloudUser||!cloudClient||!inboxDismissReady||inboxDismissBusy||!inboxSelected.size)return;
- const uid=cloudUser.id,v=++inboxDismissEpoch,valid=new Set(inboxNoticeRows().map(n=>n.key)),keys=[...inboxSelected].filter(k=>valid.has(k)),still=()=>cloudUser?.id===uid&&v===inboxDismissEpoch;
- inboxDismissLoading=false;inboxDismissBusy=true;inboxDismissError='';inboxRenderNotices();
- try{
-  for(let off=0;off<keys.length;off+=100){
-   const batch=keys.slice(off,off+100),{error}=await cloudClient.from('inbox_notice_dismissals').upsert(batch.map(notice_key=>({user_id:uid,notice_key})),{onConflict:'user_id,notice_key',ignoreDuplicates:true,defaultToNull:false});
-   if(!still())return;if(error)throw error;
-   for(const key of batch){inboxDismissed.add(key);inboxSelected.delete(key)}
-  }
- }catch{if(still())inboxDismissError='Neizdevās dzēst visus atlasītos paziņojumus. Mēģini vēlreiz.'}
- finally{if(still()){inboxDismissBusy=false;updateInboxBadges();inboxRenderNotices()}}
+function inboxSwipeReset(repaint=false){
+ const state=inboxSwipe;inboxSwipe=null;if(!state)return;
+ state.row.classList.remove('is-swiping','is-armed');state.row.style.removeProperty('--notice-slide');
+ if(repaint&&state.refresh)inboxRenderNotices();
 }
+function inboxSwipeStart(e){
+ if(!e.isPrimary||e.button!==0||inboxView!=='notices')return;
+ inboxSwipeSuppress=false;
+ const row=e.target.closest('[data-swipe-key]');if(!row||e.target.closest('.inbox-archive-button')||!inboxDismissReady||row.querySelector('button:disabled'))return;
+ inboxSwipeReset(true);inboxSwipe={row,key:row.dataset.swipeKey,id:e.pointerId,x:e.clientX,y:e.clientY,axis:'',width:row.getBoundingClientRect().width,refresh:false};
+}
+function inboxSwipeMove(e){
+ const s=inboxSwipe;if(!s||s.id!==e.pointerId)return;const dx=e.clientX-s.x,dy=e.clientY-s.y,a=Math.abs(dx),b=Math.abs(dy);
+ if(s.axis==='vertical')return;
+ if(!s.axis){if(Math.max(a,b)<10)return;if(b>a){s.axis='vertical';return}if(a<1.4*b)return;s.axis='horizontal';s.row.classList.add('is-swiping');try{s.row.setPointerCapture(e.pointerId)}catch{}}
+ if(e.cancelable)e.preventDefault();
+ const limit=Math.min(s.width*.8,250),distance=Math.max(-limit,Math.min(limit,dx));s.row.style.setProperty('--notice-slide',distance+'px');s.row.classList.toggle('is-armed',a>=inboxSwipeThreshold(s.width));
+}
+function inboxSwipeThreshold(width){return Math.max(62,Math.min(105,width*.26))}
+function inboxSwipeEnd(e){
+ const s=inboxSwipe;if(!s||s.id!==e.pointerId)return;
+ const horizontal=s.axis==='horizontal',dx=e.clientX-s.x,dy=e.clientY-s.y,commit=horizontal&&Math.abs(dx)>=inboxSwipeThreshold(s.width)&&Math.abs(dx)>Math.abs(dy)*1.25;
+ if(s.axis){inboxSwipeSuppress=true;if(horizontal&&e.cancelable)e.preventDefault();setTimeout(()=>{inboxSwipeSuppress=false},450)}
+ inboxSwipeReset(!commit);if(commit)void inboxMarkNoticeRead(s.key);
+}
+function inboxSwipeCancel(e){if(inboxSwipe?.id===e.pointerId)inboxSwipeReset(true)}
+const inboxSwipeHost=$('inboxDialog');
+inboxSwipeHost.addEventListener('pointerdown',inboxSwipeStart);
+inboxSwipeHost.addEventListener('pointermove',inboxSwipeMove,{passive:false});
+window.addEventListener('pointerup',inboxSwipeEnd);
+window.addEventListener('pointercancel',inboxSwipeCancel);
+inboxSwipeHost.addEventListener('lostpointercapture',inboxSwipeCancel);
+inboxSwipeHost.addEventListener('click',e=>{if(inboxSwipeSuppress&&e.detail>0){e.preventDefault();e.stopImmediatePropagation();inboxSwipeSuppress=false}},true);
 function cloudOpenNotices(refresh=false){
  const dlg=$('inboxDialog');if(!cloudUser||refresh&&(!dlg.open||inboxView!=='notices'))return;
  inboxView='notices';dlg.classList.add('notices-view');
- if(!refresh){inboxSelected.clear();dlg.innerHTML='';inboxShow()}
- const rows=cloudNoticeRows();cloudMarkReservationNotices(rows);cloudBellMarkVisible();cloudProblemNoticeMark();
+ if(!refresh){inboxSwipeReset();inboxReadFeedback='';dlg.innerHTML='';inboxShow()}
  inboxRenderNotices();updateInboxBadges();inboxLoadDismissed();
  if(!refresh){cloudLoadReservations();cloudLoadProblemNotices();moderationLoad(true)}
 }
@@ -6786,12 +6834,6 @@ function cloudBellStore(){
 }
 function cloudChatNoticeUnread(){return cloudBellChatReady?cloudChatUnread().filter(m=>!cloudBellChatSeen.has(m.id)&&!inboxDismissed.has('chat:'+m.id)).length:0}
 function cloudWatchNoticeUnread(n){return !n.read_at&&!cloudBellWatchSeen.has(n.id)}
-function cloudBellMarkVisible(){
- if(!cloudUser)return;
- for(const m of cloudChatUnread())if(!cloudBellChatSeen.has(m.id)){cloudBellChatSeen.add(m.id);cloudBellChatPending.add(m.id);inboxRememberRead('chat:'+m.id)}
- for(const n of cloudWatchNotices)if(cloudWatchNoticeUnread(n)){cloudBellWatchSeen.add(n.id);cloudBellWatchPending.add(n.id);inboxRememberRead('watch:'+n.id)}
- cloudBellStore();cloudBellSync();
-}
 async function cloudBellLoadChatReads(){
  if(!cloudUser||!cloudClient||cloudBellLoading)return;
  const uid=cloudUser.id,v=cloudBellVersion,still=()=>cloudUser?.id===uid&&v===cloudBellVersion;cloudBellLoading=true;
@@ -7347,14 +7389,14 @@ const moderationLabels={warn:'Brīdinājums',suspend:'Jauni darījumi apturēti'
 const moderationSignals={buyer_cancel:'Pircēja atceltas rezervācijas',seller_cancel:'Pārdevēja atceltas rezervācijas',seller_reject:'Pārdevēja noraidītas rezervācijas',complaints:'Pieteikumi par pārdevēja darījumiem'};
 let moderationMine=null,moderationLoading=false,moderationEpoch=0,moderationTarget=null,moderationTargetRequest=0;
 function moderationReset(){moderationEpoch++;moderationTargetRequest++;moderationMine=null;moderationLoading=false;moderationTarget=null;$('moderationDialog')?.close()}
-function moderationUnread(){return (moderationMine?.notices||[]).filter(n=>!n.read_at).length}
+function moderationUnread(){return (moderationMine?.notices||[]).filter(n=>!n.read_at&&!inboxReadTimes.has('moderation:'+n.id)).length}
 function moderationActiveHTML(){if(!moderationMine)return '';const h=moderationMine.hidden||[];return (moderationMine.suspended?'<article class="admin-row" role="status"><strong>Jauni darījumi ir apturēti.</strong><p>Esošās rezervācijas, sarakste un atbalsts paliek pieejami. Skati administratora paziņojumu.</p><button type="button" class="admin-secondary" onclick="openInbox(\'notices\')">Paziņojumi</button></article>':'')+h.map(p=>'<article class="admin-row"><strong>'+esc(p.product_name)+' · paslēpts</strong><p>'+esc(p.reason)+'</p></article>').join('')}
 function moderationHost(){return '<div id="moderationStatus">'+moderationActiveHTML()+'</div>'}
 function moderationNoticeHTML(){const ns=moderationMine?.notices||[];return ns.length?'<article class="admin-row"><strong>Administrācijas paziņojumi</strong>'+ns.map(n=>'<div class="admin-row" style="margin-top:8px"><strong>'+esc(moderationLabels[n.action]||n.action)+(n.product_name?' · '+esc(n.product_name):'')+'</strong><p>'+esc(n.reason)+'</p><small>'+esc(cloudAdminDate(n.created_at))+(n.expires_at?' · līdz '+esc(cloudAdminDate(n.expires_at)):'')+'</small></div>').join('')+'</article>':''}
 async function moderationLoad(mark=false){
  if(!cloudUser||!cloudClient||!termsAccepted()||moderationLoading)return;
  const uid=cloudUser.id,v=moderationEpoch;moderationLoading=true;
- try{const {data,error}=await cloudClient.rpc('laukur_moderation_my');if(error||cloudUser?.id!==uid||v!==moderationEpoch)return;moderationMine=data;const el=$('moderationStatus');if(el)el.innerHTML=moderationActiveHTML();updateInboxBadges();if($('inboxDialog')?.open&&inboxView==='notices'){inboxRenderNotices();const ids=(data.notices||[]).filter(n=>!n.read_at).map(n=>n.id);if(ids.length){const res=await cloudClient.rpc('laukur_moderation_read',{p_ids:ids});if(!res.error&&cloudUser?.id===uid&&v===moderationEpoch){for(const n of moderationMine.notices)if(ids.includes(n.id))n.read_at=new Date().toISOString();updateInboxBadges()}}}}
+ try{const {data,error}=await cloudClient.rpc('laukur_moderation_my');if(error||cloudUser?.id!==uid||v!==moderationEpoch)return;moderationMine=data;const el=$('moderationStatus');if(el)el.innerHTML=moderationActiveHTML();updateInboxBadges();if($('inboxDialog')?.open&&inboxView==='notices')inboxRenderNotices()}
  catch(e){}finally{if(v===moderationEpoch)moderationLoading=false}
 }
 function moderationButton(kind,id,text='Pārvaldīt'){return salePointUUID(id)?'<button type="button" class="admin-secondary" onclick="moderationOpen(\''+kind+'\',\''+id+'\')">'+esc(text)+'</button>':''}

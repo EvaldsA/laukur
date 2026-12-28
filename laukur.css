@@ -1050,3 +1050,88 @@ button.active-drive-info-icon{display:grid;place-items:center;flex:0 0 36px;widt
 .active-drive-info-icon svg{display:block;width:21px;height:21px;pointer-events:none}
 .active-drive-info-icon:focus-visible{outline:2px solid currentColor;outline-offset:1px}
 .active-drive-panel #buyerReplacementOffer:empty{display:none}
+
+/* Search workflows share a three-row mobile dock. The central row is the
+   actual remaining space, so even long panels cannot cover the controls. */
+body.nearby-map-mode .nearby-stage :is(.route-control-dock,.nearby-control-dock){
+ position:absolute;z-index:5;inset:66px 8px 16px;display:grid;
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+ gap:8px;align-items:start;pointer-events:none;
+}
+body.nearby-map-mode .nearby-stage :is(.route-control-dock,.nearby-control-dock)>*{pointer-events:auto}
+body.nearby-map-mode .nearby-stage :is(#routeTopSummary,#routePanelTools,#nearbyPanelTools){
+ position:relative;inset:auto;width:min(520px,100%);max-width:none;margin:0;
+ justify-self:center;min-width:0;
+}
+body.nearby-map-mode .nearby-stage #routeTopSummary{grid-row:1;grid-column:1}
+body.nearby-map-mode .nearby-stage :is(#routePanelTools,#nearbyPanelTools){grid-row:3;grid-column:1;align-self:end}
+body.nearby-map-mode .nearby-stage :is(#routeTopSummary,#routePanelTools,#nearbyPanelTools):empty{display:none}
+body.nearby-map-mode .nearby-stage :is(.route-control-dock #routeFlowSheet,.nearby-control-dock #nearbySheet):not([hidden]){
+ position:relative;inset:auto;grid-column:1;grid-row:2;
+ width:min(520px,100%);max-width:none;max-height:100%;min-height:0;
+ margin:0;transform:none;justify-self:center;align-self:center;
+ display:flex;flex-direction:column;overflow:hidden;
+}
+body.nearby-map-mode .nearby-stage :is(.route-control-dock #routeFlowSheet,.nearby-control-dock #nearbySheet) .nearby-sheet-body{
+ flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+}
+body.nearby-map-mode .nearby-stage :is(.route-control-dock #routeFlowSheet,.nearby-control-dock #nearbySheet) .nearby-sheet-head{flex:0 0 auto}
+body.nearby-map-mode .nearby-stage .nearby-control-dock #nearbySheet:is([data-panel=filters],[data-panel=offers],[data-panel=review],[data-panel=trip]){
+ background:rgba(255,255,255,.9)
+}
+html[data-laukur-theme=dark] body.nearby-map-mode .nearby-stage .nearby-control-dock #nearbySheet:is([data-panel=filters],[data-panel=offers],[data-panel=review],[data-panel=trip]){
+ background:rgba(29,43,40,.9);color:var(--night-text);border-color:var(--night-line)
+}
+.nearby-control-dock .route-filter-fields{padding:0;border:0}
+@media(max-width:599px), (max-height:559px){
+ body.nearby-map-mode .nearby-stage :is(.route-control-dock,.nearby-control-dock) .route-flow-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+ body.nearby-map-mode .nearby-stage.nearby-flow-active :is(.nearby-tools-left,.nearby-tools-bottom){bottom:83px}
+ body.nearby-map-mode .nearby-stage.nearby-flow-active:has(#nearbySheet:not([hidden])) :is(.nearby-tools-left,.nearby-tools-bottom){visibility:hidden}
+}
+@media(max-height:620px){
+ body.nearby-map-mode .nearby-stage :is(.route-control-dock,.nearby-control-dock){top:63px;bottom:8px;gap:6px}
+}
+@media(min-width:600px) and (min-height:560px){
+ body.nearby-map-mode .nearby-stage :is(.route-control-dock,.nearby-control-dock){
+  top:66px;bottom:16px;width:min(540px,76%,calc(100% - 24px));
+  grid-template-rows:auto minmax(0,1fr);gap:10px;
+ }
+ body.nearby-map-mode .nearby-stage .route-control-dock{
+  left:auto;right:calc(var(--map-edge-right,10px) + var(--map-dialog-offset,0px));
+  grid-template-columns:minmax(0,1fr) 108px;
+ }
+ body.nearby-map-mode .nearby-stage .nearby-control-dock{
+  right:auto;left:calc(var(--map-edge-left,10px) + var(--map-dialog-offset,0px));
+  grid-template-columns:108px minmax(0,1fr);
+ }
+ body.nearby-map-mode .nearby-stage .route-control-dock #routeTopSummary{
+  grid-row:1;grid-column:1/-1;width:min(440px,100%);justify-self:end
+ }
+ body.nearby-map-mode .nearby-stage :is(#routePanelTools,#nearbyPanelTools){
+  grid-row:2;width:100%;align-self:start;
+ }
+ body.nearby-map-mode .nearby-stage #routePanelTools{grid-column:2}
+ body.nearby-map-mode .nearby-stage #nearbyPanelTools{grid-column:1}
+ body.nearby-map-mode .nearby-stage :is(.route-control-dock,.nearby-control-dock) .route-flow-actions{grid-template-columns:1fr}
+ body.nearby-map-mode .nearby-stage :is(.route-control-dock,.nearby-control-dock) .route-flow-tool{min-height:54px}
+ body.nearby-map-mode .nearby-stage :is(.route-control-dock #routeFlowSheet,.nearby-control-dock #nearbySheet):not([hidden]){
+  grid-row:2;max-height:min(700px,100%);width:100%;max-width:420px;align-self:start;
+ }
+ body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet:not([hidden]){grid-column:1;justify-self:end}
+ body.nearby-map-mode .nearby-stage .nearby-control-dock #nearbySheet:not([hidden]){grid-column:2;justify-self:start}
+ body.nearby-map-mode .nearby-stage .route-control-dock:has(#routePanelTools:empty) #routeFlowSheet:not([hidden]){
+  grid-column:1/-1;width:min(440px,100%);max-width:none
+ }
+ body.nearby-map-mode .nearby-stage .nearby-control-dock:has(#nearbyPanelTools:empty) #nearbySheet:not([hidden]){
+  grid-column:1/-1;width:min(440px,100%);max-width:none
+ }
+}
+.active-drive-share-control{display:flex;align-items:flex-start;gap:8px;min-width:0;font-size:12px;font-weight:400;line-height:1.35;padding:5px 0}
+.active-drive-share-control input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;margin:1px 0 0;padding:0;accent-color:var(--app-night-action,#28613d)}
+.active-drive-share-control span{min-width:0;display:grid;gap:2px}
+.active-drive-share-control small{font-size:11px;color:var(--app-night-muted,#526b55)}
+.active-drive-share-control small:empty{display:none}
+@media(max-height:460px){
+ body.nearby-map-mode .nearby-stage :is(.route-control-dock #routeFlowSheet,.nearby-control-dock #nearbySheet):not([hidden]){overflow:auto;overscroll-behavior:contain}
+ body.nearby-map-mode .nearby-stage :is(.route-control-dock #routeFlowSheet,.nearby-control-dock #nearbySheet) .nearby-sheet-body{flex:none;overflow:visible}
+}

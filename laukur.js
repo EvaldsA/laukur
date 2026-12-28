@@ -292,8 +292,8 @@ function buildLaukurGuide(signedIn){
  const mapStep=(title,description,selectors,panel='',extra={})=>({page:0,panel,title,description,selectors,...extra});
  const steps=[
   mapStep('Iepazīsti karti','Ar pogu Apkārtnē meklē tuvākos produktus. Izvēlies kartīti tieši kartē, lai apskatītu piedāvājumu un sāktu rezervāciju. Attālinot karti, piedāvājumi apvienojas ciparotos apļos; pietuvini, lai redzētu atsevišķas kartītes.',['.market-nearby-tab']),
-  mapStep('Meklē apkārtnē','Atver Apkārtnē. Izvēlies produktu un meklēšanu savā apkārtnē, pilsētā vai visā Latvijā. Pilsētas un apkārtnes rādiusu vari mainīt.',['.nearby-scope','#nearbyProduct','.nearby-sheet-head'],'offers',{contextSelector:'#nearbySheet[data-panel="offers"]'}),
-  mapStep('Salīdzini piedāvājumus','Piedāvājumi ir sakārtoti produktu kategorijās. Izvērs kategoriju un salīdzini cenas, attālumu vai produktus, ko iespējams paņemt vienā pieturā.',['.nearby-category-toggle','.nearby-results-label','#nearbyProduct','.nearby-sheet-head'],'offers',{contextSelector:'#nearbySheet[data-panel="offers"]'}),
+  mapStep('Meklē apkārtnē','Atver Apkārtnē. Izvēlies produktu un meklēšanu savā apkārtnē, pilsētā vai visā Latvijā. Pilsētas un apkārtnes rādiusu vari mainīt.',['.nearby-scope','.route-category-grid','.nearby-sheet-head'],'filters',{contextSelector:'#nearbySheet[data-panel="filters"]'}),
+  mapStep('Salīdzini piedāvājumus','Atver Piedāvājumi un salīdzini cenas, attālumu vai produktus, ko iespējams paņemt vienā pieturā.',['.nearby-result-sort','.nearby-results-label','.nearby-sheet-head'],'offers',{contextSelector:'#nearbySheet[data-panel="offers"]'}),
   mapStep('Apskati produktu',signedIn?'Apskati cenu, aprakstu un foto. Ar − un + maini daudzumu un redzi kopējo cenu.':'Apskati cenu, aprakstu un foto. Ar − un + izvēlies daudzumu un redzi kopējo cenu. Lai rezervētu, pieraksties.',['#nearbySheet[data-panel="product"] .nearby-offer-item','.nearby-sheet-head','.market-nearby-tab'],'product',{sample:true,fullProduct:true})
  ];
  if(signedIn){
@@ -410,7 +410,7 @@ function finishLaukurGuide(returnToMap=true){
  if($('laukurGuide').open)$('laukurGuide').close();
  const raisedGear=document.querySelector('.nearby-tools-left[data-guide-foreground]');if(raisedGear){raisedGear.style.removeProperty('z-index');raisedGear.removeAttribute('data-guide-foreground')}
  const saved=laukurGuideSnapshot;laukurGuideSnapshot=null;laukurGuideSample=null;
- if(returnToMap){nearbyPanel='';if(page===0&&detail<0&&publicSeller===null)render();else go(0)}
+ if(returnToMap){nearbyPanel='';nearbyFlowActive=false;if(page===0&&detail<0&&publicSeller===null)render();else go(0)}
  if(saved&&(cloudUser?.id||null)===saved.uid){
   nearbySelectedIndexes=saved.indexes;nearbyOpenCategory=saved.category;profileFoldState.settings=saved.settings;
   if(routeData===saved.route){routeOpenSteps=saved.steps;routeLastPanelStep=saved.last;routeDirectPickup=saved.direct;routeDirectStops=saved.directStops;}
@@ -472,16 +472,25 @@ async function refreshActiveNav(n){
 }
 // Returning from a workspace always shows the map without the previous search sheet.
 // Preserve filter selections, route geometry, and the last useful route step for explicit reopening.
+function workspaceNavAction(n){
+ if(n===0){goMapFromNav();return}
+ if((page===n||n===4&&page===5)&&detail<0&&publicSeller===null&&!(n===2&&buyerTripMapId)){
+  if(n===3&&sellPanel==='edit'){if(cloudPublishing||productPhotoBusy)return;if($('pn'))rememberSellDraft();sellPanel='edit-minimized'}
+  goMapFromNav();return
+ }
+ if(n===3&&sellPanel==='edit-minimized'&&sellDraft?.editOriginal?.seller_id===cloudUser?.id){go(3,'resume-edit');return}
+ go(n);
+}
 function goMapFromNav(){
  if(page===0||page===1){go(marketMode);return}
  if(page===3&&sellPanel==='edit'&&cloudPublishing)return;
- nearbyPanel='';nearbyCityOpen=false;nearbyCityActive=-1;
+ nearbyPanel='';nearbyFlowActive=false;nearbyCityOpen=false;nearbyCityActive=-1;
  const step=routeCurrentStep();
  if(routeData&&[1,2,3,4,5,6].includes(step))routeLastPanelStep=step;
  routeOpenSteps.clear();routeCancelOfferPreview();
  go(marketMode===1&&routeData&&cloudUser?1:0);
 }
-function go(n,sellTarget=''){if($('inboxDialog')?.open)closeInbox();if(n===2&&page===2&&buyerTripMapId){buyerTripCloseMap();return}if(page===1&&n!==1&&buyerTripRouteId)buyerTripLeaveRoute();if(n!==2)buyerTripMapId=null;if(n===page&&[0,1,2,3,4].includes(n)&&detail<0&&publicSeller===null&&!sellTarget){refreshActiveNav(n);return}routeResetOfferDetail();routeCancelOfferPreview();if(n===1&&!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}if(page===3&&sellPanel==='edit'){if(cloudPublishing)return;cloudClearProductEdit();sellPanel='';}if(page===3&&sellPanel==='new'&&$('pn'))rememberSellDraft();if(n===3){sellPanel=sellTarget==='requests'?'requests':'';if(!sellTarget){cloudSellerHistoryOpen=false;demoSellerHistoryOpen=false}}if(n!==3){pickupRequest++;pickupGeoPending=false}if(n!==1&&locationPending){locationRequest++;locationPending=false;locationMessage=''}if(n!==1){routeDirectStops=false;if(n===0||!routeDirectPickup?.productId||!routeData)routeDirectPickup=null;}if(n!==0)publishNotice='';if(n===0||n===1)marketMode=n;page=n;detail=-1;publicSeller=null;subScreens.length=0;render();if(n===1&&!from.trim()&&!guideIsActive())useMyLocation();if(n===3&&cloudUser)cloudLoadProducts();if((n===0||n===1)&&cloudReady)cloudLoadMarket();if((n===2||n===3)&&cloudUser)cloudLoadReservations();if((n===3||n===4)&&cloudUser)cloudLoadOwnSchedule();if(n===4&&cloudUser){cloudLoadReviews();cloudLoadWatches();cloudLoadMarket();cloudCheckAdminAccess();stripeCheckSandboxAccess()}}
+function go(n,sellTarget=''){if($('inboxDialog')?.open)closeInbox();if(n===2&&page===2&&buyerTripMapId){buyerTripCloseMap();return}if(page===1&&n!==1&&buyerTripRouteId)buyerTripLeaveRoute();if(n!==2)buyerTripMapId=null;if(n===page&&[0,1,2,3,4].includes(n)&&detail<0&&publicSeller===null&&!sellTarget){refreshActiveNav(n);return}routeResetOfferDetail();routeCancelOfferPreview();if(n===1&&!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}if(page===3&&sellPanel==='edit'){if(cloudPublishing)return;cloudClearProductEdit();sellPanel='';}if(page===3&&sellPanel==='new'&&$('pn'))rememberSellDraft();if(n===3){if(sellPanel==='edit-minimized'&&sellTarget!=='resume-edit')cloudClearProductEdit();sellPanel=sellTarget==='resume-edit'?'edit':sellTarget==='requests'?'requests':'';if(!sellTarget){cloudSellerHistoryOpen=false;demoSellerHistoryOpen=false}}if(n!==3){pickupRequest++;pickupGeoPending=false}if(n!==1&&locationPending){locationRequest++;locationPending=false;locationMessage=''}if(n!==1){routeDirectStops=false;if(n===0||!routeDirectPickup?.productId||!routeData)routeDirectPickup=null;}if(n!==0)publishNotice='';if(n===0||n===1)marketMode=n;page=n;detail=-1;publicSeller=null;subScreens.length=0;render();if(n===1&&!from.trim()&&!guideIsActive())useMyLocation();if(n===3&&cloudUser)cloudLoadProducts();if((n===0||n===1)&&cloudReady)cloudLoadMarket();if((n===2||n===3)&&cloudUser)cloudLoadReservations();if((n===3||n===4)&&cloudUser)cloudLoadOwnSchedule();if(n===4&&cloudUser){cloudLoadReviews();cloudLoadWatches();cloudLoadMarket();cloudCheckAdminAccess();stripeCheckSandboxAccess()}}
 function pushSubScreen(){routeCancelOfferPreview();subScreens.push({detail,amount,publicSeller})}
 function backSubScreen(){const previous=subScreens.pop();if(previous){detail=previous.detail;amount=previous.amount;publicSeller=previous.publicSeller}else{detail=-1;publicSeller=null}render();window.scrollTo(0,0);cloudLoadMarket(false)}
 function sellerKey(p){if(p.cloud)return 'cloud:'+p.sellerId;return myPublication(p)?'own':JSON.stringify([String(p.seller||'Pārdevējs').trim().toLocaleLowerCase('lv'),String(p.place||'').trim().toLocaleLowerCase('lv')])}
@@ -1195,7 +1204,7 @@ function mapCountryForProduct(p,point){
  if(mapCountryCache.size>=6000)mapCountryCache.delete(mapCountryCache.keys().next().value);mapCountryCache.set(key,found);return found
 }
 function mapWorldSummaryMode(){
- return page===0&&detail<0&&publicSeller===null&&nearbyScope==='all'&&!nearbyPanel&&!nearbyProduct&&activeMapMode===0&&activeMap&&activeMap.getZoom()<=MAP_COUNTRY_ZOOM;
+ return page===0&&detail<0&&publicSeller===null&&nearbyScope==='all'&&!nearbyPanel&&!nearbyFlowActive&&!nearbyHasFilter()&&activeMapMode===0&&activeMap&&activeMap.getZoom()<=MAP_COUNTRY_ZOOM;
 }
 function mapWorldSummaryGroups(rows,map){
  const size=map.getSize();
@@ -1597,8 +1606,8 @@ function maybeInitialMapLocation(){
 function locateOnMap(automatic=false){
   if(mapLocating||page!==0)return;
   const status=$('mapStatus'),button=$('mapLocate');
-  if(!navigator.geolocation){mapLocationStatus=automatic?'':'Ierīce neatbalsta atrašanās vietu.';if(status)status.textContent=mapLocationStatus;if(nearbyPanel==='offers'&&nearbyScope==='near')render();return}
-  mapLocating=true;mapLocationStatus=automatic?'':'Nosakām atrašanās vietu…';if(status)status.textContent=mapLocationStatus;if(button){button.disabled=true;button.setAttribute('aria-busy','true')}if(nearbyPanel==='offers'&&nearbyScope==='near')render();
+  if(!navigator.geolocation){mapLocationStatus=automatic?'':'Ierīce neatbalsta atrašanās vietu.';if(status)status.textContent=mapLocationStatus;if(nearbyFlowPanels.includes(nearbyPanel)&&nearbyScope==='near')render();return}
+  mapLocating=true;mapLocationStatus=automatic?'':'Nosakām atrašanās vietu…';if(status)status.textContent=mapLocationStatus;if(button){button.disabled=true;button.setAttribute('aria-busy','true')}if(nearbyFlowPanels.includes(nearbyPanel)&&nearbyScope==='near')render();
   const finish=(message)=>{mapLocating=false;mapLocationStatus=message;if(page===0){const st=$('mapStatus'),b=$('mapLocate');if(st)st.textContent=message;if(b){b.disabled=false;b.removeAttribute('aria-busy')}if(detail<0&&publicSeller===null&&nearbyScope==='near')render()}};
   const failed=()=>finish(automatic&&nearbyScope!=='near'?'':'Atrašanās vietu neizdevās noteikt. Pārbaudi pārlūka atļaujas.');
   try{navigator.geolocation.getCurrentPosition(pos=>{
@@ -1765,7 +1774,8 @@ function nearbyAdvanceCityAuto(data,scope){
  nearbyCityAutoPhase=next.phase;nearbyCityRadius=next.radius;return previous!==next.radius;
 }
 function nearbyItems(base=nearbyBaseItems(),forMap=false,ignoreProduct=false){
- let items=base.filter(p=>ignoreProduct||!nearbyProduct||p.name===nearbyProduct);
+ const words=query.toLowerCase().split(/[,; ]+/).filter(Boolean);
+ let items=base.filter(p=>ignoreProduct||routeCategoryMatches(p)&&(!words.length||words.some(w=>p.name.toLowerCase().includes(w))));
  if(!forMap&&nearbyScope==='all'&&!nearbyScopeChosen&&marketCurrent?.scope.kind==='viewport')items=items.filter(p=>marketPointIn(marketViewport(0),p));
  if(nearbyScope==='city'){if(nearbyCity)items=items.filter(p=>nearbyCityMatchProduct(p,nearbyCity));else if(!forMap)return []}
  if(nearbyScope==='near'){
@@ -1774,8 +1784,10 @@ function nearbyItems(base=nearbyBaseItems(),forMap=false,ignoreProduct=false){
  }
  return items;
 }
-function nearbyHasFilter(){return !!nearbyProduct||nearbyScope!=='all'}
-function nearbyApplyDefaultScope(){if(nearbyScopeChosen||nearbyPanel!=='offers'||!mapUserPoint)return false;nearbyScope='near';nearbyScopeChosen=true;return true}
+let nearbyFlowActive=false;
+const nearbyFlowPanels=['filters','offers','review','trip'];
+function nearbyHasFilter(){return !!query.trim()||routeCategorySet.size>0||nearbyScope!=='all'}
+function nearbyApplyDefaultScope(){if(nearbyScopeChosen||!nearbyFlowPanels.includes(nearbyPanel)||!mapUserPoint)return false;nearbyScope='near';nearbyScopeChosen=true;return true}
 function nearbySetScope(scope){if(!['all','near','city'].includes(scope))return;nearbyOpenCategory='';nearbyScopeChosen=true;nearbyScope=scope;nearbyCityOpen=false;nearbyCityActive=-1;render();if(scope==='city'&&nearbyCity)nearbyFocusCity();else if(scope==='near'&&mapUserPoint)focusMapAround(mapUserPoint,nearbyRadius)}
 function nearbyCityKey(s){return String(s||'').trim().normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('lv')}
 function nearbyCityMatches(place,city){const key=nearbyCityKey(city);return !!key&&(nearbyCityKey(place)===key||String(place||'').split(/[,;()]/).some(part=>nearbyCityKey(part)===key))}
@@ -1808,7 +1820,7 @@ function nearbyCityInput(){
  return '<label for="nearbyCity">Pilsēta</label><div class="nearby-city-field"><input type="text" id="nearbyCity" role="combobox" aria-autocomplete="list" aria-controls="nearbyCitySuggestions" aria-expanded="'+nearbyCityOpen+'" '+(nearbyCityOpen&&nearbyCityActive>=0?'aria-activedescendant="nearbyCityOption'+nearbyCityActive+'" ':'')+'value="'+esc(nearbyCityQuery)+'" placeholder="Ieraksti pilsētas nosaukumu" autocomplete="off" autocorrect="off" spellcheck="false" onfocus="nearbyOpenCity()" oninput="nearbySearchCity(this.value)" onkeydown="nearbyCityKeys(event)"></div><div class="nearby-city-options" id="nearbyCitySuggestions" role="listbox" aria-label="Pilsētu ieteikumi" '+(nearbyCityOpen?'':'hidden')+'>'+(nearbyCityOpen?nearbyCitySuggestionHTML():'')+'</div><small id="nearbyCitySelected" '+(!nearbyCity||nearbyCityKey(nearbyCityQuery)===nearbyCityKey(nearbyCity)?'hidden':'')+'>'+ (nearbyCity?'Atlasītā vieta: '+esc(nearbyCity):'')+'</small>';
 }
 function nearbySetRadius(value){const n=Number(value);if(![5,20,50].includes(n))return;nearbyRadius=n;filterPreferenceSave();render();if(nearbyScope==='near')focusMapAround(mapUserPoint,n)}
-function nearbyResetFilters(){nearbyScope='all';nearbyCity='';nearbyCityQuery='';nearbyCityOpen=false;nearbyCityActive=-1;nearbyStartCityAuto('');nearbyProduct='';nearbyRadius=20}
+function nearbyResetFilters(){nearbyScope='all';nearbyCity='';nearbyCityQuery='';nearbyCityOpen=false;nearbyCityActive=-1;nearbyStartCityAuto('');nearbyProduct='';query='';routeCategorySet.clear();routeCategoryProductFilters.clear();nearbyRadius=20}
 function nearbyClearFilters(){mapInitialViewportChanged=true;nearbyScopeChosen=false;nearbyResetFilters();filterPreferenceSave();render();if(activeMap&&activeMapMode===0)activeMap.fitBounds([[55.6,20.8],[58.2,28.4]],{padding:[35,40]});marketScheduleLoad()}
 function nearbyShowResults(){mapInitialViewportChanged=true;nearbyPanel='';render();if(nearbyScope==='city'&&nearbyCity)nearbyFocusCity();else if(nearbyScope==='near'&&mapUserPoint)focusMapAround(mapUserPoint,nearbyRadius);else fitMapOffers()}
 function nearbyDemoPending(i){return null}
@@ -1920,10 +1932,10 @@ function nearbyOfferCard(p,selected=false,grouped=false,tripFlow=false,foldTitle
 function nearbyFilterForm(options,items){
  const waiting=nearbyScope==='near'&&!mapUserPoint,chooseCity=nearbyScope==='city'&&!nearbyCity;
  const scopeButton=(value,label)=>'<button type="button" aria-pressed="'+(nearbyScope===value)+'" onclick="nearbySetScope(\''+value+'\')">'+label+'</button>';
- let h='<div class="nearby-search"><label for="nearbyProduct">Produkts</label><select id="nearbyProduct" onchange="nearbySelect(this.value)"><option value="">Visi produkti</option>'+options.map(name=>'<option value="'+esc(name)+'" '+(name===nearbyProduct?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select><label>Kur meklēt?</label><div class="nearby-scope" role="group" aria-label="Meklēšanas vieta">'+scopeButton('near','Manā apkārtnē')+scopeButton('city','Pilsēta')+scopeButton('all','Visā Latvijā')+'</div>'+(nearbyScope==='all'&&!nearbyScopeChosen?'<small>Redzamās kartes zonas piedāvājumi. Izvēlies “Visā Latvijā”, lai meklētu plašāk.</small>':'');
+ let h='<div class="nearby-search"><label>Kur meklēt?</label><div class="nearby-scope" role="group" aria-label="Meklēšanas vieta">'+scopeButton('near','Manā apkārtnē')+scopeButton('city','Pilsēta')+scopeButton('all','Visā Latvijā')+'</div>'+(nearbyScope==='all'&&!nearbyScopeChosen?'<small>Redzamās kartes zonas piedāvājumi. Izvēlies “Visā Latvijā”, lai meklētu plašāk.</small>':'');
  if(nearbyScope==='city'){h+=nearbyCityInput();if(nearbyCity)h+='<div class="nearby-city-radius"><label for="nearbyCityRadius">Apkārtne ap pilsētas centru</label><select id="nearbyCityRadius" onchange="nearbySetCityRadius(this.value)"><option value="auto" '+(nearbyCityAuto?'selected':'')+'>Automātiski · '+nearbyCityRadius+' km</option>'+CITY_RADIUS_STEPS.map(n=>'<option value="'+n+'" '+(!nearbyCityAuto&&n===nearbyCityRadius?'selected':'')+'>'+n+' km</option>').join('')+'</select></div><small class="nearby-distance-note">Pilsētas nosaukums vai atrašanās vieta izvēlētajā rādiusā (taisnā līnijā).</small>'}
  if(nearbyScope==='near')h+='<div class="nearby-distance-row"><div><label for="nearbyRadius">Rādiuss</label><select id="nearbyRadius" onchange="nearbySetRadius(this.value)">'+[5,20,50].map(n=>'<option value="'+n+'" '+(n===nearbyRadius?'selected':'')+'>'+n+' km</option>').join('')+'</select></div>'+locationFieldButton('nearbyLocate','locateOnMap()',mapLocating)+'</div><small class="nearby-distance-note">'+(waiting?(mapLocationStatus||'Lai atrastu tuvākos piedāvājumus, atļauj noteikt atrašanās vietu.'):'Attālums taisnā līnijā no tavas atrašanās vietas.')+'</small>';
- h+='<div class="nearby-search-actions"><button type="button" class="route-step-secondary" onclick="nearbyClearFilters()" '+(!nearbyHasFilter()?'disabled':'')+'>Notīrīt</button><button type="button" onclick="nearbyShowResults()" '+(waiting||chooseCity||!marketScopeReady()?'disabled':'')+'>Rādīt kartē'+(!waiting&&!chooseCity?' · '+items.length:'')+'</button></div></div>';
+ h+='<div class="route-filter-fields"><label>Produktu kategorijas</label>'+routeCategoryButtons(routeSameStopModel({ready:true},true))+'</div></div>';
  return h;
 }
 function mapIcon(name){
@@ -1936,9 +1948,9 @@ function locationFieldButton(id,action,pending,disabled=false){
 }
 function paintLocationFieldButton(id,pending,disabled=false){const button=$(id);if(!button)return;const title=pending?'Nosakām atrašanās vietu…':'Noteikt atrašanās vietu atkārtoti';button.disabled=!!(pending||disabled);button.setAttribute('aria-busy',String(!!pending));button.setAttribute('aria-label',title);button.title=title}
 function marketNearbyAction(){
- if(page===0){nearbyToggle('offers');return}
- nearbyPanel='offers';nearbyOpenCategory='';nearbyCityOpen=false;nearbyCityActive=-1;
- const defaultApplied=nearbyApplyDefaultScope();go(0);
+ if(page===0&&(nearbyFlowActive||nearbyFlowPanels.includes(nearbyPanel))){nearbyFlowActive=false;nearbyPanel='';render();return}
+ nearbyFlowActive=true;nearbyPanel='filters';nearbyOpenCategory='';nearbyCityOpen=false;nearbyCityActive=-1;
+ const defaultApplied=nearbyApplyDefaultScope();if(page===0)render();else go(0);
  if(defaultApplied)focusMapAround(mapUserPoint,nearbyRadius);
 }
 function marketRouteAction(){
@@ -1950,18 +1962,34 @@ function marketRouteAction(){
   }
   routeNavigateStep(routeLastPanelStep);return
  }
- if(page===0){nearbyPanel='';nearbyCityOpen=false;nearbyCityActive=-1}
+ if(page===0){nearbyPanel='';nearbyFlowActive=false;nearbyCityOpen=false;nearbyCityActive=-1}
  if(routeData&&!routeCurrentStep())routeOpenSteps=new Set([routeLastPanelStep]);
  go(1);
 }
 function routeDraftStopCount(){return cloudUser?new Set(cloudTripItems().filter(o=>!o.booked&&precisePickup(o.product)).map(o=>JSON.stringify([sellerKey(o.product),productCoords(o.product)]))).size:0}
 function routeDraftBadgeHTML(){const count=routeDraftStopCount();return count?'<b class="route-draft-badge" aria-label="'+count+' plānotās pieturas">'+count+'</b>':''}
 function marketTabs(){
- const offersOpen=page===0&&nearbyPanel==='offers',routeOpen=page===1&&Boolean(routeCurrentStep());
+ const offersOpen=page===0&&(nearbyFlowActive||nearbyFlowPanels.includes(nearbyPanel)),routeOpen=page===1&&Boolean(routeCurrentStep());
  return '<div class="market-tabs" role="group" aria-label="'+uiHTML('map.search')+'"><button type="button" class="market-nearby-tab" data-guide="map-offers" aria-pressed="'+offersOpen+'" aria-expanded="'+offersOpen+'" '+(page===0?'aria-controls="nearbySheet" ':'')+'onclick="marketNearbyAction()">'+mapIcon('pin')+'<span>'+uiHTML('map.nearby')+'</span></button><button type="button" class="market-route-tab" aria-pressed="'+routeOpen+'" aria-expanded="'+routeOpen+'" '+(page===1?'aria-controls="routeFlowSheet" ':'')+'onclick="marketRouteAction()">'+mapIcon('route')+'<span>'+uiHTML('map.onRoute')+'</span>'+routeDraftBadgeHTML()+'</button></div>';
 }
 function nearbyTool(icon,label,action,attrs='',badge=''){return '<button type="button" class="nearby-tool" aria-label="'+esc(label)+'" title="'+esc(label)+'" onclick="'+action+'" '+attrs+'>'+mapIcon(icon)+(badge!==''?'<span class="nearby-tool-badge">'+esc(badge)+'</span>':'')+'</button>'}
-function nearbyToggle(panel){if(panel==='offers'&&nearbyPanel!=='offers')nearbyOpenCategory='';if(panel==='trip'&&!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}nearbyPanel=nearbyPanel===panel?'':panel;const defaultApplied=nearbyApplyDefaultScope();nearbyCityOpen=false;nearbyCityActive=-1;render();if(defaultApplied)focusMapAround(mapUserPoint,nearbyRadius)}
+function nearbyToggle(panel){
+ if(['review','trip'].includes(panel)&&!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}
+ if(nearbyFlowPanels.includes(panel)){nearbyFlowActive=true;if(nearbyPanel==='filters'&&panel!=='filters')routeRecentRemember()}
+ nearbyPanel=nearbyPanel===panel?'':panel;
+ const defaultApplied=nearbyApplyDefaultScope();nearbyCityOpen=false;nearbyCityActive=-1;render();if(defaultApplied)focusMapAround(mapUserPoint,nearbyRadius);
+}
+function nearbyOpenStep(panel){if(nearbyPanel!==panel)nearbyToggle(panel)}
+function nearbyPanelTools(items){
+ if(!nearbyFlowActive&&!nearbyFlowPanels.includes(nearbyPanel))return '';
+ const trips=cloudUser?cloudTripItems():[],stops=pickupGroups(trips.filter(o=>precisePickup(o.product)),o=>o.product).length;
+ return '<div class="route-flow-actions">'+[['filters','filter','Filtri',''],['offers','list','Piedāvājumi',items.length],['review','basket','Pārskats',trips.length],['trip','route','Pieturas',stops]].map(([panel,icon,label,count])=>'<button type="button" class="route-flow-tool" aria-pressed="'+(nearbyPanel===panel)+'" onclick="nearbyToggle(\''+panel+'\')">'+mapIcon(icon)+'<span>'+label+'</span>'+(count!==''?'<b>'+count+'</b>':'')+'</button>').join('')+'</div>';
+}
+function nearbyTripStopsHTML(){
+ const trips=cloudTripItems().filter(o=>precisePickup(o.product)),groups=pickupGroups(trips,o=>o.product);
+ if(!groups.length)return '<p class="nearby-empty">Vēl nav atzīmētu saņemšanas pieturu.</p>';
+ return '<p class="route-summary-info">Saņemšanas vietas. Braukšanas secību un laikus aprēķinās, veidojot maršrutu.</p>'+groups.map(g=>'<section class="pickup-group-section">'+pickupGroupHeader(g)+g.entries.map(o=>'<p>'+esc(o.product.name)+' · '+esc(o.amount)+' '+esc(o.product.unit)+'</p>').join('')+'</section>').join('')+cloudFeedbackHTML();
+}
 function nearbySelect(value){nearbyOpenCategory='';nearbyProduct=value;render();marketScheduleLoad()}
 let nearbyOpenCategory='',nearbySortPreference='auto';
 function nearbySortMode(){
@@ -2009,22 +2037,25 @@ function nearbyGroupedResults(items){
  }).join('');
 }
 function nearbySheet(items,options,unknown){
- if(!nearbyPanel||(!cloudUser&&nearbyPanel==='trip'))return '<section id="nearbySheet" hidden></section>';
+ if(!nearbyPanel||(!cloudUser&&['review','trip'].includes(nearbyPanel)))return '<section id="nearbySheet" hidden></section>';
  let title='',content='';
- if(nearbyPanel==='offers'){
-  title=uiText('map.offers');
+ if(nearbyPanel==='filters'){
+  title='Filtri';content=nearbyFilterForm(options,items);
+ }else if(nearbyPanel==='offers'){
+  title='Piedāvājumi';
   const waiting=nearbyScope==='near'&&!mapUserPoint,chooseCity=nearbyScope==='city'&&!nearbyCity;
-  content=nearbyFilterForm(options,items);
+  if(!marketScopeReady()&&!waiting&&!chooseCity)content+=cloudMarketStatus();
   if(waiting)content+='<p class="nearby-empty">Nosaki atrašanās vietu, lai redzētu piedāvājumus savā apkārtnē.</p>';
   else if(chooseCity)content+='<p class="nearby-empty">Izvēlies pilsētu.</p>';
-  else{if(marketTruncated)content+='<p class="nearby-note">Rādīta daļa piedāvājumu. Sašaurini meklēšanas zonu vai filtru.</p>';content+='<div class="nearby-results-label"><strong>'+items.length+' '+(items.length===1?'piedāvājums':'piedāvājumi')+'</strong><small>Bez priekšapmaksas'+'</small></div>'+nearbyGroupedResults(items);if(!items.length)content+='<p class="nearby-empty">Nav atbilstošu piedāvājumu. Pamēģini citus filtrus.</p>'}
+  else if(marketScopeReady()){if(marketTruncated)content+='<p class="nearby-note">Rādīta daļa piedāvājumu. Sašaurini meklēšanas zonu vai filtru.</p>';content+='<div class="nearby-results-label"><strong>'+items.length+' '+(items.length===1?'piedāvājums':'piedāvājumi')+'</strong><small>Bez priekšapmaksas'+'</small></div>'+nearbySortControl()+nearbySortedCards(items);if(!items.length)content+='<p class="nearby-empty">Nav atbilstošu piedāvājumu. Pamēģini citus filtrus.</p>'}
  }else if(nearbyPanel==='product'){
   const selected=nearbySelectedIndexes.map(i=>({...db.products[i],i})).filter(p=>offerVisible(p.i)&&cloudScheduleNow(p));
   title=selected.length===1?'Piedāvājums':'Piedāvājumi';
   content=selected.length?nearbyPickupCards(selected,true):'<p class="nearby-empty">Piedāvājums šobrīd nav pieejams.</p>';
+ }else if(nearbyPanel==='review'){
+  title='Pirkumu pārskats';content=cloudTripView(true,true)||'<p>Vēl nav atzīmētu produktu.</p>';
  }else if(nearbyPanel==='trip'){
-  title='Maršruta plāns';
-  content=cartView()||'<p>Vēl nav atzīmētu produktu.</p>';
+  title='Maršruts';content=nearbyTripStopsHTML();
  }else if(nearbyPanel==='settings'){
   title='Kartes iestatījumi';
   content=mapSettingsOffersHTML()+testOfferSwitch()+livePickupSellerSettings()+mapThemeControl();
@@ -2032,20 +2063,20 @@ function nearbySheet(items,options,unknown){
   title='Par karti';
   content=guideEntryHTML()+cloudMarketStatus()+'<p class="nearby-note">Testa versija · rezervācijas bez priekšapmaksas.</p><p>Pārdevēja izvēlētās atzīmes norāda saņemšanas punktu. '+(unknown?' '+unknown+' piedāvājumiem vēl nav kartes koordinātu; tie redzami sarakstā.':'')+'</p><small class="map-note"><a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Ziņot par kartes kļūdu</a></small>';
  }
- const footer=nearbyPanel==='product'&&cloudUser&&cloudTrip.size?'<div class="nearby-trip-footer"><button type="button" class="wide" onclick="cloudPlanTrip(true,'+Boolean(mapSinglePickup())+')" '+(cloudOrderAction?'disabled':'')+'>'+(mapSinglePickup()?'Sūtīt rezervācijas un rādīt maršrutu':'Rezervācijas un maršruts ›')+'</button></div>':'';
+ const ready=marketScopeReady()&&!(nearbyScope==='near'&&!mapUserPoint)&&!(nearbyScope==='city'&&!nearbyCity);
+ const flowFooter=nearbyPanel==='filters'?'<button type="button" class="route-step-secondary" onclick="nearbyClearFilters()" '+(!nearbyHasFilter()?'disabled':'')+'>Notīrīt</button><button type="button" onclick="nearbyOpenStep(\'offers\')" '+(!ready?'disabled':'')+'>Skatīt piedāvājumus · '+items.length+'</button>':nearbyPanel==='offers'?'<button type="button" class="route-step-secondary" onclick="nearbyOpenStep(\'filters\')">‹ Filtri</button><button type="button" onclick="nearbyOpenStep(\'review\')" '+(!cloudUser||!cloudTrip.size?'disabled':'')+'>Pārskats · '+(cloudUser?cloudTrip.size:0)+'</button>':nearbyPanel==='review'?'<button type="button" class="route-step-secondary" onclick="nearbyOpenStep(\'offers\')">‹ Piedāvājumi</button><button type="button" onclick="nearbyOpenStep(\'trip\')" '+(!cloudTrip.size?'disabled':'')+'>Pieturas</button>':nearbyPanel==='trip'?'<button type="button" onclick="cloudPlanTrip(true,false)" '+(!cloudTripItems().some(o=>precisePickup(o.product))||cloudOrderAction?'disabled':'')+'>Aprēķināt maršrutu</button>':'';
+ const footer=nearbyFlowPanels.includes(nearbyPanel)?'<div class="route-flow-footer">'+flowFooter+'</div>':nearbyPanel==='product'&&cloudUser&&cloudTrip.size?'<div class="nearby-trip-footer"><button type="button" class="wide" onclick="cloudPlanTrip(true,'+Boolean(mapSinglePickup())+')" '+(cloudOrderAction?'disabled':'')+'>'+(mapSinglePickup()?'Sūtīt rezervācijas un rādīt maršrutu':'Rezervācijas un maršruts ›')+'</button></div>':'';
  return '<section class="nearby-sheet" id="nearbySheet" data-panel="'+esc(nearbyPanel)+'" aria-label="'+esc(title)+'"><div class="nearby-sheet-head"><h2>'+esc(title)+'</h2>'+nearbyTool('minimize','Minimizēt paneli',"nearbyPanel='';render()")+'</div><div class="nearby-sheet-body" id="nearbySheetBody">'+content+'</div>'+footer+'</section>';
 }
 function nearbyPage(){
- const base=nearbyBaseItems(),scopeItems=nearbyPanel==='offers'?nearbyItems(base,false,true):[],options=[...new Set([...base.map(p=>p.name),...(nearbyScope==='all'&&nearbyScopeChosen&&nearbyProduct?[...marketCache.values()].flatMap(x=>x.products.filter(p=>testOffersEnabled||!p.testOffer).map(p=>p.name)):[])])],nameCounts=countCategoryEntries(scopeItems,p=>p.name);
- options.sort((a,b)=>(nameCounts.get(b)||0)-(nameCounts.get(a)||0)||a.localeCompare(b,'lv'));
- if(nearbyProduct&&!options.includes(nearbyProduct))options.push(nearbyProduct);
+ const base=nearbyBaseItems(),options=[];
  const items=nearbyItems(base),mapItems=nearbyItems(base,true),unknown=mapItems.filter(p=>!productCoords(p)).length,tripCount=cloudUser?cloudTrip.size:0;
  const pane=(name)=>'aria-expanded="'+(nearbyPanel===name)+'" aria-controls="nearbySheet"';
  const status=!cloudReady?'Savienojamies…':cloudMarketError?'Kļūda · atjaunot':cloudMarketLoading?'Ielādē…':marketTruncated?'Rādīta daļa piedāvājumu · pietuvini karti':'';
- const controls=cloudUser&&(tripCount||nearbyPanel==='trip')?'<div class="nearby-tools-top">'+nearbyTool('route',uiText('map.plan'),"nearbyToggle('trip')",pane('trip'),tripCount)+'</div>':'';
+ const controls=cloudUser&&tripCount&&!nearbyFlowActive&&!nearbyFlowPanels.includes(nearbyPanel)?'<div class="nearby-tools-top">'+nearbyTool('route',uiText('map.plan'),"nearbyToggle('trip')",pane('trip'),tripCount)+'</div>':'';
  const lower='<div class="nearby-tools-bottom">'+nearbyTool('locate',uiText('map.location'),'locateOnMap()','id="mapLocate" '+(mapLocating?'disabled aria-busy="true"':''))+nearbyTool('info','Informācija par karti un pamācība',"nearbyToggle('info')",pane('info'))+'</div>';
- const statusBar='<div class="nearby-map-notices">'+(testOffersEnabled?'<button type="button" class="nearby-status-chip test-mode-chip" onclick="nearbyToggle(\'offers\')">TESTA DATI</button>':'')+(nearbyScope==='city'&&nearbyCity&&!mapItems.length?'<small class="map-message" role="status">Nav atbilstošu piedāvājumu.</small>':nearbyScope==='city'&&nearbyCity&&unknown===mapItems.length&&unknown>0?'<small class="map-message" role="status">Piedāvājumiem nav norādītas kartes koordinātas.</small>':'')+(nearbyHasFilter()?'<button type="button" class="nearby-status-chip" onclick="nearbyToggle(\'offers\')">'+esc([nearbyProduct,nearbyScope==='near'?'Apkārtnē · '+nearbyRadius+' km':nearbyScope==='city'?(nearbyCity?nearbyCity+' · '+nearbyCityRadius+' km':'Pilsēta'):''].filter(Boolean).join(' · '))+'</button>':'')+(status?'<button type="button" class="nearby-status-chip" onclick="nearbyToggle(\'info\')">'+esc(status)+'</button>':'')+'<small id="marketFetchStatus" class="map-message" role="status"></small><small class="map-message" id="mapStatus" role="status">'+esc(mapLocationStatus)+'</small><small class="map-message" id="mapTileStatus" role="status"></small>'+(publishNotice?'<small class="map-message" role="status">'+esc(publishNotice)+'</small>':'')+'</div>';
- return '<div class="nearby-stage'+(!cloudUser?' guest-map':'')+'">'+map(mapItems,true)+'<div class="nearby-mode">'+marketTabs()+'</div>'+controls+'<div class="nearby-tools-left"'+(guideIsActive()&&laukurGuideSteps[laukurGuideIndex]?.gearForeground?' data-guide-foreground style="z-index:6"':'')+'>'+nearbyTool('gear','Kartes iestatījumi',"nearbyToggle('settings')",pane('settings'))+'</div>'+lower+statusBar+activeDriveShortcut()+livePickupBanner()+livePickupQueue()+nearbySheet(items,options,unknown)+'</div>';
+ const statusBar='<div class="nearby-map-notices">'+(testOffersEnabled?'<button type="button" class="nearby-status-chip test-mode-chip" onclick="nearbyToggle(\'offers\')">TESTA DATI</button>':'')+(nearbyScope==='city'&&nearbyCity&&!mapItems.length?'<small class="map-message" role="status">Nav atbilstošu piedāvājumu.</small>':nearbyScope==='city'&&nearbyCity&&unknown===mapItems.length&&unknown>0?'<small class="map-message" role="status">Piedāvājumiem nav norādītas kartes koordinātas.</small>':'')+(nearbyHasFilter()?'<button type="button" class="nearby-status-chip" onclick="nearbyToggle(\'offers\')">'+esc([routeCatalogSelectionText(),query.trim(),nearbyScope==='near'?'Apkārtnē · '+nearbyRadius+' km':nearbyScope==='city'?(nearbyCity?nearbyCity+' · '+nearbyCityRadius+' km':'Pilsēta'):''].filter(Boolean).join(' · '))+'</button>':'')+(status?'<button type="button" class="nearby-status-chip" onclick="nearbyToggle(\'info\')">'+esc(status)+'</button>':'')+'<small id="marketFetchStatus" class="map-message" role="status"></small><small class="map-message" id="mapStatus" role="status">'+esc(mapLocationStatus)+'</small><small class="map-message" id="mapTileStatus" role="status"></small>'+(publishNotice?'<small class="map-message" role="status">'+esc(publishNotice)+'</small>':'')+'</div>';
+ return '<div class="nearby-stage'+(!cloudUser?' guest-map':'')+((nearbyFlowActive||nearbyFlowPanels.includes(nearbyPanel))?' nearby-flow-active':'')+'">'+map(mapItems,true)+'<div class="nearby-mode">'+marketTabs()+'</div>'+controls+'<div class="nearby-tools-left"'+(guideIsActive()&&laukurGuideSteps[laukurGuideIndex]?.gearForeground?' data-guide-foreground style="z-index:6"':'')+'>'+nearbyTool('gear','Kartes iestatījumi',"nearbyToggle('settings')",pane('settings'))+'</div>'+lower+statusBar+activeDriveShortcut()+livePickupBanner()+livePickupQueue()+'<div class="nearby-control-dock"><div id="nearbyPanelTools">'+nearbyPanelTools(items)+'</div>'+nearbySheet(items,options,unknown)+'</div></div>';
 }
 function routeReady(){return Boolean(from.trim()&&to.trim())}
 
@@ -2074,7 +2105,7 @@ function routePatchOfferBody(body,html){
 }
 let routeRenderContext=null;
 function refreshRouteResults(){
- if(!$('routeFullscreen'))return;
+ if(!$('routeFullscreen')){if(page===0&&nearbyPanel==='filters'){const active=document.activeElement,field=active?.id==='routeQuery',selection=field?[active.selectionStart,active.selectionEnd]:null,choice=active?.dataset.choiceId;render();if(field&&$('routeQuery')){$('routeQuery').focus({preventScroll:true});$('routeQuery').setSelectionRange(...selection)}else if(choice)[...document.querySelectorAll('[data-choice-id]')].find(x=>x.dataset.choiceId===choice)?.focus({preventScroll:true});else if(active?.id)$(active.id)?.focus({preventScroll:true})}return;}
  syncAutomaticStops();const d=routeDashboard(),n=routeCurrentStep();const motionPrevious=panelMotionBefore(n?'route:'+n:'');
  const mapHost=$('routeMapArea');mapRequest=null;
  const html=d.ready?map(routeMapItems(d),true):workspaceBackgroundMap(true);if(!$('laukurMap'))mapHost.innerHTML=html;mapHost.hidden=false;mapHost.inert=!d.ready;if(d.ready)mapHost.removeAttribute('aria-hidden');else mapHost.setAttribute('aria-hidden','true');
@@ -2082,7 +2113,7 @@ function refreshRouteResults(){
  $('routeTopSummary').innerHTML=routeTopSummary(d);
  $('routePanelTools').innerHTML=routePanelTools(d,n);
  const panel=$('routeFlowSheet'),body=$('routeFlowBody'),old=Number(panel.dataset.step),scroll=body.scrollTop;
- panel.hidden=!n||n===4&&!!d.plan?.directPickup;panel.dataset.step=String(n);
+ panel.hidden=!n;panel.dataset.step=String(n);
  const tab=document.querySelector('.market-route-tab');if(tab){tab.setAttribute('aria-pressed',String(Boolean(n)));tab.setAttribute('aria-expanded',String(Boolean(n)));tab.querySelector('.route-draft-badge')?.remove();const badge=routeDraftBadgeHTML();if(badge)tab.insertAdjacentHTML('beforeend',badge)} 
  $('routeFlowTitle').textContent=routeStepTitles[n]||'';
  $('routeFlowClose').hidden=routePicking();$('routeFlowClose').setAttribute('onclick',d.ready?'routeMinimizePanel()':'go(0)');
@@ -2153,7 +2184,7 @@ function routeStopPopup(route,index){
  return '<h3>'+esc('Pietura '+(index+1)+' · '+(g?.seller||point.seller))+'</h3><p>'+esc(point.place||'')+'</p><strong>Ierašanās ap '+esc(stopArrival(route.arrivals[index],index))+'</strong><p>'+stopWait+' min saņemšanai</p>'+(g?g.items.map(o=>'<small>'+esc(o.icon)+' '+esc(o.name)+' · '+o.amount+' '+esc(o.unit)+'</small>').join(''):'');
 }
 
-const routeStepTitles=['','Maršruts','Filtri','Piedāvājumi pa ceļam','Maršruta pieturas','Izvēlies maršrutu','Pirkumu pārskats'];
+const routeStepTitles=['','Maršruts','Filtri','Piedāvājumi','Maršruts','Izvēlies maršrutu','Pirkumu pārskats'];
 let routeDirectPickup=null,routeDirectStops=false,routeLastPanelStep=2,routeOpenSteps=new Set([1]),routeFilterOpen=false,routeOfferPreviewTimer=null,routeOfferDetailKey=null,routeOfferGridScroll=0;
 function routeDashboard(){
  const ready=!!routeData,picking=routePicking(),selection=ready?selectedStops():null,plan=ready&&!picking?activeStopPlan(selection):null,candidates=ready&&!picking?routeCandidates():[],items=candidates.filter(p=>offerAvailableOnRoute(p,selection,plan)),shown=ready?(plan||routeData):null;
@@ -2224,7 +2255,7 @@ function routeRecentRemember(){
  routeRecentMemory.set(key,rows);try{localStorage.setItem(key,JSON.stringify(rows))}catch(e){}
 }
 function routeCatalogActiveTab(){return routeCatalogTab|| (routeRecentRead().length?'recent':'all')}
-function routeSetCatalogTab(tab){if(!['recent','all'].includes(tab))return;routeCatalogTab=tab;routePaintCategories(routeDashboard().sameStop)}
+function routeSetCatalogTab(tab){if(!['recent','all'].includes(tab))return;routeCatalogTab=tab;routePaintCategories(page===0?routeSameStopModel({ready:true},true):routeDashboard().sameStop)}
 function routeCatalogChoose(button){
  const row=routeCatalogValidate({group:button.dataset.group,value:button.dataset.value,label:button.dataset.label,icon:button.dataset.icon});if(!row)return;
  const current=routeCategoryProductFilters.get(row.group)?.key||'';
@@ -2244,7 +2275,7 @@ function routeCatalogGrid(model){
  const tab=routeCatalogActiveTab(),recent=routeRecentRead(),clear='<button type="button" class="route-category-chip route-category-reset" data-choice-id="clear" aria-pressed="'+(!routeCategorySet.size)+'" onclick="routeToggleCategory(\'all\')"><span aria-hidden="true">🧺</span><span>Bez filtra</span></button>';
  if(tab==='recent')return '<div class="route-category-grid">'+clear+recent.map(r=>routeCatalogChip(r,model)).join('')+'</div>'+(recent.length?'':'<p class="route-catalog-empty">Šeit parādīsies pēdējos maršrutos izmantotie produkti.</p>');
  const broad=routeRankedCategories().map(([group,icon,label])=>({group,icon,label,value:''}));
- const offers=loadedCategoryOffers().filter(p=>marketInScope(p)&&(!routeData||routeDistance(p)<=radius));
+ const offers=page===0?nearbyItems(nearbyBaseItems(),false,true):loadedCategoryOffers().filter(p=>marketInScope(p)&&(!routeData||routeDistance(p)<=radius));
  const types=rankCategoryEntries(productIconGroups,offers,categoryOfferIcon).map(([icon,label])=>{
   const group=routeCategoryGroups.find(g=>g[3].includes(icon));return group?{group:group[0],icon,label,value:'icon:'+icon}:null;
  }).filter(Boolean);
@@ -2260,7 +2291,7 @@ function countCategoryEntries(items,keyFor){
 function rankCategoryEntries(entries,items,keyFor){const counts=countCategoryEntries(items,keyFor);return [...entries].sort((a,b)=>(counts.get(b[0])||0)-(counts.get(a[0])||0))}
 function loadedCategoryOffers(){return db.products.filter((p,i)=>p&&offerVisible(i))}
 function routeRankedCategories(){
- const offers=loadedCategoryOffers().filter(p=>marketInScope(p)&&(!routeData||routeDistance(p)<=radius));
+ const offers=page===0?nearbyItems(nearbyBaseItems(),false,true):loadedCategoryOffers().filter(p=>marketInScope(p)&&(!routeData||routeDistance(p)<=radius));
  return rankCategoryEntries(routeCategoryGroups,offers,categoryGroupKey);
 }
 function rankedProductIcons(){return rankCategoryEntries(productIconGroups,loadedCategoryOffers(),categoryOfferIcon)}
@@ -2276,17 +2307,19 @@ function routeChoiceLabel(key){
 // Full coverage requires all actual product choices at one pickup. Broad categories are
 // intentionally broad until the buyer refines them to a named product.
 function routeOfferScopeReady(){return !cloudMarketError&&marketCurrent?.key===marketKey(marketScope())}
-function routeSameStopModel(d){
+function routeSameStopModel(d,nearby=false){
  const stars=new Map(),groups=[],partials=[],choices=new Map(),optionStars=new Map(),productStars=new Map();
  // A selection may reload pinned data without changing the route search scope.
  // Keep the already loaded scope usable instead of briefly removing recommendations.
  if(!d?.ready||!routeCategorySet.size||!routeOfferScopeReady())return {stars,groups,partials,choices,optionStars,productStars};
  const wanted=[...routeCategorySet],words=query.toLowerCase().split(/[,; ]+/).filter(Boolean);
- const eligible=marketScopedProducts().filter(p=>offerVisible(p.i)&&precisePickup(p)&&p.sellerId&&!myPublication(p)&&available(p.i)>=1&&(!p.testOffer||stripeSandboxAllowed));
+ const scoped=nearby?nearbyItems(nearbyBaseItems(),false,true):marketScopedProducts();
+ if(nearby)for(const p of scoped){const key=categoryGroupKey(p),name=routeProductChoiceKey(p.name);if(!routeCategorySet.has(key)||!name)continue;if(!choices.has(key))choices.set(key,new Map());choices.get(key).set(name,p.name)}
+ const eligible=scoped.filter(p=>offerVisible(p.i)&&precisePickup(p)&&p.sellerId&&!myPublication(p)&&available(p.i)>=1&&(!p.testOffer||stripeSandboxAllowed));
  for(const g of pickupGroups(eligible)){
   const initialKeys=new Set(g.entries.map(categoryGroupKey));if(!wanted.some(k=>initialKeys.has(k)))continue;
-  const km=routeDistance(g.product);if(km>radius)continue;
-  const entries=g.entries.filter(p=>offerAvailableOnRoute(p,d.selection,d.plan)).map(p=>({...p,routeKm:km}));
+  const km=nearby?0:routeDistance(g.product);if(!nearby&&km>radius)continue;
+  const entries=nearby?g.entries:g.entries.filter(p=>offerAvailableOnRoute(p,d.selection,d.plan)).map(p=>({...p,routeKm:km}));
   const keys=new Set(entries.map(categoryGroupKey));
   for(const p of entries){const key=categoryGroupKey(p),name=routeProductChoiceKey(p.name);if(!routeCategorySet.has(key)||!name)continue;if(!choices.has(key))choices.set(key,new Map());if(!choices.get(key).has(name))choices.get(key).set(name,p.name)}
   if(entries.length<2)continue;
@@ -2330,7 +2363,7 @@ function routeSameStopHint(model){
  if(!model||!routeCategorySet.size)return '';
  const n=routeCategorySet.size;
  let h=model.stars.size?'<small><span class="laukur-tip-mark" aria-hidden="true">✦</span> Šī kategorija pieejama kopā ar visām pašreizējām izvēlēm vienā pieturā. Lai precizētu konkrētu produktu, izvēlies tā nosaukumu zem kategorijām.</small>':'';
- if(n>=2&&model.groups.length)h+='<button type="button" class="wide route-step-secondary" onclick="routePreviewOffers()">✦ Visas '+n+' izvēles vienā pieturā · '+model.groups.length+'</button>';
+ if(n>=2&&model.groups.length)h+='<button type="button" class="wide route-step-secondary" onclick="'+(page===0?"nearbyOpenStep(\'offers\')":"routePreviewOffers()")+'">✦ Visas '+n+' izvēles vienā pieturā · '+model.groups.length+'</button>';
  else if(n>=2&&marketScopeReady())h+='<small>Pašlaik nav vienas pieturas ar visām '+n+' izvēlēm.</small>';
  if(model.partials.length)h+='<small>'+model.partials.length+' pieturās pieejamas vairākas, bet ne visas izvēles.</small>';
  return h;
@@ -2592,10 +2625,10 @@ function routeNavigationAppButton(provider,enabled){
  return '<button type="button" class="route-nav-app" aria-label="'+label+'" title="'+label+'" onclick="routeOpenNavigation(\''+provider+'\')" '+(!enabled?'disabled':'')+'><img src="'+routeNavigationIcons[provider]+'" width="36" height="36" alt=""></button>';
 }
 function routeStopsFooter(d){
- const s=routeNavigationState(d),back='<button type="button" class="route-step-secondary" onclick="routeNavigateStep(6)">‹ Pārskats</button>';
- if(!s.total)return back+'<button type="button" onclick="routeMinimizePanel()">Karte</button>';
- if(s.sent!==s.total||cloudOrderAction)return back+'<button type="button" onclick="routeSendFromStops()" '+(!s.canSend?'disabled':'')+'>'+(cloudOrderAction?'Nosūta…':'Sūtīt rezervācijas un rādīt maršrutu')+'</button>';
- return back+(buyerTripRouteId&&buyerTripById(buyerTripRouteId)?activeDriveLaunchHTML(buyerTripRouteId):routeNavigationAppButton('google',s.enabled)+routeNavigationAppButton('waze',s.enabled));
+ const s=routeNavigationState(d);
+ if(!s.total)return '<button type="button" onclick="routeMinimizePanel()">Karte</button>';
+ if(s.sent!==s.total||cloudOrderAction)return '<button type="button" onclick="routeSendFromStops()" '+(!s.canSend?'disabled':'')+'>'+(cloudOrderAction?'Nosūta…':'Sūtīt rezervācijas un rādīt maršrutu')+'</button>';
+ return (buyerTripRouteId&&buyerTripById(buyerTripRouteId)?activeDriveLaunchHTML(buyerTripRouteId):routeNavigationAppButton('google',s.enabled)+routeNavigationAppButton('waze',s.enabled));
 }
 function routeStopBookingLabel(group){
  if(!group?.items?.length||!cloudOrdersReady||cloudOrdersError)return '';
@@ -2700,23 +2733,23 @@ function routeResults(d=routeDashboard()){
  return routeStepShell(3,'<div id="routeProductsContent">'+(routeOpenSteps.has(3)?routeProductsContent(d):'')+'</div>',d)+routeStepShell(6,'<div id="routeReviewContent">'+(routeOpenSteps.has(6)?routeReviewContent(d):'')+'</div>',d)+routeStepShell(4,'<div id="routeReserveContent">'+(routeOpenSteps.has(4)?routeReserveContent(d):'')+'</div>',d);
 }
 function routeCurrentStep(){return routeData?([...routeOpenSteps][0]||0):1}
-function routeTopSummary(d){
- if(d.plan?.directPickup&&[0,4].includes(routeCurrentStep())){
+function routeDirectPickupContent(d){
   const state=routeNavigationState(d),g=d.plan.stops[0];
   const pickup=routeDirectPickup?.pickupEta,scheduled=pickup&&Number.isFinite(Date.parse(pickup)),depart=scheduled?Date.parse(pickup)-d.plan.duration*1000:null;
   const schedule=scheduled?'<small>Saņemšana: '+esc(pickupEtaLabel(pickup))+'</small><small>'+esc(depart<Date.now()?'Lai ierastos laikā, jāizbrauc agrāk.':'Izbraukšana ap '+pickupEtaLabel(depart))+'</small>':'';
   const status=cloudOrderAction?'Nosūta rezervācijas…':state.sent===state.total&&state.total?(state.waiting?'Gaida pārdevēja apstiprinājumu':'✓ Rezervācijas apstiprinātas'):!state.ready?'Pārbauda rezervācijas…':!state.canSend?'Pārbaudi produktu pieejamību un rezervāciju statusu.':'';
   return '<div class="route-full-summary" style="display:grid;gap:6px"><span><strong>'+esc(g.seller)+(g.place?' · '+esc(g.place):'')+'</strong><small>'+esc(routeKm(d.plan.distance/1000)+' · '+routeTime(d.plan.duration))+'</small>'+schedule+(status?'<small role="status">'+esc(status)+'</small>':'')+'</span>'+routeTripSummaryHTML(d)+cloudFeedbackHTML()+'<div class="route-flow-footer" style="padding:0;border:0;background:transparent;box-shadow:none">'+(state.sent===state.total&&state.total?(buyerTripRouteId&&buyerTripById(buyerTripRouteId)?activeDriveLaunchHTML(buyerTripRouteId):routeNavigationAppButton('google',state.enabled)+routeNavigationAppButton('waze',state.enabled)):'<button type="button" onclick="routeSendFromStops()" '+(!state.canSend?'disabled':'')+'>'+(cloudOrderAction?'Nosūta…':'Sūtīt rezervācijas un rādīt maršrutu')+'</button>')+'</div></div>';
- }
+}
+function routeTopSummary(d){
  return d.ready?'<button type="button" class="route-full-summary" onclick="'+(routeAllOptions.length>1&&!routePicking()?'routeReopenAlternatives()':'routeToggleStep(1)')+'" aria-label="Rediģēt maršrutu"><span><strong>'+esc(from)+' → '+esc(to)+'</strong><small>'+esc(routePicking()?routeOptionLabel(routeData):routeStepSubtitle(2,d))+(testOffersEnabled?' · TESTA DATI':'')+'</small></span><span class="route-edit-label">Mainīt ›</span></button>':'';
 }
 function routeReopenAlternatives(){routeResetOfferDetail();routeCancelOfferPreview();if(routeAllOptions.length<2)return;clearStopPlan();routeRefreshCriteria();if(!routeAlternatives.includes(routeData)){routeDistanceCache.clear();routeData=routeAlternatives[0]}routeOpenSteps=new Set([5]);refreshRouteResults();fitMapOffers()}
 function routePanelTools(d,n){
- if(!d.ready||routePicking()||d.plan?.directPickup&&[0,4].includes(n))return '';
+ if(!d.ready||routePicking())return '';
  return '<div class="route-flow-actions">'+[[2,'filter','Filtri',''],[3,'list','Piedāvājumi',d.items.length],[6,'basket','Pārskats',d.selected],[4,'route','Pieturas',d.selection?.stops.length||0]].map(([step,icon,label,count])=>'<button type="button" class="route-flow-tool" aria-pressed="'+(step===n)+'" onclick="routeToggleStep('+step+')">'+mapIcon(icon)+'<span>'+label+'</span>'+(count!==''?'<b>'+count+'</b>':'')+'</button>').join('')+'</div>';
 }
 function routeFlowContent(n,d){
- if(n===4&&d.plan?.directPickup)return '';
+ if(n===4&&d.plan?.directPickup)return routeDirectPickupContent(d);
  return n===5?routeAlternativeContent():n===1?routeInputContent():n===2?routeFilters(d):n===3?routeProductsContent(d):n===6?routeReviewContent(d):n===4?routeReserveContent(d):'';
 }
 function routeMinimizePanel(){const n=routeCurrentStep();if([1,2,3,4,6].includes(n))routeLastPanelStep=n;routeResetOfferDetail();routeCancelOfferPreview();routeOpenSteps.clear();refreshRouteResults()}
@@ -2748,7 +2781,7 @@ function routeFlowFooter(n,d){
 }
 function routePage(){
  syncAutomaticStops();const d=routeDashboard(),n=routeCurrentStep();
- return '<div class="nearby-stage route-fullscreen'+(d.ready?' route-ready':'')+'" id="routeFullscreen"><div id="routeMapArea" '+(d.ready?'':'inert aria-hidden="true"')+'>'+(d.ready?map(routeMapItems(d),true):workspaceBackgroundMap(true))+'</div><div class="nearby-mode">'+marketTabs()+'</div><div class="route-control-dock"><div id="routeTopSummary">'+routeTopSummary(d)+'</div><div id="routePanelTools">'+routePanelTools(d,n)+'</div><section class="nearby-sheet route-flow-sheet" id="routeFlowSheet" data-step="'+n+'" '+(n&&!(n===4&&d.plan?.directPickup)?'':'hidden')+' aria-label="Maršruta plānošana"><div class="nearby-sheet-head"><h2 id="routeFlowTitle">'+esc(routeStepTitles[n]||'')+'</h2>'+nearbyTool('minimize','Minimizēt paneli',d.ready?'routeMinimizePanel()':'go(0)','id="routeFlowClose" '+(routePicking()?'hidden':''))+'</div><div class="nearby-sheet-body" id="routeFlowBody">'+routeFlowContent(n,d)+'</div><div class="route-flow-footer" id="routeFlowFooter">'+routeFlowFooter(n,d)+'</div></section></div>'+livePickupBanner()+'<small class="route-map-message" id="mapTileStatus" role="status"></small></div>';
+ return '<div class="nearby-stage route-fullscreen'+(d.ready?' route-ready':'')+'" id="routeFullscreen"><div id="routeMapArea" '+(d.ready?'':'inert aria-hidden="true"')+'>'+(d.ready?map(routeMapItems(d),true):workspaceBackgroundMap(true))+'</div><div class="nearby-mode">'+marketTabs()+'</div><div class="route-control-dock"><div id="routeTopSummary">'+routeTopSummary(d)+'</div><div id="routePanelTools">'+routePanelTools(d,n)+'</div><section class="nearby-sheet route-flow-sheet" id="routeFlowSheet" data-step="'+n+'" '+(n?'':'hidden')+' aria-label="Maršruta plānošana"><div class="nearby-sheet-head"><h2 id="routeFlowTitle">'+esc(routeStepTitles[n]||'')+'</h2>'+nearbyTool('minimize','Minimizēt paneli',d.ready?'routeMinimizePanel()':'go(0)','id="routeFlowClose" '+(routePicking()?'hidden':''))+'</div><div class="nearby-sheet-body" id="routeFlowBody">'+routeFlowContent(n,d)+'</div><div class="route-flow-footer" id="routeFlowFooter">'+routeFlowFooter(n,d)+'</div></section></div>'+livePickupBanner()+'<small class="route-map-message" id="mapTileStatus" role="status"></small></div>';
 }
 function routeToggleStep(n){
  if(routeCurrentStep()===2&&[3,4,6].includes(n)&&routeData)routeRecentRemember();
@@ -2824,7 +2857,7 @@ function routeDockTrack(){
   if(!switchLayout&&!switchStep&&previousAnimation?.playState==='running'&&old){current.boxes[id]=old;continue}
   if((switchLayout||switchStep)&&previousAnimation?.playState==='running')previousAnimation.cancel();
   const box=routeDockRect(el);if(!box)continue;current.boxes[id]=box;
-  if(!prior||!panelMotionAllowed()||(!switchLayout&&!switchStep))continue;
+  if(!prior||!panelMotionAllowed()||switchLayout||!switchStep)continue;
   try{
    if(old){
     const dx=old.x-box.x,dy=old.y-box.y;
@@ -2852,12 +2885,12 @@ function panelMotionAfter(previousKey){
  try{el.animate([{opacity:0,translate:offset,scale:'.96',transformOrigin:origin},{opacity:1,translate:'0px 0px',scale:'1',transformOrigin:origin}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})}catch{}
 }
 
-function render(){if(!cloudUser){if(page===1)page=0;marketMode=0;if(nearbyPanel==='trip')nearbyPanel=''}mapRequest=null;const isNearby=page===0&&detail<0&&publicSeller===null,priorSheet=$('nearbySheet'),sheetScroll=priorSheet?.dataset.panel===nearbyPanel?$('nearbySheetBody')?.scrollTop||0:0,cityFocus=isNearby&&nearbyCityOpen&&document.activeElement?.id==='nearbyCity',citySelection=cityFocus?[$('nearbyCity').selectionStart,$('nearbyCity').selectionEnd]:null;const workspaceOverlay=[2,3,4].includes(page),panelKey=workspacePanelKey(),priorWorkspace=$('workspacePanelBody'),panelScroll=priorWorkspace?.closest('.workspace-panel')?.dataset.workspaceKey===panelKey?priorWorkspace.scrollTop:0;const fullscreenMap=isNearby||page===1&&detail<0&&publicSeller===null||workspaceOverlay;const motionNext=workspaceOverlay?'workspace:'+page:isNearby&&nearbyPanel?'nearby:'+nearbyPanel:page===1&&detail<0&&publicSeller===null&&routeCurrentStep()?'route:'+routeCurrentStep():'';const motionPrevious=panelMotionBefore(motionNext);document.documentElement.classList.toggle('workspace-overlay-mode',workspaceOverlay);document.documentElement.classList.toggle('nearby-map-mode',fullscreenMap);document.body.classList.toggle('nearby-map-mode',fullscreenMap);let h='';if(publicSeller!==null){h=sellerPublicPage()}else if(detail>=0&&db.products[detail]?.testOffer){h='<button onclick="backSubScreen()">‹ Atpakaļ</button>'+testOfferCard({...db.products[detail],i:detail})}else if(detail>=0&&db.products[detail]?.cloud){h=cloudOfferDetail(detail)}else if(detail>=0){let p=db.products[detail];h='<button onclick="backSubScreen()">‹ Atpakaļ</button><article><div style="font-size:70px;text-align:center">'+esc(p.icon)+'</div><h2>'+esc(p.name)+'</h2>'+sellerProfileLink(detail)+' · '+esc(p.place)+(precisePickup(p)?'<small class="pickup-tag">📍 Pārdevēja norādīts saņemšanas punkts</small>':'')+'<p>€'+p.price+' / '+esc(p.unit)+' · Pieejams: '+available(detail)+' '+esc(p.unit)+'</p><label>Vēlamais daudzums</label><button onclick="amount=Math.max(1,amount-1);render()">−</button> <strong>'+amount+'</strong> <button onclick="amount=Math.min(available(detail),amount+1);render()">+</button><h3>Kopā: €'+(amount*p.price).toFixed(2)+'</h3><button class="wide" onclick="add()" '+(!offerVisible(detail)||available(detail)<amount?'disabled':'')+'>Rezervēt</button>'+(!myPublication(p)?'<div class="favorite-actions">'+favoriteButton(detail)+'<button class="contact-button" onclick="contactProduct('+detail+')">💬 Rakstīt pārdevējam</button></div>':'')+'<p>Bez priekšapmaksas.</p></article>'}
+function render(){if(!cloudUser){if(page===1)page=0;marketMode=0;if(['review','trip'].includes(nearbyPanel))nearbyPanel=''}mapRequest=null;const isNearby=page===0&&detail<0&&publicSeller===null,priorSheet=$('nearbySheet'),sheetScroll=priorSheet?.dataset.panel===nearbyPanel?$('nearbySheetBody')?.scrollTop||0:0,cityFocus=isNearby&&nearbyCityOpen&&document.activeElement?.id==='nearbyCity',citySelection=cityFocus?[$('nearbyCity').selectionStart,$('nearbyCity').selectionEnd]:null;const workspaceOverlay=[2,3,4].includes(page),panelKey=workspacePanelKey(),priorWorkspace=$('workspacePanelBody'),panelScroll=priorWorkspace?.closest('.workspace-panel')?.dataset.workspaceKey===panelKey?priorWorkspace.scrollTop:0;const fullscreenMap=isNearby||page===1&&detail<0&&publicSeller===null||workspaceOverlay;const motionNext=workspaceOverlay?'workspace:'+page:isNearby&&nearbyPanel?'nearby:'+nearbyPanel:page===1&&detail<0&&publicSeller===null&&routeCurrentStep()?'route:'+routeCurrentStep():'';const motionPrevious=panelMotionBefore(motionNext);document.documentElement.classList.toggle('workspace-overlay-mode',workspaceOverlay);document.documentElement.classList.toggle('nearby-map-mode',fullscreenMap);document.body.classList.toggle('nearby-map-mode',fullscreenMap);let h='';if(publicSeller!==null){h=sellerPublicPage()}else if(detail>=0&&db.products[detail]?.testOffer){h='<button onclick="backSubScreen()">‹ Atpakaļ</button>'+testOfferCard({...db.products[detail],i:detail})}else if(detail>=0&&db.products[detail]?.cloud){h=cloudOfferDetail(detail)}else if(detail>=0){let p=db.products[detail];h='<button onclick="backSubScreen()">‹ Atpakaļ</button><article><div style="font-size:70px;text-align:center">'+esc(p.icon)+'</div><h2>'+esc(p.name)+'</h2>'+sellerProfileLink(detail)+' · '+esc(p.place)+(precisePickup(p)?'<small class="pickup-tag">📍 Pārdevēja norādīts saņemšanas punkts</small>':'')+'<p>€'+p.price+' / '+esc(p.unit)+' · Pieejams: '+available(detail)+' '+esc(p.unit)+'</p><label>Vēlamais daudzums</label><button onclick="amount=Math.max(1,amount-1);render()">−</button> <strong>'+amount+'</strong> <button onclick="amount=Math.min(available(detail),amount+1);render()">+</button><h3>Kopā: €'+(amount*p.price).toFixed(2)+'</h3><button class="wide" onclick="add()" '+(!offerVisible(detail)||available(detail)<amount?'disabled':'')+'>Rezervēt</button>'+(!myPublication(p)?'<div class="favorite-actions">'+favoriteButton(detail)+'<button class="contact-button" onclick="contactProduct('+detail+')">💬 Rakstīt pārdevējam</button></div>':'')+'<p>Bez priekšapmaksas.</p></article>'}
 else if(page===0){h=nearbyPage()}else if(page===1){h=routePage()}
 else if(page===2){h=reservationPage()}
 else if(page===3){h=sellPage()}
 else if(page===5){h=cloudAdminPage()}
-else h=profilePage(); if(workspaceOverlay)h=workspacePanelHTML(h,panelKey);updateInboxBadges();$('main').innerHTML=h;panelMotionAfter(motionPrevious);if($('workspacePanelBody'))$('workspacePanelBody').scrollTop=panelScroll;if($('nearbySheetBody'))$('nearbySheetBody').scrollTop=sheetScroll;if(cityFocus&&$('nearbyCity')){const field=$('nearbyCity');field.focus({preventScroll:true});if(citySelection)field.setSelectionRange(...citySelection)}mountMap();mountPickupMap();$('nav').innerHTML=[[0,'🗺️','nav.map'],[2,'🧺','nav.purchases'],[4,'👤','nav.profile'],[3,'➕','nav.sell']].map(([n,icon,label])=>'<button type="button" data-guide-nav="'+n+'" '+(n===3?'class="sell-nav" id="sellNavButton" ':'')+(page===n||n===0&&page===1||page===5&&n===4?'aria-current="page" ':'')+'onclick="'+(n===0?'goMapFromNav()':'go('+n+')')+'"><b aria-hidden="true">'+(n===3?'<span class="sell-nav-icon">'+icon+'<span class="sell-nav-dot" id="sellNavDot" hidden></span></span>':icon)+'</b>'+uiHTML(label)+'</button>').join('');paintSellNavBadge();paintPurchaseRefreshState();syncMapNavHeight();sellPriceAdviceSchedule();if(isNearby&&!guideIsActive())maybeInitialMapLocation();scheduleGuideLayout()}
+else h=profilePage(); if(workspaceOverlay)h=workspacePanelHTML(h,panelKey);updateInboxBadges();$('main').innerHTML=h;panelMotionAfter(motionPrevious);if($('workspacePanelBody'))$('workspacePanelBody').scrollTop=panelScroll;if($('nearbySheetBody'))$('nearbySheetBody').scrollTop=sheetScroll;if(cityFocus&&$('nearbyCity')){const field=$('nearbyCity');field.focus({preventScroll:true});if(citySelection)field.setSelectionRange(...citySelection)}mountMap();mountPickupMap();$('nav').innerHTML=[[0,'🗺️','nav.map'],[2,'🧺','nav.purchases'],[4,'👤','nav.profile'],[3,'➕','nav.sell']].map(([n,icon,label])=>'<button type="button" data-guide-nav="'+n+'" '+(n===3?'class="sell-nav" id="sellNavButton" ':'')+(page===n||n===0&&page===1||page===5&&n===4?'aria-current="page" ':'')+'onclick="'+('workspaceNavAction('+n+')')+'"><b aria-hidden="true">'+(n===3?'<span class="sell-nav-icon">'+icon+'<span class="sell-nav-dot" id="sellNavDot" hidden></span></span>':icon)+'</b>'+uiHTML(label)+'</button>').join('');paintSellNavBadge();paintPurchaseRefreshState();syncMapNavHeight();sellPriceAdviceSchedule();if(isNearby&&!guideIsActive())maybeInitialMapLocation();scheduleGuideLayout()}
 function rememberReservationGroup(el){
   const key=el.dataset.group;if(el.open)openReservationGroups.add(key);else openReservationGroups.delete(key)
 }
@@ -4090,7 +4123,7 @@ function marketViewport(horizontal=MARKET_PRELOAD_X,vertical=horizontal===0?0:MA
  return [[55.6,20.8,58.2,28.4]]
 }
 function marketScope(){
- const full=page===0&&nearbyPanel==='offers'||detail>=0||publicSeller!==null;
+ const full=page===0&&(nearbyFlowActive||nearbyFlowPanels.includes(nearbyPanel))||detail>=0||publicSeller!==null;
  const meta={full:!!full,demo:!!testOffersEnabled};
  if(publicSeller!==null){const source=publicSeller?.kind==='cloud-seller'?publicSeller:db.products[publicSeller];if(source?.cloud)return {...meta,kind:'seller',seller:source.sellerId,full:true}}
  if(detail>=0&&db.products[detail]?.cloud)return {...meta,kind:'product',ids:[db.products[detail].cloudId],full:true};
@@ -4102,7 +4135,7 @@ function marketScope(){
   if(mapWorldSummaryMode())return {...meta,kind:'world',boxes:[]};
   if(nearbyScope==='near')return {...meta,kind:'radius',boxes:mapUserPoint?marketBoundsOf([mapUserPoint],nearbyRadius):[]};
   if(nearbyScope==='city')return {...meta,kind:'city',autoRevision:nearbyCityAutoRevision,boxes:nearbyCityCenter()?marketBoundsOf([nearbyCityCenter()],nearbyCityRadius):[]};
-  if(nearbyScopeChosen&&nearbyPanel==='offers')return {...meta,kind:'country',boxes:[[55.6,20.8,58.2,28.4]],name:nearbyProduct||''};
+  if(nearbyScopeChosen&&(nearbyFlowActive||nearbyFlowPanels.includes(nearbyPanel)))return {...meta,kind:'country',boxes:[[55.6,20.8,58.2,28.4]],name:nearbyProduct||''};
   const inner=marketViewport(0),guard=marketViewport(.18,.12),old=marketCurrent?.scope;
   // Refresh while the current view still has a margin left, rather than only when its edge arrives.
   const boxes=!marketTruncated&&old?.kind==='viewport'&&old.full===meta.full&&old.demo===meta.demo&&marketContains(old.boxes,guard)&&old.boxes.reduce((n,b)=>n+(b[2]-b[0])*(b[3]-b[1]),0)<=Math.max(.0000001,inner.reduce((n,b)=>n+(b[2]-b[0])*(b[3]-b[1]),0))*5.2?old.boxes:marketViewport();
@@ -4755,7 +4788,7 @@ function cloudToggleTripDetails(button){
  button.setAttribute('aria-expanded',String(open));details.hidden=!open;
  const arrow=button.querySelector('.basket-trip-arrow');if(arrow)arrow.textContent=open?'⌃':'⌄';
 }
-function cloudTripView(review=false){
+function cloudTripView(review=false,nearbyReview=false){
  if(!cloudTrip.size){cloudTripDetailsOpen.clear();return cloudFeedbackHTML()}
  for(const key of cloudTripDetailsOpen)if(!cloudTrip.has(key))cloudTripDetailsOpen.delete(key);
  let pending=[],total=0,allTotal=0;
@@ -4773,7 +4806,7 @@ function cloudTripView(review=false){
  }).filter(Boolean);
  const rows=pickupGroups(rowEntries,x=>x.product).map(g=>g.entries.length>1?'<section class="pickup-group-section">'+pickupGroupHeader(g)+g.entries.map(x=>x.html).join('')+'</section>':g.entries[0].html).join('');
  const valid=cloudTripItems().filter(o=>o.booked||offerVisible(o.i)&&o.amount<=available(o.i)).length;
- return '<article class="stop-plan"><div class="reservation-section-title" style="margin-top:0"><h3>Maršrutam atzīmētie produkti</h3><span class="sell-count">'+cloudTrip.size+'</span></div>'+rows+(review&&rowEntries.length?'<div class="route-total"><span>Produktu kopsumma</span><strong>€'+allTotal.toFixed(2)+'</strong></div>':'')+(pending.length?((!review||pending.length!==rowEntries.length)?'<div class="route-total"><span>Rezervēšanai</span><strong>€'+total.toFixed(2)+'</strong></div>':'')+(review&&page===1&&routeData?'':'<button type="button" class="wide" onclick="'+(page===1&&routeData?'routeNavigateStep(4)':'cloudPlanTrip(true,false)')+'" '+(cloudOrderAction?'disabled':'')+'> Pārskatīt braucienu</button>')+'<small>Maršruta izveidošana pati par sevi neko nerezervē.</small>':'')+(valid&&page!==1?'<button class="wide basket-route-secondary" onclick="cloudPlanTrip()">🚗 Izveidot maršrutu</button>':valid&&!routeData?'<p>Norādi sākumpunktu un galamērķi augšā, lai aprēķinātu maršrutu.</p>':'')+cloudFeedbackHTML()+'</article>';
+ return '<article class="stop-plan"><div class="reservation-section-title" style="margin-top:0"><h3>Maršrutam atzīmētie produkti</h3><span class="sell-count">'+cloudTrip.size+'</span></div>'+rows+(review&&rowEntries.length?'<div class="route-total"><span>Produktu kopsumma</span><strong>€'+allTotal.toFixed(2)+'</strong></div>':'')+(pending.length?((!review||pending.length!==rowEntries.length)?'<div class="route-total"><span>Rezervēšanai</span><strong>€'+total.toFixed(2)+'</strong></div>':'')+(nearbyReview||review&&page===1&&routeData?'':'<button type="button" class="wide" onclick="'+(page===1&&routeData?'routeNavigateStep(4)':'cloudPlanTrip(true,false)')+'" '+(cloudOrderAction?'disabled':'')+'> Pārskatīt braucienu</button>')+'<small>Maršruta izveidošana pati par sevi neko nerezervē.</small>':'')+(valid&&page!==1&&!nearbyReview?'<button class="wide basket-route-secondary" onclick="cloudPlanTrip()">🚗 Izveidot maršrutu</button>':valid&&!routeData?'<p>Norādi sākumpunktu un galamērķi augšā, lai aprēķinātu maršrutu.</p>':'')+cloudFeedbackHTML()+'</article>';
 }
 let cloudSingleReserveChoice=null;
 function cloudSingleReserveIsCurrent(choice){
@@ -4996,11 +5029,11 @@ function activeDriveClearLayers(){
 }
 function activeDrivePause(){
  if(activeDriveWatch!==null){try{navigator.geolocation.clearWatch(activeDriveWatch)}catch{}activeDriveWatch=null}
- if(activeDrive){activeDrive.controller?.abort();activeDrive.controller=null;activeDrive.off=0;activeDrive.point=null;activeDrive.projection=null;activeDrive.gpsMessage=activeDrive.gps?'GPS pauzēts':'GPS izslēgts'}
+ if(activeDrive){livePickupPauseTrip(activeDrive.id);activeDrive.controller?.abort();activeDrive.controller=null;activeDrive.off=0;activeDrive.point=null;activeDrive.projection=null;activeDrive.gpsMessage=activeDrive.gps?'GPS pauzēts':'GPS izslēgts'}
  activeDriveClearLayers();
 }
 function activeDriveReset(){
- activeDrivePause();activeDrive=null;activeDriveReplacement?.controller?.abort();activeDriveReplacement=null;
+ activeDrivePause();if(activeDrive)livePickupStopTrip(activeDrive.id);activeDrive=null;activeDriveReplacement?.controller?.abort();activeDriveReplacement=null;
  for(const id of ['activeDriveInfoDialog','activeDriveReplacementDialog']){const d=$(id);if(d?.open)d.close()}
 }
 function activeDriveLegendHTML(){
@@ -5026,7 +5059,7 @@ function activeDriveInfo(id){
  const t=buyerTripById(id);if(!t||!buyerTripMapRoute(t)||!cloudUser)return;
  const d=buyerTripDialog('activeDriveInfoDialog','Brauciena informācija'),orders=buyerTripOrders(t),waiting=orders.filter(o=>o.status==='pending').length;
  const canStart=activeDrive?.id!==id&&orders.some(o=>['pending','confirmed'].includes(o.status));
- d.innerHTML='<div class="cloud-cancel-form"><h3>Brauciena informācija</h3>'+(canStart&&activeDrive?'<p>Uzsākot šo braucienu, pašreizējais brauciena režīms tiks pārtraukts. Rezervācijas netiks atceltas.</p>':'')+(waiting?'<p>'+waiting+(waiting===1?' rezervācija':' rezervācijas')+' vēl gaida apstiprinājumu. Pirms saņemšanas pārbaudi statusu.</p>':'')+activeDriveLegendHTML()+(canStart?'<button type="button" class="wide route-step-secondary" data-id="'+esc(id)+'" onclick="activeDriveStart(this.dataset.id,false)">Sākt bez GPS</button>':'')+'<button type="button" class="welcome-skip" onclick="this.closest(\'dialog\').close()">Aizvērt</button></div>';
+ d.innerHTML='<div class="cloud-cancel-form"><h3>Brauciena informācija</h3>'+(canStart&&activeDrive?'<p>Uzsākot šo braucienu, pašreizējais brauciena režīms tiks pārtraukts. Rezervācijas netiks atceltas.</p>':'')+(waiting?'<p>'+waiting+(waiting===1?' rezervācija':' rezervācijas')+' vēl gaida apstiprinājumu. Pirms saņemšanas pārbaudi statusu.</p>':'')+activeDriveLegendHTML()+'<p>Ar tavu atļauju apstiprinātie pārdevēji redz GPS un atlikušo ceļu līdz savai pieturai no 30 min pirms plānotās ierašanās, kamēr Laukur ir atvērts. Kopīgošana beidzas pēc saņemšanas, atcelšanas, brauciena beigām vai ne vēlāk kā 30 min pēc plānotās ierašanās. To vari izslēgt jebkurā brīdī.</p>'+(canStart?'<button type="button" class="wide route-step-secondary" data-id="'+esc(id)+'" onclick="activeDriveStart(this.dataset.id,false)">Sākt bez GPS</button>':'')+'<button type="button" class="welcome-skip" onclick="this.closest(\'dialog\').close()">Aizvērt</button></div>';
  if(!d.open)d.showModal();
 }
 function activeDriveStart(id,gps=true){
@@ -5034,7 +5067,7 @@ function activeDriveStart(id,gps=true){
  if(!t||!route||!cloudUser||!buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status)))return;
  if(activeDrive?.id===id){buyerTripFocusMap(id);return}
  activeDriveReset();
- activeDrive={id,uid:cloudUser.id,gps:!!gps,line:t.plan.line,duration:Number(t.plan.duration)||0,distance:Number(t.plan.distance)||0,point:null,projection:null,heading:null,follow:!!gps,cameraMove:false,lastFix:0,off:0,lastRoute:0,controller:null,needsRoute:false,gpsMessage:gps?'Gaida GPS signālu…':'GPS izslēgts',routeMessage:'',signature:'',targetsKey:null};
+ activeDrive={id,uid:cloudUser.id,gps:!!gps,sharePickup:false,shareExcluded:new Set(),accuracy:null,line:t.plan.line,duration:Number(t.plan.duration)||0,distance:Number(t.plan.distance)||0,point:null,projection:null,heading:null,follow:!!gps,cameraMove:false,lastFix:0,off:0,lastRoute:0,controller:null,needsRoute:false,gpsMessage:gps?'Gaida GPS signālu…':'GPS izslēgts',routeMessage:'',signature:'',targetsKey:null};
  buyerTripFocusMap(id);activeDriveSyncStatuses();activeDriveResume();
 }
 function activeDriveFinish(){
@@ -5046,7 +5079,7 @@ function activeDriveReturn(){if(activeDrive&&cloudUser?.id===activeDrive.uid)buy
 function activeDrivePanel(t){
  const on=activeDrive?.id===t?.id,canStart=buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status));
  queueMicrotask(buyerReplacementRefresh);
- return '<section class="saved-trip-map-panel active-drive-panel">'+(on?'<div class="active-drive-panel-title"><b>🚗 Aktīvs brauciens</b>'+activeDriveInfoIcon(t.id)+'</div><div id="activeDriveStatus" class="active-drive-status" role="status">'+esc(activeDriveStatusText())+'</div><div class="active-drive-actions"><button type="button" id="activeDriveFollow" class="active-drive-follow" aria-label="Atsākt GPS sekošanu" aria-pressed="false" onclick="activeDriveLocate()" '+(!activeDrive.gps?'disabled':'')+'>'+mapIcon('locate')+'</button><button type="button" onclick="buyerTripOpenNavigation(buyerTripMapId)">Navigācija</button><button type="button" class="route-step-secondary" onclick="activeDriveFinish()">Beigt</button></div>':activeDriveLaunchHTML(t.id,canStart))+'<div id="buyerReplacementOffer" aria-live="polite"></div></section>';
+ return '<section class="saved-trip-map-panel active-drive-panel">'+(on?'<div class="active-drive-panel-title"><b>🚗 Aktīvs brauciens</b>'+activeDriveInfoIcon(t.id)+'</div><div id="activeDriveStatus" class="active-drive-status" role="status">'+esc(activeDriveStatusText())+'</div>'+activeDriveShareHTML()+'<div class="active-drive-actions"><button type="button" id="activeDriveFollow" class="active-drive-follow" aria-label="Atsākt GPS sekošanu" aria-pressed="false" onclick="activeDriveLocate()" '+(!activeDrive.gps?'disabled':'')+'>'+mapIcon('locate')+'</button><button type="button" onclick="buyerTripOpenNavigation(buyerTripMapId)">Navigācija</button><button type="button" class="route-step-secondary" onclick="activeDriveFinish()">Beigt</button></div>':activeDriveLaunchHTML(t.id,canStart))+'<div id="buyerReplacementOffer" aria-live="polite"></div></section>';
 }
 function activeDriveStatusText(){
  const d=activeDrive;if(!d)return '';
@@ -5134,9 +5167,9 @@ function activeDriveResume(){
   const point=[pos.coords.latitude,pos.coords.longitude];if(!routeNavigationPoint(point)||!Number.isFinite(pos.coords.accuracy)||pos.coords.accuracy>100||Date.now()-pos.timestamp>25000){d.gpsMessage='GPS signāls nav pietiekami precīzs';activeDrivePaint();return}
   if(Number.isFinite(pos.coords.heading)&&pos.coords.heading>=0&&pos.coords.heading<360)d.heading=pos.coords.heading;
   else if(d.point&&livePickupDistance(d.point,point)>12){const rad=Math.PI/180;d.heading=(Math.atan2((point[1]-d.point[1])*Math.cos(point[0]*rad),point[0]-d.point[0])/rad+360)%360}
-  d.point=point;d.lastFix=Date.now();d.gpsMessage='GPS aktīvs';d.projection=activeDriveProjection(d.line,point);d.off=d.projection?.distance>.18?d.off+1:0;
-  activeDriveCamera();activeDrivePaint();if(buyerTripMapId===d.id&&(d.off>=2||d.needsRoute))activeDriveReroute(d);
- },err=>{if(activeDrive!==d)return;if(err.code===1)activeDrivePause();d.gpsMessage=err.code===1?'GPS atļauja nav piešķirta':'GPS signāls nav pieejams';d.point=null;activeDrivePaint()},{enableHighAccuracy:true,maximumAge:5000,timeout:15000})}catch{d.gpsMessage='GPS nav pieejams';activeDrivePaint()}
+  d.point=point;d.accuracy=pos.coords.accuracy;d.lastFix=Date.now();d.gpsMessage='GPS aktīvs';d.projection=activeDriveProjection(d.line,point);d.off=d.projection?.distance>.18?d.off+1:0;
+  activeDriveCamera();activeDrivePaint();if(d.sharePickup)livePickupTick();if(buyerTripMapId===d.id&&(d.off>=2||d.needsRoute))activeDriveReroute(d);
+ },err=>{if(activeDrive!==d)return;if(err.code===1)activeDrivePause();else livePickupPauseTrip(d.id);d.gpsMessage=err.code===1?'GPS atļauja nav piešķirta':'GPS signāls nav pieejams';d.point=null;activeDrivePaint()},{enableHighAccuracy:true,maximumAge:5000,timeout:15000})}catch{d.gpsMessage='GPS nav pieejams';activeDrivePaint()}
 }
 async function activeDriveReroute(d){
  if(activeDrive!==d||d.controller||document.hidden||!d.point||Date.now()-d.lastFix>25000||Date.now()-d.lastRoute<90000)return;
@@ -5293,7 +5326,7 @@ function buyerTripCloseMap(){buyerReplacementClear();buyerTripMapId=null;render(
 function buyerTripFocusMap(id){
  const t=buyerTripById(id),route=buyerTripMapRoute(t);if(!route)return;
  buyerTripMapId=id;buyerTripExpanded.add(id);if(page!==2)go(2);else render();
- requestAnimationFrame(()=>{if(page!==2||buyerTripMapId!==id||!activeMap)return;const d=activeDrive?.id===id?activeDrive:null;if(d?.follow&&d.point){activeDriveCamera(true);return}if(d)d.cameraMove=true;try{activeMap.fitBounds(route.line,{paddingTopLeft:[24,145],paddingBottomRight:[24,65],maxZoom:15,animate:false})}finally{if(d)d.cameraMove=false}});
+ requestAnimationFrame(()=>{if(page!==2||buyerTripMapId!==id||!activeMap)return;const d=activeDrive?.id===id?activeDrive:null;if(d?.follow&&d.point){activeDriveCamera(true);return}if(d)d.cameraMove=true;try{const panel=document.querySelector('.active-drive-panel'),top=Math.max(145,Math.ceil(panel?.getBoundingClientRect().height||0)+24);activeMap.fitBounds(route.line,{paddingTopLeft:[24,top],paddingBottomRight:[24,65],maxZoom:15,animate:false})}finally{if(d)d.cameraMove=false}});
 }
 function buyerTripDialog(id,label){
  let d=$(id);if(!d){d=document.createElement('dialog');d.id=id;d.className='review-dialog cloud-cancel-dialog';d.setAttribute('aria-label',label);document.body.appendChild(d)}return d;
@@ -5497,8 +5530,9 @@ window.addEventListener('pagehide',()=>laukurReceiptStopArrival(false));
 const livePickupTable='laukur_live_pickup_locations',livePickupConsent=new Map(),livePickupColors=new Map();
 let livePickupRows=[],livePickupLayer=null,livePickupOwner='',livePickupBusy=false,livePickupPollBusy=false,livePickupGeneration=0,livePickupLastPoll=0,livePickupLastSend=0,livePickupMessage='';
 const livePickupPalette=['#1376d2','#ad3ec4','#d26916','#168552','#ca435e','#007c91','#8157c5','#a17616'];
-function livePickupWindow(o,now=Date.now()){const eta=Date.parse(o?.pickup_eta);return Number.isFinite(eta)&&now>=eta-1800000}
-function livePickupEligible(o){return !!(o&&o.buyer_id===cloudUser?.id&&o.status==='confirmed'&&!o.is_demo&&o.latitude!=null&&o.longitude!=null&&Number.isFinite(Date.parse(o.pickup_eta)))}
+function livePickupNotExpired(o,now=Date.now()){const eta=Date.parse(o?.pickup_eta);return Number.isFinite(eta)&&now<=eta+1800000}
+function livePickupWindow(o,now=Date.now()){const eta=Date.parse(o?.pickup_eta);return Number.isFinite(eta)&&now>=eta-1800000&&now<=eta+1800000}
+function livePickupEligible(o){return !!(o&&o.buyer_id===cloudUser?.id&&o.status==='confirmed'&&!o.is_demo&&o.latitude!=null&&o.longitude!=null&&livePickupNotExpired(o))}
 function livePickupPoint(p){return Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180}
 function livePickupDistance(a,b){const r=Math.PI/180;return 12742000*Math.asin(Math.sqrt(Math.min(1,Math.sin((a[0]-b[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((a[1]-b[1])*r/2)**2)))}
 function livePickupClip(line,point,target){
@@ -5509,37 +5543,79 @@ function livePickupClip(line,point,target){
  const part=line.slice(a,b+1).filter(livePickupPoint),stride=Math.max(1,Math.ceil(part.length/498)),sampled=part.filter((_,i)=>i%stride===0);
  if(sampled.at(-1)!==part.at(-1))sampled.push(part.at(-1));return sampled.map(p=>p.map(x=>Math.round(x*1e5)/1e5));
 }
+function livePickupTripOrders(d=activeDrive){return d&&d.uid===cloudUser?.id?buyerTripOrders(buyerTripById(d.id)):[]}
+function livePickupTripIds(id){return [...livePickupConsent].filter(([,c])=>c.tripId===id).map(([key])=>key)}
+function livePickupPauseTrip(id){
+ const ids=livePickupTripIds(id);if(!ids.length)return;
+ livePickupGeneration++;livePickupDelete(ids);livePickupPaintStatus();
+}
+function livePickupStopTrip(id){
+ const ids=livePickupTripIds(id);if(activeDrive?.id===id)activeDrive.sharePickup=false;
+ if(ids.length){for(const key of ids)livePickupConsent.delete(key);livePickupGeneration++;livePickupDelete(ids)}
+ livePickupPaintStatus();
+}
+function livePickupSyncTrip(){
+ const d=activeDrive;if(!d?.gps||!d.sharePickup||d.uid!==cloudUser?.id)return;
+ const eligible=new Set(livePickupTripOrders(d).filter(o=>livePickupEligible(o)&&!d.shareExcluded.has(o.id)).map(o=>o.id));
+ const removed=livePickupTripIds(d.id).filter(id=>!eligible.has(id));
+ if(removed.length){for(const id of removed)livePickupConsent.delete(id);livePickupGeneration++;livePickupDelete(removed)}
+ for(const id of eligible){
+  const c=livePickupConsent.get(id);
+  if(c?.tripId!==d.id)livePickupConsent.set(id,{tripId:d.id,line:[],previous:c?.previous||null});
+ }
+}
+function activeDriveShareHTML(){
+ const d=activeDrive;if(!d?.gps)return '';
+ return '<label class="active-drive-share-control"><input type="checkbox" id="activeDriveShareToggle" '+(d.sharePickup?'checked':'')+' onchange="activeDriveToggleShare(this.checked)"><span><b>Kopīgot GPS un ceļu ar pārdevējiem</b><small>No 30 min pirms līdz 30 min pēc ierašanās laika, kamēr Laukur ir atvērts.</small><small id="activeDriveShareStatus" role="status">'+esc(activeDriveShareStatus())+'</small></span></label>';
+}
+function activeDriveShareStatus(){
+ const d=activeDrive;if(!d?.sharePickup)return '';
+ const orders=livePickupTripOrders(d).filter(o=>livePickupEligible(o)&&!d.shareExcluded.has(o.id));
+ if(!orders.length)return 'Nav apstiprinātu pieturu GPS kopīgošanai.';
+ if(!orders.some(o=>livePickupWindow(o)))return 'Kopīgošana sāksies 30 min pirms ierašanās.';
+ if(!d.point||Date.now()-d.lastFix>=25000)return 'Gaida GPS signālu.';
+ return livePickupMessage||'Sāk GPS kopīgošanu…';
+}
+function activeDriveToggleShare(on){
+ const d=activeDrive;if(!d?.gps||d.uid!==cloudUser?.id)return;
+ if(on){d.sharePickup=true;d.shareExcluded.clear();livePickupLastSend=0;livePickupMessage='';livePickupSyncTrip();livePickupTick()}
+ else livePickupStopTrip(d.id);
+ livePickupPaintStatus();cloudPaintOrders();
+}
 function livePickupShareHTML(o){
  if(!livePickupEligible(o))return '';
  const enabled=livePickupConsent.has(o.id);return '<button type="button" class="buyer-purchase-menu-action" data-live-share="'+esc(o.id)+'" onclick="livePickupToggleShare(this.dataset.liveShare)" aria-pressed="'+enabled+'">'+(enabled?'Pārtraukt GPS kopīgošanu':'Kopīgot GPS · 30 min pirms ierašanās')+'</button>';
 }
 function livePickupStatusText(){if(!livePickupConsent.size)return '';return [...livePickupConsent.keys()].some(id=>livePickupWindow(cloudOrderById(id)))?(livePickupMessage||'GPS kopīgošana ieslēgta'):'GPS ieslēgsies 30 min pirms ierašanās'}
 function livePickupBanner(){return '<div class="live-pickup-banner" id="livePickupBanner" '+(livePickupConsent.size?'':'hidden')+'><span id="livePickupBannerText">'+esc(livePickupStatusText())+'</span><button type="button" onclick="livePickupStopAll()">Izslēgt</button></div>'}
-function livePickupPaintStatus(){const host=$('livePickupBanner'),txt=$('livePickupBannerText');if(host)host.hidden=!livePickupConsent.size;if(txt)txt.textContent=livePickupStatusText()}
+function livePickupPaintStatus(){const host=$('livePickupBanner'),txt=$('livePickupBannerText');if(host)host.hidden=!livePickupConsent.size;if(txt)txt.textContent=livePickupStatusText();const toggle=$('activeDriveShareToggle'),status=$('activeDriveShareStatus');if(toggle)toggle.checked=!!activeDrive?.sharePickup;if(status)status.textContent=activeDriveShareStatus()}
 async function livePickupDelete(ids){if(!ids.length||!cloudClient||!cloudUser)return;try{await cloudClient.from(livePickupTable).delete().in('reservation_id',ids)}catch(e){}}
-function livePickupStopAll(repaint=true){const ids=[...livePickupConsent.keys()];livePickupConsent.clear();livePickupGeneration++;livePickupMessage='';livePickupDelete(ids);livePickupPaintStatus();if(repaint&&cloudUser)cloudPaintOrders()}
-function livePickupReset(){livePickupConsent.clear();livePickupGeneration++;livePickupRows=[];livePickupColors.clear();livePickupOwner='';livePickupLastPoll=0;livePickupLastSend=0;livePickupMessage='';livePickupDraw();livePickupPaintStatus()}
+function livePickupStopAll(repaint=true){if(activeDrive)activeDrive.sharePickup=false;const ids=[...livePickupConsent.keys()];livePickupConsent.clear();livePickupGeneration++;livePickupMessage='';livePickupDelete(ids);livePickupPaintStatus();if(repaint&&cloudUser)cloudPaintOrders()}
+function livePickupReset(){if(activeDrive)activeDrive.sharePickup=false;livePickupConsent.clear();livePickupGeneration++;livePickupRows=[];livePickupColors.clear();livePickupOwner='';livePickupLastPoll=0;livePickupLastSend=0;livePickupMessage='';livePickupDraw();livePickupPaintStatus()}
 function livePickupToggleShare(id){
- if(livePickupConsent.has(id)){livePickupConsent.delete(id);livePickupGeneration++;livePickupDelete([id]);livePickupPaintStatus();cloudPaintOrders();return}
+ if(livePickupConsent.has(id)){if(activeDrive?.sharePickup)activeDrive.shareExcluded.add(id);livePickupConsent.delete(id);livePickupGeneration++;livePickupDelete([id]);livePickupPaintStatus();cloudPaintOrders();return}
  const o=cloudOrderById(id);if(!livePickupEligible(o)||!navigator.geolocation)return;
- if(!confirm('Kopīgot GPS atrašanās vietu un atlikušo maršrutu tikai ar '+o.seller_name+'? Kopīgošana sākas 30 minūtes pirms plānotās ierašanās, kamēr Laukur ir atvērts. Vari to jebkurā brīdī izslēgt.'))return;
- const line=displayedRoute()?.line;livePickupConsent.set(id,{line:Array.isArray(line)?line:[],previous:null});livePickupLastSend=0;livePickupMessage='';livePickupPaintStatus();cloudPaintOrders();livePickupTick();
+ if(!confirm('Kopīgot GPS atrašanās vietu un atlikušo maršrutu tikai ar '+o.seller_name+'? Kopīgošana sākas 30 minūtes pirms plānotās ierašanās un beidzas ne vēlāk kā 30 minūtes pēc tās, kamēr Laukur ir atvērts. Vari to jebkurā brīdī izslēgt.'))return;
+ const line=displayedRoute()?.line,d=activeDrive;if(d?.sharePickup&&livePickupTripOrders(d).some(o=>o.id===id)){d.shareExcluded.delete(id);livePickupConsent.set(id,{tripId:d.id,line:[],previous:null})}else livePickupConsent.set(id,{line:Array.isArray(line)?line:[],previous:null});livePickupLastSend=0;livePickupMessage='';livePickupPaintStatus();cloudPaintOrders();livePickupTick();
 }
 function livePickupPosition(){return new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:0,timeout:12000}))}
 async function livePickupTick(){
  if(!cloudUser||!cloudClient)return;const uid=cloudUser.id;
+ livePickupSyncTrip();
  for(const id of [...livePickupConsent.keys()])if(!livePickupEligible(cloudOrderById(id))){livePickupConsent.delete(id);livePickupDelete([id])}
  livePickupPaintStatus();if(document.hidden||livePickupBusy||!livePickupConsent.size||Date.now()-livePickupLastSend<10000)return;
- const ids=[...livePickupConsent.keys()].filter(id=>livePickupWindow(cloudOrderById(id)));if(!ids.length)return;
+ const d=activeDrive,driveFix=!!(d?.gps&&d.point&&Date.now()-d.lastFix<25000&&Number.isFinite(d.accuracy)&&d.accuracy<=100);
+ const ids=[...livePickupConsent.keys()].filter(id=>livePickupWindow(cloudOrderById(id))&&(!livePickupConsent.get(id)?.tripId||(driveFix&&livePickupConsent.get(id).tripId===d.id)));if(!ids.length)return;
  const generation=livePickupGeneration;livePickupBusy=true;livePickupLastSend=Date.now();
  try{
-  const pos=await livePickupPosition(),point=[pos.coords.latitude,pos.coords.longitude];
+  const pos=driveFix?{coords:{latitude:d.point[0],longitude:d.point[1],accuracy:d.accuracy,heading:d.heading}}:await livePickupPosition(),point=[pos.coords.latitude,pos.coords.longitude];
   if(uid!==cloudUser?.id||generation!==livePickupGeneration||document.hidden||!livePickupPoint(point))return;
   if(pos.coords.accuracy>150){livePickupMessage='GPS signāls nav pietiekami precīzs';return}
   const batch=[];
   for(const id of ids){
    const o=cloudOrderById(id),consent=livePickupConsent.get(id);if(!consent||!livePickupEligible(o)||!livePickupWindow(o))continue;
-   const target=[Number(o.latitude),Number(o.longitude)],line=livePickupClip(consent.line,point,target);
+   if(consent.tripId&&(activeDrive!==d||!d.sharePickup||consent.tripId!==d.id||!d.point))continue;
+   const target=[Number(o.latitude),Number(o.longitude)],line=livePickupClip(consent.tripId?d.line:consent.line,point,target);
    let heading=Number.isFinite(pos.coords.heading)&&pos.coords.heading>=0&&pos.coords.heading<360?pos.coords.heading:null;
    if(heading===null&&consent.previous&&livePickupDistance(consent.previous,point)>12){const rad=Math.PI/180,dy=(point[0]-consent.previous[0])*rad,dx=(point[1]-consent.previous[1])*rad*Math.cos(point[0]*rad);heading=(Math.atan2(dx,dy)*180/Math.PI+360)%360}
    consent.previous=point;batch.push({reservation_id:id,latitude:point[0],longitude:point[1],heading,route_line:line});
@@ -5547,7 +5623,7 @@ async function livePickupTick(){
   }
   if(!batch.length)return;
   const {error}=await cloudClient.from(livePickupTable).upsert(batch,{onConflict:'reservation_id'});
-  if(generation!==livePickupGeneration||document.hidden||uid!==cloudUser?.id){if(uid===cloudUser?.id)livePickupDelete(batch.filter(r=>!livePickupConsent.has(r.reservation_id)||document.hidden).map(r=>r.reservation_id));return}
+  if(generation!==livePickupGeneration||document.hidden||uid!==cloudUser?.id){if(uid===cloudUser?.id)livePickupDelete(batch.filter(r=>{const c=livePickupConsent.get(r.reservation_id);return !c||document.hidden||!livePickupWindow(cloudOrderById(r.reservation_id))||(c.tripId&&(activeDrive?.id!==c.tripId||!activeDrive.sharePickup||!activeDrive.point))}).map(r=>r.reservation_id));return}
   livePickupMessage=error?'GPS kopīgošana neizdevās. Mēģina vēlreiz.':'GPS atrašanās vieta tiek kopīgota';
  }catch(e){if(uid===cloudUser?.id&&generation===livePickupGeneration)livePickupMessage='GPS nav pieejams. Atļauj atrašanās vietu.'}
  finally{livePickupBusy=false;livePickupPaintStatus()}

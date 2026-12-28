@@ -3340,13 +3340,13 @@ function salePointHTML(){
   (links.length?'<div class="sale-point-row sale-point-column-head"><span>Produkts</span><span>Cena</span><span>Atlikums</span><span></span></div>'+rows:'<p class="profile-note">Šajā punktā nav produktu.</p>')+
   '<div class="sale-point-actions sale-point-add"><button type="button" onclick="salePointNewProduct(\''+id+'\')"'+disabled+'>＋ Jauns produkts</button><button type="button" class="edit-repeat" onclick="salePointAddExisting(\''+id+'\')"'+disabled+'>Pievienot jau izveidotu</button>'+(links.length&&salePoints.length>1?'<button type="button" class="edit-repeat" onclick="salePointClone(\''+id+'\')"'+disabled+'>Dublēt visus piedāvājumus</button>':'')+'</div></div>':'')+'</article>'
  }).join('');
- return '<div class="sale-point-title"><h3>Pārdošanas punkti</h3></div>'+msg+(pointHTML||'<p class="profile-note">Izveido savu pirmo pārdošanas punktu.</p>')+'<button type="button" class="wide sale-point-new" onclick="salePointCreate()"'+disabled+'>＋ Jauns pārdošanas punkts</button><p class="profile-note">Viens aktīvs punkts vienlaikus. Aktivizē ar GPS, atrodoties līdz 1 km no punkta. Pārbaude darbojas atvērtā Laukur; preču atlikums ir kopīgs visos tā paša produkta piedāvājumos.</p>'
+ return '<div class="sale-point-title"><h3>Pārdošanas punkti</h3></div>'+msg+(pointHTML||'<p class="profile-note">Izveido savu pirmo pārdošanas punktu.</p>')+'<button type="button" class="wide sale-point-new" onclick="salePointCreate()"'+disabled+'>＋ Jauns pārdošanas punkts</button><p class="profile-note">Viens aktīvs punkts vienlaikus. Aktivizē un precizē ar GPS, atrodoties līdz 500 m no punkta. Pārbaude darbojas atvērtā Laukur; preču atlikums ir kopīgs visos tā paša produkta piedāvājumos.</p>'
 }
 function salePointSessionKey(){return cloudUser?'laukur-point-presence:'+cloudUser.id:''}
 function salePointSession(){try{return sessionStorage.getItem(salePointSessionKey())||''}catch{return ''}}
 function salePointRemember(id){try{if(id)sessionStorage.setItem(salePointSessionKey(),id);else sessionStorage.removeItem(salePointSessionKey())}catch{}}
 function salePointPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(Error('gps'));return}navigator.geolocation.getCurrentPosition(p=>resolve({p_lat:p.coords.latitude,p_lng:p.coords.longitude,p_accuracy:p.coords.accuracy}),reject,{enableHighAccuracy:true,maximumAge:0,timeout:12000})})}
-const salePointErrors={accuracy:'GPS precizitāte nepietiekama; mēģini vēlreiz atklātā vietā.',outside:'Atrodies ārpus 1 km rādiusa. Izvēlies tuvāku punktu vai izveido jaunu.',not_selected:'Aktīvais punkts mainīts citā ierīcē.',open_orders:'Ir neizpildītas rezervācijas.'};
+const salePointErrors={accuracy:'GPS precizitāte nepietiekama; mēģini vēlreiz atklātā vietā.',outside:'Atrodies ārpus 500 m rādiusa. Izvēlies tuvāku punktu vai izveido jaunu.',not_selected:'Aktīvais punkts mainīts citā ierīcē.',open_orders:'Ir neizpildītas rezervācijas.'};
 async function salePointGps(id,action,background=false){
  if(!cloudUser||!salePointFind(id)||salePointGpsBusy||salePointBusy||navigator.onLine===false)return;
  const uid=cloudUser.id,p=salePointFind(id),wasActive=salePointActive(p);salePointGpsBusy=true;if(!background)salePointStatus(action==='deactivate'?'Deaktivizējam…':'Nosakām atrašanās vietu…');
@@ -3360,11 +3360,11 @@ async function salePointGps(id,action,background=false){
    if(action==='move'&&p.selected)salePointRemember(id);
    if(action==='deactivate'&&salePointSession()===id)salePointRemember('');
    if(action==='refresh'&&data.presence_until)p.presence_until=data.presence_until;
-   if(!background||wasActive!==(data.state==='active')){if(!background)salePointMessage=action==='move'?(data.moved?'Pārdošanas vieta precizēta par '+data.distance+' m.':'Vieta jau ir 20 m robežās.'):action==='deactivate'?'Punkts deaktivizēts.':data.state==='active'?'Pārdošanas punkts aktivizēts.':'Vieta pārbaudīta. Piedāvājumi būs redzami darba laikā.';await salePointLoad();cloudLoadProducts();cloudLoadMarket(false)}
+   if(!background||wasActive!==(data.state==='active')){if(!background)salePointMessage=action==='move'?(data.moved?(data.distance>0?'Pārdošanas vieta precizēta par '+data.distance+' m.':'Pārdošanas vieta precizēta.'):'Pārdošanas vieta jau sakrīt ar GPS.'):action==='deactivate'?'Punkts deaktivizēts.':data.state==='active'?'Pārdošanas punkts aktivizēts.':'Vieta pārbaudīta. Piedāvājumi būs redzami darba laikā.';await salePointLoad();cloudLoadProducts();cloudLoadMarket(false)}
   }else{
    if(data?.state==='not_selected')salePointRemember('');
    if(!background)salePointMessage=salePointErrors[data?.state]||'Darbību neizdevās apstiprināt.';
-   if(data?.state==='outside'&&p.selected&&Number(data.distance)>1000){p.presence_until=null;if(wasActive||!background){await salePointLoad();cloudLoadProducts();cloudLoadMarket(false)}}
+   if(data?.state==='outside'&&p.selected){p.presence_until=null;if(wasActive||!background){await salePointLoad();cloudLoadProducts();cloudLoadMarket(false)}}
   }
  }catch(e){if(cloudUser?.id===uid&&!background)salePointMessage='GPS vai savienojums nav pieejams. Mēģini vēlreiz.'}
  finally{if(cloudUser?.id===uid){salePointGpsBusy=false;salePointPaint()}}

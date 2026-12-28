@@ -465,7 +465,7 @@ async function refreshActiveNav(n){
   const jobs=[];
   if(n===0||n===1){if(cloudReady)jobs.push(cloudLoadMarket(true))}
   if(n===2&&cloudUser)jobs.push(cloudLoadReservations(),cloudLoadReviews(),buyerTripLoad(true));
-  if(n===3&&cloudUser){if(!cloudPublishing&&!cloudProductBusyId)jobs.push(cloudLoadProducts());jobs.push(cloudLoadReservations(),cloudLoadReviews());if(!cloudScheduleEditorOpen)jobs.push(cloudLoadOwnSchedule())}
+  if(n===3&&cloudUser){if(sellPanel==='income')jobs.push(sellerIncomeLoad());if(!cloudPublishing&&!cloudProductBusyId)jobs.push(cloudLoadProducts());jobs.push(cloudLoadReservations(),cloudLoadReviews());if(!cloudScheduleEditorOpen)jobs.push(cloudLoadOwnSchedule())}
   if(n===4&&cloudUser){jobs.push(cloudLoadReviews(),cloudLoadWatches(),cloudCheckAdminAccess());if(!cloudScheduleEditorOpen)jobs.push(cloudLoadOwnSchedule());if(!cloudProfile&&!cloudLoading)jobs.push(cloudLoadProfile())}
   await Promise.allSettled(jobs);
  }finally{navManualRefresh.delete(n);paintPurchaseRefreshState()}
@@ -2927,12 +2927,12 @@ function historyItems(){
 }
 function toggleSellPanel(panel){
  if(!cloudUser){guestLoginPrompt('Pieraksties, lai pārvaldītu pārdošanu un rezervācijas.');return}
- if(cloudPublishing||!['availability','requests','new','history'].includes(panel))return;
+ if(cloudPublishing||!['availability','requests','new','history','income'].includes(panel))return;
  if(sellPanel==='edit'){if(cloudPublishing)return;cloudClearProductEdit();}
  if(sellPanel==='new'&&$('pn'))rememberSellDraft();
  if(sellPanel==='requests'){cloudSellerHistoryOpen=false;demoSellerHistoryOpen=false}
  pickupRequest++;pickupGeoPending=false;pickupCityOpen=false;pickupCityActive=-1;pickupRows=[];pickupSearchPending=false;sellPanel=sellPanel===panel?'':panel;if(sellPanel==='new')cloudPublishMessage='';render();if(sellPanel==='new'){maybeAutoPickup();$('sellWizard')?.scrollIntoView({block:'start',behavior:'smooth'})}
- if(cloudUser){if(sellPanel==='availability'&&!cloudOwnScheduleReady)cloudLoadOwnSchedule();if(sellPanel==='requests')cloudLoadReservations();if(sellPanel==='history')cloudLoadProducts()}
+ if(cloudUser){if(sellPanel==='availability'&&!cloudOwnScheduleReady)cloudLoadOwnSchedule();if(sellPanel==='requests')cloudLoadReservations();if(sellPanel==='history')cloudLoadProducts();if(sellPanel==='income')sellerIncomeLoad()}
 }
 function sellAvailabilitySummary(){
  const ready=cloudUser?cloudOwnScheduleReady:true,active=ready&&(cloudUser?availabilityAt(cloudOwnSchedule,new Date())===true:sellerActiveAt());
@@ -2964,8 +2964,139 @@ function sellHeading(){
 }
 function sellMenu(){
  const tile=(panel,title,sub,extra='')=>'<button type="button" class="sell-menu-tile" aria-expanded="'+(sellPanel===panel||panel==='history'&&sellPanel==='edit')+'" onclick="toggleSellPanel(\''+panel+'\')"><strong>'+title+'</strong>'+extra+sub+'</button>';
- return '<div class="sell-actions sell-menu">'+tile('new','＋ '+uiHTML('nav.sell'),'<small>'+uiHTML('sell.create')+'</small>')+tile('history',uiHTML('sell.products'),'<small>'+uiHTML('sell.visible')+'</small>','<span id="sellActiveProductBadge" class="sell-request-badge-slot">'+sellActiveProductBadge()+'</span>')+tile('requests',uiHTML('sell.requests'),'<small id="sellRequestSubtitle">'+esc(sellRequestSubtitle())+'</small>','<span id="sellRequestBadge" class="sell-request-badge-slot">'+sellRequestBadge()+'</span>')+'</div>';
+ return '<div class="sell-actions sell-menu">'+tile('new','＋ '+uiHTML('nav.sell'),'<small>'+uiHTML('sell.create')+'</small>')+tile('history',uiHTML('sell.products'),'<small>'+uiHTML('sell.visible')+'</small>','<span id="sellActiveProductBadge" class="sell-request-badge-slot">'+sellActiveProductBadge()+'</span>')+tile('requests',uiHTML('sell.requests'),'<small id="sellRequestSubtitle">'+esc(sellRequestSubtitle())+'</small>','<span id="sellRequestBadge" class="sell-request-badge-slot">'+sellRequestBadge()+'</span>')+'<button type="button" class="sell-menu-tile seller-income-menu-tile" aria-expanded="'+(sellPanel==='income')+'" onclick="toggleSellPanel(\'income\')"><strong>Ienākumu uzskaite</strong><small>Atskaites ›</small></button></div>';
 }
+
+/* Seller-side report: current reservation/payment snapshots, never a tax return. */
+let sellerIncomeState=null,sellerIncomeView={period:'year',year:0,month:0,half:0};
+const sellerIncomeDateFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Riga',year:'numeric',month:'2-digit',day:'2-digit'});
+const sellerIncomeMoneyFormat=new Intl.NumberFormat('lv-LV',{style:'currency',currency:'EUR'});
+function sellerIncomeDay(value){
+ const t=Date.parse(value);return Number.isFinite(t)?sellerIncomeDateFormat.format(new Date(t)):'';
+}
+function sellerIncomeMoney(cents){return sellerIncomeMoneyFormat.format(cents/100)}
+function sellerIncomeReset(){sellerIncomeState=null;sellerIncomeView={period:'year',year:0,month:0,half:0}}
+function sellerIncomePaint(){const el=$('sellerIncomeReport');if(el)el.innerHTML=sellerIncomeHTML()}
+async function sellerIncomeLoad(){
+ if(!cloudUser||!cloudClient)return;
+ const uid=cloudUser.id;if(sellerIncomeState?.uid===uid&&sellerIncomeState.loading)return;
+ const s={uid,loading:true,ready:false,error:false,orders:[],payments:new Map()};sellerIncomeState=s;sellerIncomePaint();
+ const still=()=>sellerIncomeState===s&&cloudUser?.id===uid;
+ try{
+  for(let off=0;;off+=200){
+   const {data,error}=await cloudClient.from('reservations').select('id,seller_id,product_name,quantity,unit,price_cents,status,is_demo,created_at,updated_at').eq('seller_id',uid).order('id').range(off,off+199);
+   if(!still())return;if(error||!Array.isArray(data))throw error||Error('reservations');
+   s.orders.push(...data.filter(o=>o.seller_id===uid&&!o.is_demo));if(data.length<200)break;
+  }
+  for(let off=0;off<s.orders.length;off+=100){
+   const ids=s.orders.slice(off,off+100).map(o=>o.id);
+   const {data,error}=await cloudClient.from('reservation_payment_tests').select('reservation_id,test_mode,currency,status,amount_cents,capture_amount_cents,captured_at,transfer_status,transfer_amount_cents,transferred_at').in('reservation_id',ids);
+   if(!still())return;if(error||!Array.isArray(data))throw error||Error('payments');
+   for(const p of data)if(ids.includes(p.reservation_id))s.payments.set(p.reservation_id,p);
+  }
+  if(still()){s.ready=true;s.loadedAt=new Date().toISOString()}
+ }catch(e){if(still()){s.error=true;s.orders=[];s.payments.clear()}}
+ finally{if(still()){s.loading=false;sellerIncomePaint()}}
+}
+function sellerIncomeCents(n){const value=Number(n);return Number.isSafeInteger(value)&&value>=0?value:0}
+function sellerIncomeEntry(o,p){
+ const reserved=sellerIncomeCents(Math.round(Number(o.quantity)*Number(o.price_cents)));
+ const stripeCaptured=p&&['captured','refunded'].includes(p.status)&&!!sellerIncomeDay(p.captured_at)&&String(p.currency).toLowerCase()==='eur';
+ const amount=stripeCaptured?sellerIncomeCents(p.capture_amount_cents??p.amount_cents):0;
+ const refunded=stripeCaptured&&p.status==='refunded'?amount:0;
+ const received=o.status==='received';
+ const test=p?.test_mode===true;
+ const realStripe=stripeCaptured&&p.test_mode===false;
+ const unverified=received&&!p?reserved:0;
+ const transferred=realStripe&&p.status==='captured'&&p.transfer_status==='transferred'?sellerIncomeCents(p.transfer_amount_cents):0;
+ const date=stripeCaptured?sellerIncomeDay(p.captured_at):sellerIncomeDay(['received','cancelled','rejected'].includes(o.status)?o.updated_at:o.created_at);
+ const basis=stripeCaptured?'Stripe iekasēšanas datums':['received','cancelled','rejected'].includes(o.status)?'Rezervācijas pēdējās izmaiņas':'Rezervācijas izveidošana';
+ const method=test?'Stripe TESTS':realStripe?'Stripe':!p?(received?'Bez apstiprināta maksājuma':'Nav maksājuma'):'Maksājums nav pabeigts';
+ return {id:o.id,product:o.product_name||'Produkts',quantity:Number(o.quantity)||0,unit:o.unit||'',status:o.status,method,date,basis,reserved,received,test,realStripe,
+  gross:realStripe?amount:0,refund:realStripe?refunded:0,transferred,unverified,testGross:test?amount:0,testRefund:test?refunded:0};
+}
+function sellerIncomeEntries(){
+ const s=sellerIncomeState;if(!s?.ready||s.uid!==cloudUser?.id)return [];
+ return s.orders.map(o=>sellerIncomeEntry(o,s.payments.get(o.id))).filter(r=>r.date).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
+}
+function sellerIncomePeriodBounds(view=sellerIncomeView){
+ const now=sellerIncomeDateFormat.format(new Date()),year=Number(view.year)||Number(now.slice(0,4)),month=Number(view.month)||Number(now.slice(5,7)),half=Number(view.half)||Math.ceil(Number(now.slice(5,7))/6);
+ const startMonth=view.period==='month'?month:view.period==='half'?(half===1?1:7):1;
+ const months=view.period==='month'?1:view.period==='half'?6:12;
+ const start=String(year)+'-'+String(startMonth).padStart(2,'0')+'-01';
+ const endYear=year+Math.floor((startMonth-1+months)/12),endMonth=(startMonth-1+months)%12+1;
+ const end=String(endYear)+'-'+String(endMonth).padStart(2,'0')+'-01';
+ return {year,month,half,start,end,label:view.period==='month'?new Intl.DateTimeFormat('lv-LV',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(year,startMonth-1,15)):view.period==='half'?year+'. gada '+half+'. pusgads':year+'. gads'};
+}
+function sellerIncomeSummary(rows){
+ const totals={gross:0,refund:0,transferred:0,unverified:0,testGross:0,testRefund:0,completed:0,testCompleted:0,cancelled:0,rejected:0,open:0,unsettled:0,products:[]},products=new Map();
+ for(const r of rows){
+  for(const key of ['gross','refund','transferred','unverified','testGross','testRefund'])totals[key]+=r[key];
+  if(r.test){if(r.received)totals.testCompleted++;continue}
+  if(r.status==='cancelled')totals.cancelled++;
+  if(r.status==='rejected')totals.rejected++;
+  if(['pending','confirmed'].includes(r.status))totals.open++;
+  if(r.received){
+   totals.completed++;
+   if(!r.realStripe&&r.method!=='Bez apstiprināta maksājuma')totals.unsettled++;
+   const key=JSON.stringify([r.product,r.unit]),p=products.get(key)||{name:r.product,unit:r.unit,quantity:0,value:0};p.quantity+=r.quantity;p.value+=r.gross-r.refund+r.unverified;products.set(key,p);
+  }
+ }
+ totals.net=totals.gross-totals.refund;totals.products=[...products.values()].sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name));return totals;
+}
+function sellerIncomeReportData(){
+ const all=sellerIncomeEntries(),period=sellerIncomePeriodBounds(),rows=all.filter(r=>r.date>=period.start&&r.date<period.end),annualPeriod=sellerIncomePeriodBounds({period:'year',year:period.year}),annual=sellerIncomeSummary(all.filter(r=>r.date>=annualPeriod.start&&r.date<annualPeriod.end));
+ return {all,period,rows,totals:sellerIncomeSummary(rows),annual};
+}
+function sellerIncomeSelect(key,value){
+ if(key==='period'&&['month','half','year'].includes(value))sellerIncomeView.period=value;
+ else if(key==='year'&&Number.isInteger(+value)&&+value>=2000&&+value<=2100)sellerIncomeView.year=+value;
+ else if(key==='month'&&+value>=1&&+value<=12)sellerIncomeView.month=+value;
+ else if(key==='half'&&[1,2].includes(+value))sellerIncomeView.half=+value;
+ sellerIncomePaint();
+}
+function sellerIncomeStatus(r){return (cloudStatusLabels[r.status]||r.status)+(r.refund||r.testRefund?' · atmaksāts':'')}
+function sellerIncomeQuantity(n){return new Intl.NumberFormat('lv-LV',{maximumFractionDigits:8}).format(n)}
+function sellerIncomeStatsHTML(t){
+ const stat=(label,value,extra='')=>'<div class="seller-income-stat '+extra+'"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>';
+ return '<div class="seller-income-stats">'+stat('Stripe reālie maksājumi pēc atmaksām',sellerIncomeMoney(t.net),'seller-income-primary')+stat('Saņemts bez apstiprināta maksājuma',sellerIncomeMoney(t.unverified))+stat('Pabeigtas rezervācijas (bez testiem)',String(t.completed))+stat('Stripe pārskaitīts par neatmaksātiem darījumiem',sellerIncomeMoney(t.transferred))+stat('Atmaksātie reālie maksājumi',sellerIncomeMoney(t.refund))+stat('Atceltas / noraidītas',t.cancelled+' / '+t.rejected)+'</div><small class="seller-income-note">Summa bez apstiprināta maksājuma ir saņemto rezervāciju vērtība, nevis pierādīti ieņēmumi. Stripe pārskaitījums nav izmaksa bankas kontā.</small>'+(t.unsettled?'<small class="seller-income-note" role="status">'+t.unsettled+' saņemtām rezervācijām maksājums nav pabeigts.</small>':'')+'<div class="seller-income-test"><b>Stripe testa darījumi</b><span>'+esc(sellerIncomeMoney(t.testGross-t.testRefund))+' · '+t.testCompleted+' pabeigti</span><small>Testa summas nav īsta nauda. Atmaksāti testa maksājumi: '+esc(sellerIncomeMoney(t.testRefund))+'.</small></div>';
+}
+function sellerIncomeProductsHTML(t){
+ if(!t.products.length)return '<p class="seller-income-note">Šajā periodā nav saņemtu produktu ārpus testa maksājumiem.</p>';
+ return '<div class="seller-income-products">'+t.products.map(p=>'<div><span><b>'+esc(p.name)+'</b><small>'+esc(sellerIncomeQuantity(p.quantity)+' '+p.unit)+'</small></span><strong>'+esc(sellerIncomeMoney(p.value))+'</strong></div>').join('')+'</div><small class="seller-income-note">Daudzums atbilstoši saņemtajām rezervācijām, nevis uzmērīts faktiskais daudzums.</small>';
+}
+function sellerIncomeTransactionsHTML(rows){
+ if(!rows.length)return '<p class="seller-income-note">Šajā periodā nav darījumu.</p>';
+ return '<div class="seller-income-table-wrap"><table class="seller-income-table"><thead><tr><th>Datums / produkts</th><th>Statuss / maksājums</th><th>Summa</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.date)+'<br><b>'+esc(r.product)+'</b><small>'+esc(sellerIncomeQuantity(r.quantity)+' '+r.unit)+'</small></td><td>'+esc(sellerIncomeStatus(r))+'<small>'+esc(r.method)+'</small></td><td>'+esc(sellerIncomeMoney(r.realStripe?r.gross-r.refund:r.test&&r.testGross?r.testGross-r.testRefund:r.unverified||r.reserved))+'</td></tr>').join('')+'</tbody></table></div><small class="seller-income-note">Atvērtu, atceltu un noraidītu rezervāciju summa ir rezervētā, nevis saņemtā summa.</small>';
+}
+function sellerIncomeHTML(){
+ const s=sellerIncomeState;
+ if(!s||s.uid!==cloudUser?.id||s.loading)return '<p role="status">Ielādē ienākumu uzskaiti…</p>';
+ if(s.error||!s.ready)return '<p role="status">Neizdevās ielādēt pilnus darījumu un maksājumu datus.</p><button type="button" class="wide" onclick="sellerIncomeLoad()">Mēģināt vēlreiz</button>';
+ const {all,period,rows,totals,annual}=sellerIncomeReportData(),years=[...new Set([Number(sellerIncomeDateFormat.format(new Date()).slice(0,4)),period.year,...all.map(r=>Number(r.date.slice(0,4)))])].sort((a,b)=>b-a);
+ const option=(value,label,selected)=>'<option value="'+esc(value)+'" '+(selected?'selected':'')+'>'+esc(label)+'</option>';
+ const periodOptions=[['month','Mēnesis'],['half','Pusgads'],['year','Gads']].map(([key,title])=>'<button type="button" aria-pressed="'+(sellerIncomeView.period===key)+'" onclick="sellerIncomeSelect(\'period\',\''+key+'\')">'+title+'</button>').join('');
+ const monthOptions=Array.from({length:12},(_,i)=>option(i+1,new Intl.DateTimeFormat('lv-LV',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2026,i,1))),period.month===i+1)).join('');
+ const sub=sellerIncomeView.period==='month'?'<label>Mēnesis<select onchange="sellerIncomeSelect(\'month\',this.value)">'+monthOptions+'</select></label>':sellerIncomeView.period==='half'?'<label>Pusgads<select onchange="sellerIncomeSelect(\'half\',this.value)">'+option(1,'Janvāris–jūnijs',period.half===1)+option(2,'Jūlijs–decembris',period.half===2)+'</select></label>':'';
+ const annualValue=annual.net+annual.unverified;
+ return '<div class="seller-income-period">'+periodOptions+'</div><div class="seller-income-selects"><label>Gads<select onchange="sellerIncomeSelect(\'year\',this.value)">'+years.map(y=>option(y,y,y===period.year)).join('')+'</select></label>'+sub+'</div><h4>'+esc(period.label)+'</h4>'+sellerIncomeStatsHTML(totals)+'<div class="seller-income-limit"><div><b>'+period.year+'. gada uzskaitītā vērtība</b><strong>'+esc(sellerIncomeMoney(annualValue))+'</strong></div><small>Ietver neapstiprinātu saņemto rezervāciju vērtību, neietver testus un ienākumus ārpus Laukur. Nodokļu atvieglojumi un sliekšņi atkarīgi no ienākumu veida; šis nav nodokļa aprēķins. <a href="https://www.vid.gov.lv/lv/saimnieciskas-darbibas-veiceji" target="_blank" rel="noopener noreferrer">VID informācija</a></small></div><h4>Saņemtie produkti</h4>'+sellerIncomeProductsHTML(totals)+'<details class="seller-history-fold"><summary>Darījumu saraksts · '+rows.length+'</summary>'+sellerIncomeTransactionsHTML(rows)+'</details><small class="seller-income-note">Demo piedāvājumi izslēgti. Periodi pēc Rīgas laika; Stripe darījumiem izmanto iekasēšanas datumu, pārējiem — rezervācijas datumu vai tās pēdējās izmaiņas. Vēlākas pilnas atmaksas attēlotas pie sākotnējā maksājuma, nevis atmaksas periodā. Šis ir Laukur pārskats, nevis bankas konta izraksts vai VID deklarācija.</small><div class="seller-income-export"><button type="button" onclick="sellerIncomePrint()">Drukāt / PDF</button><button type="button" class="route-step-secondary" onclick="sellerIncomeCSV()">Excel (CSV)</button></div><button type="button" class="edit-repeat" onclick="sellerIncomeLoad()">Atjaunot datus</button>';
+}
+function sellerIncomeCSVCell(value){
+ let s=String(value??'');if(/^[\s]*[=+\-@]/.test(s))s="'"+s;
+ return '"'+s.replace(/"/g,'""')+'"';
+}
+function sellerIncomeCSV(){
+ if(!sellerIncomeState?.ready||sellerIncomeState.uid!==cloudUser?.id)return;
+ const {period,rows}=sellerIncomeReportData(),money=n=>(n/100).toFixed(2).replace('.',',');
+ const data=[['Datums','Datuma pamats','Rezervācijas ID','Produkts','Daudzums','Mērvienība','Statuss','Maksājuma veids','Rezervētā vērtība EUR','Stripe reāli iekasēts EUR','Reāla atmaksa EUR','Stripe pārskaitīts EUR','Bez maksājuma apstiprinājuma EUR','Stripe tests iekasēts EUR','Stripe testa atmaksa EUR'],...rows.map(r=>[r.date,r.basis,r.id,r.product,String(r.quantity).replace('.',','),r.unit,sellerIncomeStatus(r),r.method,money(r.reserved),money(r.gross),money(r.refund),money(r.transferred),money(r.unverified),money(r.testGross),money(r.testRefund)])];
+ const blob=new Blob(['\uFEFF'+data.map(row=>row.map(sellerIncomeCSVCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='laukur-ienakumu-uzskaite-'+period.start+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function sellerIncomePrint(){
+ if(!sellerIncomeState?.ready||sellerIncomeState.uid!==cloudUser?.id)return;
+ const {period,rows,totals}=sellerIncomeReportData(),w=window.open('','_blank');if(!w){alert('Atļauj uznirstošos logus, lai saglabātu PDF.');return}
+ w.opener=null;w.document.open();w.document.write('<!doctype html><html lang="lv"><meta charset="utf-8"><title>Laukur · Ienākumu uzskaite</title><style>body{font:13px system-ui;color:#222;max-width:900px;margin:32px auto;padding:0 12px}h1{font-size:23px}h2{font-size:17px}.seller-income-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.seller-income-stat,.seller-income-test{border:1px solid #ccc;padding:8px;break-inside:avoid}.seller-income-stat small,.seller-income-stat strong,small{display:block}.seller-income-note{margin:8px 0}.seller-income-products>div{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:5px 0}table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:7px;text-align:left;border-bottom:1px solid #ddd}tr{break-inside:avoid}.seller-income-test{margin-top:8px}.seller-income-test span{display:block}@media print{body{margin:0}}</style><h1>Laukur · Pārdevēja ienākumu uzskaite</h1><p>'+esc(cloudProfile?.farm||cloudProfile?.display_name||cloudUser.user_metadata?.full_name||'Pārdevējs')+' · '+esc(period.label)+'</p><p>Pārskats sagatavots '+esc(sellerIncomeDay(sellerIncomeState.loadedAt))+'; periodi pēc Rīgas laika. Demo piedāvājumi izslēgti. Vēlākas pilnas atmaksas attēlotas pie sākotnējā maksājuma. Šis nav bankas izraksts vai VID deklarācija.</p>'+sellerIncomeStatsHTML(totals)+'<h2>Saņemtie produkti</h2>'+sellerIncomeProductsHTML(totals)+'<h2>Darījumu saraksts</h2>'+sellerIncomeTransactionsHTML(rows)+'</html>');w.document.close();w.focus();setTimeout(()=>w.print(),200);
+}
+
 let pickupOpen=false,pickupMessage='',pickupGeoPending=false,pickupRequest=0,pickupCityOpen=false,pickupCityActive=-1,pickupRows=[],pickupTimer=null,pickupSearchPending=false;
 function removePickupMap(){}
 function mountPickupMap(){}
@@ -3481,6 +3612,7 @@ function cloudSellPage(){
   if(sellPanel==='availability')h+='<article><h3>Pārdošanas pieejamība</h3><div id="cloudScheduleQuick">'+cloudScheduleToolbar()+'</div></article>';
   h+=sellMenu();
   if(sellPanel==='requests')h+='<article><h3>Rezervācijas pieprasījumi</h3><div id="cloudIncoming">'+cloudOrdersView(true)+'</div></article>';
+  if(sellPanel==='income')h+='<article class="seller-income-panel"><h3>Ienākumu uzskaite</h3><div id="sellerIncomeReport">'+sellerIncomeHTML()+'</div></article>';
   if(sellPanel==='new')h+=sellWizardForm(d);
   if(sellPanel==='edit')h+='<article class="sell-form"><h3>'+(cloudEditIsRepublish(d)?'Publicēt atkārtoti':'Rediģēt produktu')+'</h3>'+(cloudEditIsRepublish(d)?'<p class="profile-note">Derīguma termiņš beidzies. Pārbaudi daudzumu un cenu, tad izvēlies jaunu termiņu vai Bez termiņa.</p>':'')+'<form onsubmit="publish(event)" oninput="rememberSellDraft(event)"><label for="pn">Nosaukums</label><input id="pn" maxlength="200" value="'+esc(d.name)+'" required>'+productIconField(d)+productPhotoFieldHTML()+'<label for="pq">Daudzums</label><input id="pq" type="number" min="'+(cloudEditIsRepublish(d)?'1':'0')+'" max="999999999" step="1" value="'+esc(d.qty)+'" required><label for="pu">Mērvienība</label><select id="pu">'+['kg','gab.','litri'].map(u=>'<option '+(u===d.unit?'selected':'')+'>'+u+'</option>').join('')+'</select><label for="pp">Cena par mērvienību (€)</label><input id="pp" type="number" min=".01" max="21474836.47" step=".01" value="'+esc(d.price)+'" required><div id="sellPriceAdvice" class="sell-price-advice" aria-live="polite"></div>'+(sellPanel==='edit'?'<label for="pl">Saņemšanas vieta</label><input id="pl" value="'+esc(d.place)+'" readonly>':pickupCityInput(d)+pickupForm(d))+'<label for="pd">Derīgs līdz</label><input id="pd" type="date" '+(cloudEditIsRepublish(d)?'min="'+esc(new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Riga'}).format(new Date()))+'"':'')+' value="'+esc(d.date)+'">'+sellExpiryChoicesHTML(d.date)+'<label for="pc">Apraksts (neobligāts)</label><textarea id="pc" rows="3" maxlength="500" aria-describedby="productDescriptionTips" placeholder="Piemēram, šorīt salasītas mellenes…">'+esc(d.description||'')+'</textarea><small id="productDescriptionTips" class="product-description-tip"><span aria-hidden="true" class="laukur-tip-mark">✦</span> Pircējiem noderēs informācija par izcelsmi, svaigumu, šķirni, audzēšanu, sastāvu, alergēniem, iepakojumu un uzglabāšanu.</small><button id="cloudPublishButton" class="wide" '+(cloudPublishing||pickupGeoPending||productPhotoBusy||(sellPanel!=='edit'&&!pickupSelected(d))?'disabled':'')+'>'+(cloudPublishing?'Saglabājam…':sellPanel==='edit'?cloudEditSubmitLabel(d):'Publicēt produktu')+'</button>'+(sellPanel==='edit'?'<div class="cloud-product-edit-actions"><button type="button" id="cloudEditCancel" class="route-step-secondary wide" onclick="cloudCancelProductEdit()" '+(cloudPublishing?'disabled':'')+'>Atcelt</button></div>':'')+'</form></article>';
   h+='<p id="cloudPublishStatus" class="cloud-status" role="status">'+esc(cloudPublishMessage)+'</p>';if(sellPanel==='history')h+='<article class="sell-history"><div class="sell-request-title"><h3>Mani produkti</h3></div><div id="cloudProductList">'+cloudProductList()+'</div><p class="profile-note"><span aria-hidden="true" class="laukur-tip-mark">✦</span> Ja produkti kartē nav redzami, pārbaudi savu pārdošanas pieejamību.</p></article>';
@@ -4341,7 +4473,7 @@ let cloudApprovalPolicy=null,cloudApprovalPolicyLoading=false,cloudApprovalPolic
 let cloudProblemNotices=[],cloudProblemNoticeVersion=0,cloudProblemNoticeLoading=false,cloudProblemNoticeSyncing=false,cloudProblemNoticeSeen=new Set(),cloudProblemNoticePending=new Set();
 let cloudProblemReports=new Map(),cloudProblemLoading=false,cloudProblemReady=false,cloudProblemVersion=0,cloudProblemTarget=null,cloudProblemSubmitting=false;
 const cloudProblemLabels={open:'Jauns',reviewing:'Tiek izskatīts',resolved:'Atrisināts',closed:'Slēgts'};
-function resetCloudReservations(){buyerTripReset();resetCloudQuick();cloudApprovalPolicy=null;cloudApprovalPolicyLoading=false;cloudApprovalPolicyLoadedAt=0;cloudApprovalClockOffset=0;cloudPaymentTestReady=false;resetCloudProblemNotices();cloudProblemVersion++;cloudProblemReports.clear();cloudProblemReady=false;cloudProblemLoading=false;cloudProblemSubmitting=false;cloudCloseProblem();cloudPaymentTestVersion++;cloudPaymentTestLoading=false;cloudPaymentTests.clear();correctionHelpOpen.clear();correctionDrafts.clear();correctionReasonDrafts.clear();correctionBusy.clear();correctionMessages.clear();
+function resetCloudReservations(){sellerIncomeReset();buyerTripReset();resetCloudQuick();cloudApprovalPolicy=null;cloudApprovalPolicyLoading=false;cloudApprovalPolicyLoadedAt=0;cloudApprovalClockOffset=0;cloudPaymentTestReady=false;resetCloudProblemNotices();cloudProblemVersion++;cloudProblemReports.clear();cloudProblemReady=false;cloudProblemLoading=false;cloudProblemSubmitting=false;cloudCloseProblem();cloudPaymentTestVersion++;cloudPaymentTestLoading=false;cloudPaymentTests.clear();correctionHelpOpen.clear();correctionDrafts.clear();correctionReasonDrafts.clear();correctionBusy.clear();correctionMessages.clear();
  cloudCancelTarget=null;if($('cloudCancelDialog')?.open)$('cloudCancelDialog').close();
  cloudBuyerHistoryOpen=false;cloudSellerHistoryOpen=false;cloudOrdersEpoch++;cloudOrders=[];cloudOrdersBusy=false;cloudOrdersReady=false;cloudOrdersError=false;cloudOrdersLastFull=0;cloudOrderAction=false;cloudOrderMessage='';cloudOrderFeedbackId=null;cloudOrderFeedbackError=false;cloudTrip.clear();cloudQty.clear();cloudPendingIds.clear();cloudNoticeReadVersion++;cloudNoticeReadReady=false;cloudNoticeReadLoading=false;cloudNoticeSyncing=false;cloudSeenNotices.clear();cloudNoticePending.clear();cloudRestoreNoticePending();
 }

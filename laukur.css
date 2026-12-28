@@ -1217,3 +1217,12 @@ body>header .brand-button[data-new-fact="true"] .brand-bulb{animation:klaukurBul
 #brandPulseDialog{position:fixed;inset:auto;top:calc(max(10px,env(safe-area-inset-top)) + 56px);left:12px;width:min(calc(100vw - 24px),400px);height:fit-content!important;max-height:calc(100dvh - 90px);padding:20px;margin:0;border:1px solid var(--app-night-line,#cdd9c9);border-radius:18px;background:var(--app-night-bg,#f5f5eb)!important;box-shadow:0 6px 24px #10221938;overflow:auto;opacity:1;backdrop-filter:none;}
 #brandPulseDialog::backdrop{background:#10221938;}
 #brandPulseDialog h2{margin:0 0 10px;font-size:20px}#brandPulseDialog p{margin:0 0 18px}#brandPulseDialog button{width:100%;}
+
+/* KlauKur pulse: explicit readable colors in map and workspace, light and dark. */
+#brandPulseDialog{background:#f5f5eb!important;color:#23432e!important;border-color:#cdd9c9;}
+#brandPulseDialog :is(h2,p){color:inherit!important;opacity:1;}
+#brandPulseDialog button{background:#28613d!important;color:#ffffff!important;border-color:#28613d;}
+html[data-laukur-theme=dark] #brandPulseDialog{background:#1d2b28!important;color:#e3efe7!important;border-color:#415c50;color-scheme:dark;}
+html[data-laukur-theme=dark] #brandPulseDialog :is(h2,p){color:#e3efe7!important;}
+html[data-laukur-theme=dark] #brandPulseDialog button{background:#33764d!important;color:#ffffff!important;border-color:#6b9b76;}
+#brandPulseDialog button:focus-visible{outline:2px solid #edce7e;outline-offset:3px;}

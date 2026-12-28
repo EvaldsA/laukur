@@ -1,0 +1,19 @@
+/* Beta 0.35 — compact seller point cards, with readable price and stock on mobile. */
+.sale-point-title{display:flex;align-items:center;justify-content:space-between;margin:16px 0 7px}.sale-point-title h3{margin:0;font-size:17px}
+.sale-point-card{margin:8px 0;padding:9px 10px;border:1px solid var(--app-night-line,#d4e0d1);border-radius:13px;background:var(--app-night-card,#fff)}
+.sale-point-card.active{border-color:var(--app-night-green,#28613d)}
+.sale-point-header{display:flex;align-items:center;gap:6px;min-width:0}
+.sale-point-head{display:flex;flex:1;align-items:center;text-align:left;gap:7px;min-width:0;padding:4px 0;border:0;background:transparent;color:var(--app-night-text,#23432e);border-radius:8px}
+.sale-point-heading{display:flex;flex-direction:column;flex:1;min-width:0;gap:2px}.sale-point-heading b{font-size:15px;overflow-wrap:anywhere;line-height:1.2}.sale-point-heading small{font-size:11px;line-height:1.2}
+.sale-point-pin{font-size:23px;flex:none;color:var(--app-night-green,#28613d)}.sale-point-chevron{width:15px;height:15px;flex:none;transition:transform .15s}
+.sale-point-badge{font-size:10px;font-weight:650;line-height:1.15;padding:5px 6px;border-radius:20px;max-width:84px;text-align:center;flex:none;background:var(--app-night-panel,#f2f5ee);color:var(--app-night-muted,#526b55)}
+.sale-point-badge.on{color:var(--app-night-green,#245c3b);background:var(--app-night-greenSurface,#e8f0e2)}
+.sale-point-icon.cloud-product-edit{width:34px;height:34px;padding:6px;border-radius:9px;min-width:34px;flex:none}.sale-point-icon svg{width:19px;height:19px}.sale-point-gps{border-color:var(--app-night-green,#28613d)}
+.sale-point-body{border-top:1px solid var(--app-night-line,#d4e0d1);margin-top:7px;padding-top:7px}.sale-point-address{display:block;font-size:12px;overflow-wrap:anywhere}
+.sale-point-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:9px 0}.sale-point-actions button{font-size:12px;padding:7px 9px;margin:0;line-height:1.25}
+.sale-point-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(55px,.75fr) minmax(39px,.6fr) 34px;align-items:center;gap:6px;border-bottom:1px solid var(--app-night-line,#d4e0d1);padding:8px 0;font-size:13px}
+.sale-point-column-head{font-size:11px;font-weight:650;color:var(--app-night-muted,#526b55);padding:4px 0}.sale-point-column-head span:nth-child(2),.sale-point-column-head span:nth-child(3){text-align:right}
+.sale-point-product{min-width:0;overflow-wrap:anywhere}.sale-point-product small,.sale-point-price small,.sale-point-stock small{display:block;font-size:10px;line-height:1.2;margin-top:3px}.sale-point-price,.sale-point-stock{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.sale-point-expired{color:var(--app-night-muted,#8b4034)!important}.sale-point-row.unavailable .sale-point-product strong{opacity:.68}
+.sale-point-new{font-size:14px;padding:10px 12px;background:transparent;color:var(--app-night-green,#245c3b);border-style:dashed}
+.sale-point-check{display:flex;align-items:center;gap:8px;margin:10px 0}.sale-point-check input{width:auto;margin:0}.sale-point-dialog .nearby-city-option{display:block;width:100%;margin:4px 0;text-align:left;white-space:normal}.sale-point-dialog form>small{display:block;margin-bottom:8px}
+@media(max-width:355px){.sale-point-card{padding:7px}.sale-point-row{gap:4px;grid-template-columns:minmax(0,1.2fr) minmax(48px,.7fr) minmax(32px,.5fr) 30px}.sale-point-icon.cloud-product-edit{width:30px;min-width:30px;height:30px}.sale-point-badge{max-width:62px;padding:4px;font-size:9px}}

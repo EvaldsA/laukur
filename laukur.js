@@ -449,7 +449,7 @@ function profileAccountHeading(){
  const avatar=photo?'<img class="profile-mini-avatar" src="'+esc(photo)+'" alt="" referrerpolicy="no-referrer">':'<span class="profile-mini-avatar" aria-hidden="true">'+esc(name.slice(0,1).toUpperCase())+'</span>';
  return avatar+'<span class="profile-account-heading"><small>Mans Laukur konts</small><strong>'+esc(name)+'</strong></span>'+profileAccountStatusHTML();
 }
-function profileSettingsFold(){return profileFoldStart('settings','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('gear')+'</span><span class="profile-fold-label">Laukur iestatījumi</span>','profile-card profile-settings-fold')+mapThemeControl()+uiLanguageControl()+guideEntryHTML()+profileFoldEnd()}
+function profileSettingsFold(){return profileFoldStart('settings','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('gear')+'</span><span class="profile-fold-label">Laukur iestatījumi</span>','profile-card profile-settings-fold')+mapThemeControl()+uiLanguageControl()+livePickupProfilePreferenceHTML()+guideEntryHTML()+profileFoldEnd()}
 
 function profileLegalStatusRow(url,label,version,accepted){
  const status=accepted?'Apstiprināts':'Nav apstiprināts';
@@ -5134,9 +5134,9 @@ function activeDriveStart(id,gps=true){
  const t=buyerTripById(id),route=buyerTripMapRoute(t);
  if(!t||!route||!cloudUser||!buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status)))return;
  if(activeDrive?.id===id){buyerTripFocusMap(id);return}
- const startBounds=activeDriveLaunchBounds(id);
+ const startBounds=activeDriveLaunchBounds(id),sharePickup=!!gps&&livePickupStartSharingPreference();
  activeDriveReset();
- activeDrive={id,uid:cloudUser.id,gps:!!gps,panelCollapsed:false,sharePickup:false,shareExcluded:new Set(),accuracy:null,line:t.plan.line,duration:Number(t.plan.duration)||0,distance:Number(t.plan.distance)||0,point:null,projection:null,heading:null,follow:!!gps,cameraMove:false,lastFix:0,off:0,lastRoute:0,controller:null,needsRoute:false,gpsMessage:gps?'Gaida GPS signālu…':'GPS izslēgts',routeMessage:'',signature:'',targetsKey:null};
+ activeDrive={id,uid:cloudUser.id,gps:!!gps,panelCollapsed:false,sharePickup,shareExcluded:new Set(),accuracy:null,line:t.plan.line,duration:Number(t.plan.duration)||0,distance:Number(t.plan.distance)||0,point:null,projection:null,heading:null,follow:!!gps,cameraMove:false,lastFix:0,off:0,lastRoute:0,controller:null,needsRoute:false,gpsMessage:gps?'Gaida GPS signālu…':'GPS izslēgts',routeMessage:'',signature:'',targetsKey:null};
  buyerTripFocusMap(id);activeDriveSyncStatuses();activeDriveResume();activeDriveExpandPanel(startBounds);
 }
 function activeDriveFinish(){
@@ -5680,9 +5680,7 @@ function activeDriveShareStatus(){
 }
 function activeDriveToggleShare(on){
  const d=activeDrive;if(!d?.gps||d.uid!==cloudUser?.id)return;
- if(on){d.sharePickup=true;d.shareExcluded.clear();livePickupLastSend=0;livePickupMessage='';livePickupSyncTrip();livePickupTick()}
- else livePickupStopTrip(d.id);
- livePickupPaintStatus();cloudPaintOrders();
+ livePickupSetDefaultSharing(on);
 }
 function livePickupShareHTML(o){
  if(!livePickupEligible(o))return '';
@@ -5692,7 +5690,7 @@ function livePickupStatusText(){if(!livePickupConsent.size)return '';return [...
 function livePickupBanner(){return '<div class="live-pickup-banner" id="livePickupBanner" '+(livePickupConsent.size?'':'hidden')+'><span id="livePickupBannerText">'+esc(livePickupStatusText())+'</span><button type="button" onclick="livePickupStopAll()">Izslēgt</button></div>'}
 function livePickupPaintStatus(){const host=$('livePickupBanner'),txt=$('livePickupBannerText');if(host)host.hidden=!livePickupConsent.size;if(txt)txt.textContent=livePickupStatusText();const toggle=$('activeDriveShareToggle'),status=$('activeDriveShareStatus');if(toggle)toggle.checked=!!activeDrive?.sharePickup;if(status)status.textContent=activeDriveShareStatus()}
 async function livePickupDelete(ids){if(!ids.length||!cloudClient||!cloudUser)return;try{await cloudClient.from(livePickupTable).delete().in('reservation_id',ids)}catch(e){}}
-function livePickupStopAll(repaint=true){if(activeDrive)activeDrive.sharePickup=false;const ids=[...livePickupConsent.keys()];livePickupConsent.clear();livePickupGeneration++;livePickupMessage='';livePickupDelete(ids);livePickupPaintStatus();if(repaint&&cloudUser)cloudPaintOrders()}
+function livePickupStopAll(repaint=true){if(activeDrive)activeDrive.sharePickup=false;const ids=[...livePickupConsent.keys()];livePickupConsent.clear();livePickupGeneration++;livePickupMessage='';livePickupDelete(ids);livePickupPaintStatus();if(repaint&&cloudUser){livePickupRememberSharing(false);cloudPaintOrders()}}
 function livePickupReset(){if(activeDrive)activeDrive.sharePickup=false;livePickupConsent.clear();livePickupGeneration++;livePickupRows=[];livePickupColors.clear();livePickupOwner='';livePickupLastPoll=0;livePickupLastSend=0;livePickupMessage='';livePickupDraw();livePickupPaintStatus()}
 function livePickupToggleShare(id){
  if(livePickupConsent.has(id)){if(activeDrive?.sharePickup)activeDrive.shareExcluded.add(id);livePickupConsent.delete(id);livePickupGeneration++;livePickupDelete([id]);livePickupPaintStatus();cloudPaintOrders();return}
@@ -5734,6 +5732,62 @@ const livePickupPreferencesMemory=new Map();
 function livePickupPrefKey(key){return 'laukur-live-pickup-'+key+':'+String(cloudUser?.id||'guest')}
 function livePickupPrefRead(key,fallback){const k=livePickupPrefKey(key);try{const v=localStorage.getItem(k);if(v!==null)return v}catch(e){}return livePickupPreferencesMemory.get(k)??fallback}
 function livePickupPrefWrite(key,value){const k=livePickupPrefKey(key);livePickupPreferencesMemory.set(k,String(value));try{localStorage.setItem(k,String(value))}catch(e){}}
+// The account preference is not an authorization claim; existing reservation RLS and time windows remain unchanged.
+const livePickupShareMeta='laukur_share_pickup_default',livePickupShareSaveStates=new Map();
+function livePickupSharingChoice(){
+ if(!cloudUser)return null;
+ const pending=livePickupPrefRead('buyer-share-pending','');
+ if(pending==='on'||pending==='off')return pending==='on';
+ const stored=cloudUser.user_metadata?.[livePickupShareMeta];
+ return typeof stored==='boolean'?stored:null;
+}
+function livePickupProfilePreferenceHTML(){
+ if(!cloudUser)return '';
+ const state=livePickupShareSaveStates.get(cloudUser.id);
+ return '<label class="map-settings-toggle"><input type="checkbox" id="livePickupDefaultShare" '+(livePickupSharingChoice()!==false?'checked':'')+' onchange="livePickupSetDefaultSharing(this.checked)"><span>Kopīgot GPS un ceļu ar pārdevējiem<small>Automātiski aktīvā braucienā tikai apstiprinātajiem pārdevējiem, no 30 min pirms līdz 30 min pēc plānotās ierašanās, kamēr Laukur ir atvērts.</small><small id="livePickupDefaultShareStatus" role="status">'+esc(state?.message||'')+'</small></span></label>'+'<button type="button" class="edit-repeat" id="livePickupDefaultShareRetry" onclick="livePickupRememberSharing(livePickupSharingChoice()!==false)" '+(state?.error&&!state.busy?'':'hidden')+'>Mēģināt saglabāt vēlreiz</button>';
+}
+function livePickupPaintDefaultSharing(){
+ const control=$('livePickupDefaultShare'),status=$('livePickupDefaultShareStatus'),retry=$('livePickupDefaultShareRetry'),state=livePickupShareSaveStates.get(cloudUser?.id);
+ if(control)control.checked=livePickupSharingChoice()!==false;
+ if(status)status.textContent=state?.message||'';
+ if(retry)retry.hidden=!(state?.error&&!state.busy);
+}
+async function livePickupRememberSharing(on){
+ const uid=cloudUser?.id;if(!uid)return;
+ // Keep an unsaved opt-out locally even if the network is unavailable.
+ livePickupPrefWrite('buyer-share-pending',on?'on':'off');
+ if(livePickupShareSaveStates.get(uid)?.busy){livePickupPaintDefaultSharing();return}
+ const state={busy:true,message:'Saglabājam…'};livePickupShareSaveStates.set(uid,state);livePickupPaintDefaultSharing();
+ try{
+  while(cloudUser?.id===uid){
+   const pending=livePickupPrefRead('buyer-share-pending','');
+   if(pending!=='on'&&pending!=='off')break;
+   if(!cloudClient)throw Error('offline');
+   const value=pending==='on',{data,error}=await cloudClient.auth.updateUser({data:{[livePickupShareMeta]:value}});
+   if(cloudUser?.id!==uid)return;
+   if(error||data?.user?.id!==uid||data.user.user_metadata?.[livePickupShareMeta]!==value)throw error||Error('preference');
+   cloudUser=data.user;
+   if(livePickupPrefRead('buyer-share-pending','')===pending)livePickupPrefWrite('buyer-share-pending','');
+  }
+  state.message='';
+ }catch(e){state.error=true;state.message='Izvēle saglabāta šajā ierīcē. Kontā neizdevās saglabāt — mēģini vēlreiz.'}
+ finally{state.busy=false;if(cloudUser?.id===uid)livePickupPaintDefaultSharing()}
+}
+function livePickupStartSharingPreference(){
+ const choice=livePickupSharingChoice();
+ if(choice!==null)return choice;
+ // A first-use confirmation distinguishes location permission from sharing with sellers.
+ const on=confirm('Brauciena laikā apstiprinātie pārdevēji var redzēt tavu GPS atrašanās vietu un atlikušo ceļu līdz savai pieturai no 30 min pirms plānotās ierašanās līdz 30 min pēc tās, kamēr Laukur ir atvērts.\n\nLabi — kopīgot arī turpmāk. Atcelt — doties ceļā bez kopīgošanas. Izvēli vari mainīt aktīvā braucienā vai profilā.');
+ livePickupRememberSharing(on);return on;
+}
+function livePickupSetDefaultSharing(on){
+ if(!cloudUser)return;
+ livePickupRememberSharing(!!on);
+ const d=activeDrive;
+ if(!on)livePickupStopAll(false);
+ else if(d?.gps&&d.uid===cloudUser.id){d.sharePickup=true;d.shareExcluded.clear();livePickupLastSend=0;livePickupMessage='';livePickupSyncTrip();livePickupTick()}
+ livePickupPaintStatus();cloudPaintOrders();
+}
 function livePickupViewVisible(view){return livePickupPrefRead(view+'-visible',livePickupPrefRead('visible','on'))!=='off'}
 function livePickupSellerVisible(){return livePickupViewVisible('map')||livePickupViewVisible('queue')}
 function livePickupSetVisibility(view,on){

@@ -1305,3 +1305,15 @@ body>header .beta-test-header:focus-visible{outline:2px solid #edce7e;outline-of
 html[data-laukur-theme=dark] .beta-test-status.good{background:#244735;color:#c0efcb}html[data-laukur-theme=dark] .beta-test-status.warn{background:#504524;color:#ffdfa0}html[data-laukur-theme=dark] .beta-test-status.bad{background:#562f2c;color:#ffc7be}
 .beta-test-fieldset{border:0;padding:0;margin:12px 0;min-width:0}.beta-test-fieldset legend{font-weight:700;margin-bottom:6px}.beta-test-choice{display:flex!important;align-items:center;gap:8px;padding:8px 0;cursor:pointer}.beta-test-choice input{width:18px!important;min-width:18px;margin:0!important;accent-color:#34764b}.beta-test-back{margin-bottom:4px}.beta-test-other{margin-bottom:4px}
 @media(max-width:350px){body>header .brand-test-group{gap:4px}body>header .beta-test-header{width:36px;height:36px;flex-basis:36px;padding:7px}.beta-test-content{padding-inline:10px}}
+
+/* App prompts use the shared dialog motion and theme, never browser alert/confirm. */
+.laukur-prompt-dialog{width:min(92vw,440px);max-height:88dvh;box-shadow:0 12px 42px #0004}
+.laukur-prompt-body{padding:20px;display:grid;gap:14px}
+.laukur-prompt-body h2{font-size:1.15rem;line-height:1.35;margin:0}
+.laukur-prompt-body p{margin:0;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.laukur-prompt-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.laukur-prompt-actions button{flex:1 1 124px;min-height:44px;padding:10px 14px;border:1px solid var(--app-night-line,#8ba38d);border-radius:12px;font:inherit;font-weight:650;cursor:pointer}
+.laukur-prompt-actions .laukur-prompt-cancel{background:var(--app-night-card,#f5f5eb);color:var(--app-night-text,#23432e)}
+.laukur-prompt-actions .laukur-prompt-confirm{background:#285c40;color:#fff;border-color:#528666}
+.laukur-prompt-actions button[hidden]{display:none}
+.laukur-prompt-actions button:focus-visible{outline:2px solid #d5ad58;outline-offset:3px}

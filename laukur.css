@@ -1170,3 +1170,25 @@ html[data-laukur-theme=dark] body.nearby-map-mode .nearby-stage .nearby-control-
  body.nearby-map-mode .nearby-stage :is(.route-control-dock #routeFlowSheet,.nearby-control-dock #nearbySheet):not([hidden]){overflow:auto;overscroll-behavior:contain}
  body.nearby-map-mode .nearby-stage :is(.route-control-dock #routeFlowSheet,.nearby-control-dock #nearbySheet) .nearby-sheet-body{flex:none;overflow:visible}
 }
+
+/* Seller income reporting */
+.sell-menu .seller-income-menu-tile,.sell-menu .seller-income-menu-tile[aria-expanded=true]{grid-column:1/-1;min-height:48px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;text-align:left}
+.seller-income-panel h3{margin:0 0 12px}
+.seller-income-panel h4{margin:16px 0 8px}
+.seller-income-period,.seller-income-export{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.seller-income-export{grid-template-columns:1fr 1fr;margin:12px 0 6px}
+.seller-income-period button,.seller-income-export button{margin:0;min-width:0;padding:9px 5px;font-size:13px}
+.seller-income-period button{background:var(--app-night-greenSurface,#edf2e8);color:var(--app-night-green,#28613d)}
+.seller-income-period button[aria-pressed=true]{background:var(--app-night-action,#28613d);color:#fff}
+.seller-income-selects{display:flex;gap:8px}.seller-income-selects label{flex:1;min-width:0;font-size:12px}.seller-income-selects select{margin:4px 0 0;padding:8px;font-size:14px}
+.seller-income-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seller-income-stat{display:grid;gap:6px;min-width:0;padding:10px;border:1px solid var(--app-night-line,#dce5d8);border-radius:12px;background:var(--app-night-panel,#f7f9f5)}
+.seller-income-stat small{font-size:11px;line-height:1.35}.seller-income-stat strong{font-size:17px;line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.seller-income-stat.seller-income-primary strong{color:var(--app-night-green,#28613d)}
+.seller-income-note,.seller-income-test small,.seller-income-limit small{display:block;font-size:11px;line-height:1.5;margin:7px 0;color:var(--app-night-muted,#526b55)}
+.seller-income-test,.seller-income-limit{border:1px solid var(--app-night-line,#dce5d8);border-radius:12px;padding:10px;margin:10px 0;display:grid;gap:5px;font-size:13px}
+.seller-income-test small,.seller-income-limit small{margin:0}
+.seller-income-limit>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.seller-income-limit progress{width:100%;height:10px;accent-color:var(--app-night-green,#28613d)}
+.seller-income-products{display:grid;gap:0}.seller-income-products>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--app-night-line,#dce5d8);font-size:13px}.seller-income-products small{display:block;font-size:11px}
+.seller-income-table-wrap{overflow-x:auto}.seller-income-table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.4}.seller-income-table th,.seller-income-table td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--app-night-line,#dce5d8);vertical-align:top}.seller-income-table small{display:block;font-size:10px}.seller-income-table td:last-child,.seller-income-table th:last-child{text-align:right;white-space:nowrap}

@@ -39,3 +39,7 @@ html[data-laukur-theme=dark] .sale-point-icon.sale-product-remove{color:#f5b4aa;
 #salePointDialog .sale-point-remove-listing{color:#8e3231;border-color:#deb0aa}
 html[data-laukur-theme=dark] #salePointDialog .sale-point-remove-listing{color:#f5b4aa;border-color:#a96960}
 @media(max-width:355px){.sale-point-header .sale-point-activate{min-width:57px;max-width:67px;padding-inline:4px}.sale-point-unassigned-row{gap:4px}.sale-point-unassigned-row button.edit-repeat{font-size:11px;padding-inline:5px}}
+
+/* Keep the public expiry field single and readable in both modes. */
+#salePointDialog #pointEditExpiry[hidden],#salePointDialog #pointEditNoExpiry[hidden]{display:none!important}
+#salePointDialog #pointEditNoExpiry{color:var(--app-night-green,#28613d);font-weight:650}

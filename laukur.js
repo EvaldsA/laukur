@@ -774,7 +774,7 @@ function routeOptionsForRadius(options,km){
 function routeRefreshCriteria(){routeAlternatives=routeOptionsForRadius(routeAllOptions,radius)}
 function filterPreferenceKey(){return 'laukur-filter-preferences-v1:'+String(cloudUser?.id||'guest')}
 function filterPreferenceSave(){
- try{localStorage.setItem(filterPreferenceKey(),JSON.stringify({routeRadius:radius,routeSort:routeOfferSort,nearbyRadius,nearbySort:nearbySortPreference,categories:[...routeCategorySet],productFilters:[...routeCategoryProductFilters]}))}catch(e){}
+ try{localStorage.setItem(filterPreferenceKey(),JSON.stringify({routeRadius:radius,routeSort:routeOfferSort,nearbyRadius,nearbySort:nearbySortPreference}))}catch(e){}
 }
 function filterPreferenceRestore(){
  radius=5;routeOfferSort='stops';nearbyRadius=20;nearbySortPreference='auto';routeCategorySet.clear();routeCategoryProductFilters.clear();routeCatalogTab='';
@@ -784,8 +784,8 @@ function filterPreferenceRestore(){
   if(['stops','time','price'].includes(p.routeSort))routeOfferSort=p.routeSort;
   if([5,20,50].includes(p.nearbyRadius))nearbyRadius=p.nearbyRadius;
   if(['auto','distance','price','name','stops'].includes(p.nearbySort))nearbySortPreference=p.nearbySort;
-  if(Array.isArray(p.categories))for(const k of p.categories)if(routeCategoryGroups.some(g=>g[0]===k))routeCategorySet.add(k);
-  if(Array.isArray(p.productFilters))for(const entry of p.productFilters){if(!Array.isArray(entry)||!routeCategorySet.has(entry[0]))continue;const row=routeCatalogValidate({group:entry[0],value:entry[1]?.key,label:entry[1]?.label});if(row?.value)routeCategoryProductFilters.set(row.group,{key:row.value,label:row.label})}
+  // Active product selections are session-only. Ignore legacy persisted filters.
+
  }catch(e){}
 }
 function routeSetRadius(value){

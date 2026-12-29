@@ -63,3 +63,11 @@ html[data-laukur-theme=dark] #salePointDialog .sale-point-remove-listing{color:#
 .buyer-trip-replan>button{justify-self:start}
 .buyer-trip-replan-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;padding:8px;border:1px solid var(--app-night-line,#d4e0d1);border-radius:8px;color:inherit}
 .buyer-trip-replan-note small{flex:1 1 180px;overflow-wrap:anywhere;line-height:1.35}
+
+/* Cancelled reservations: visible status and accessible reason button in planned trips. */
+.saved-trip-finished .saved-trip-closed-status{display:inline-flex;align-items:center;justify-content:flex-end;flex:none;gap:3px;color:#a52e32;white-space:nowrap}
+.saved-trip-finished .saved-trip-closed-status small{color:inherit;font-weight:700}
+.saved-trip-finished .saved-trip-reason-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;min-width:32px;height:32px;min-height:32px;margin:0;padding:5px;border:0;border-radius:7px;background:transparent;color:inherit;box-shadow:none}
+.saved-trip-reason-icon svg{display:block;width:19px;height:19px}
+.saved-trip-reason-icon:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+html[data-laukur-theme=dark] .saved-trip-finished .saved-trip-closed-status{color:#ffaaa8}

@@ -3164,7 +3164,7 @@ function sellerIncomePaint(){const el=$('sellerIncomeReport');if(el)el.innerHTML
 async function sellerIncomeLoad(){
  if(!cloudUser||!cloudClient)return;
  const uid=cloudUser.id;if(sellerIncomeState?.uid===uid&&sellerIncomeState.loading)return;
- const s={uid,loading:true,ready:false,error:false,orders:[],payments:new Map()};sellerIncomeState=s;sellerIncomePaint();
+ const s={uid,loading:true,ready:false,error:false,orders:[],payments:new Map(),finance:new Map(),payout:null,financeError:false};sellerIncomeState=s;sellerIncomePaint();
  const still=()=>sellerIncomeState===s&&cloudUser?.id===uid;
  try{
   for(let off=0;;off+=200){
@@ -3178,12 +3178,21 @@ async function sellerIncomeLoad(){
    if(!still())return;if(error||!Array.isArray(data))throw error||Error('payments');
    for(const p of data)if(ids.includes(p.reservation_id))s.payments.set(p.reservation_id,p);
   }
+  try{
+   for(let off=0;off<Math.max(1,s.orders.length);off+=100){
+    const ids=s.orders.slice(off,off+100).map(o=>o.id);
+    const {data,error}=await cloudClient.rpc('klaukur_seller_finance_report',{p_reservation_ids:ids});
+    if(!still())return;if(error||data?.sandbox!==true||!Array.isArray(data.payments))throw error||Error('finance');
+    for(const f of data.payments)if(ids.includes(f.reservation_id))s.finance.set(f.reservation_id,f);
+    s.payout=data.payout||null;
+   }
+  }catch(e){if(!still())return;s.financeError=true;s.finance.clear();s.payout=null}
   if(still()){s.ready=true;s.loadedAt=new Date().toISOString()}
  }catch(e){if(still()){s.error=true;s.orders=[];s.payments.clear()}}
  finally{if(still()){s.loading=false;sellerIncomePaint()}}
 }
 function sellerIncomeCents(n){const value=Number(n);return Number.isSafeInteger(value)&&value>=0?value:0}
-function sellerIncomeEntry(o,p){
+function sellerIncomeEntry(o,p,f){
  const reserved=sellerIncomeCents(Math.round(Number(o.quantity)*Number(o.price_cents)));
  const stripeCaptured=p&&['captured','refunded'].includes(p.status)&&!!sellerIncomeDay(p.captured_at)&&String(p.currency).toLowerCase()==='eur';
  const amount=stripeCaptured?sellerIncomeCents(p.capture_amount_cents??p.amount_cents):0;
@@ -3195,13 +3204,16 @@ function sellerIncomeEntry(o,p){
  const transferred=realStripe&&p.status==='captured'&&p.transfer_status==='transferred'?sellerIncomeCents(p.transfer_amount_cents):0;
  const date=stripeCaptured?sellerIncomeDay(p.captured_at):sellerIncomeDay(['received','cancelled','rejected'].includes(o.status)?o.updated_at:o.created_at);
  const basis=stripeCaptured?'Stripe iekasēšanas datums':['received','cancelled','rejected'].includes(o.status)?'Rezervācijas pēdējās izmaiņas':'Rezervācijas izveidošana';
- const method=test?'Stripe TESTS':realStripe?'Stripe':!p?(received?'Bez apstiprināta maksājuma':'Nav maksājuma'):'Maksājums nav pabeigts';
+ const method=test?'Testa maksājums':realStripe?'Stripe':!p?(received?'Bez apstiprināta maksājuma':'Nav maksājuma'):'Maksājums nav pabeigts';
  return {id:o.id,product:o.product_name||'Produkts',quantity:Number(o.quantity)||0,unit:o.unit||'',status:o.status,method,date,basis,reserved,received,test,realStripe,
-  gross:realStripe?amount:0,refund:realStripe?refunded:0,transferred,unverified,testGross:test?amount:0,testRefund:test?refunded:0};
+  gross:realStripe?amount:0,refund:realStripe?refunded:0,transferred,unverified,
+  testGross:test?(f?.captured_cents??null):0,testRefund:test?(f?.refunded_cents??null):0,
+  testFee:test?(f?.service_fee_cents??null):null,testTransferred:test?(f?.net_transfer_cents??null):null,
+  testSettled:test&&f?.settled===true,testTransferStatus:test?f?.transfer_status:null};
 }
 function sellerIncomeEntries(){
  const s=sellerIncomeState;if(!s?.ready||s.uid!==cloudUser?.id)return [];
- return s.orders.map(o=>sellerIncomeEntry(o,s.payments.get(o.id))).filter(r=>r.date).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
+ return s.orders.map(o=>sellerIncomeEntry(o,s.payments.get(o.id),s.finance?.get(o.id))).filter(r=>r.date).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
 }
 function sellerIncomePeriodBounds(view=sellerIncomeView){
  const now=sellerIncomeDateFormat.format(new Date()),year=Number(view.year)||Number(now.slice(0,4)),month=Number(view.month)||Number(now.slice(5,7)),half=Number(view.half)||Math.ceil(Number(now.slice(5,7))/6);
@@ -3213,10 +3225,17 @@ function sellerIncomePeriodBounds(view=sellerIncomeView){
  return {year,month,half,start,end,label:view.period==='month'?new Intl.DateTimeFormat('lv-LV',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(year,startMonth-1,15)):view.period==='half'?year+'. gada '+half+'. pusgads':year+'. gads'};
 }
 function sellerIncomeSummary(rows){
- const totals={gross:0,refund:0,transferred:0,unverified:0,testGross:0,testRefund:0,completed:0,testCompleted:0,cancelled:0,rejected:0,open:0,unsettled:0,products:[]},products=new Map();
+ const totals={gross:0,refund:0,transferred:0,unverified:0,testGross:0,testRefund:0,testFee:0,testTransferred:0,testGrossUnknown:0,testRefundUnknown:0,testFeeUnknown:0,testTransferUnknown:0,testPending:0,testCount:0,completed:0,testCompleted:0,cancelled:0,rejected:0,open:0,unsettled:0,products:[]},products=new Map();
  for(const r of rows){
-  for(const key of ['gross','refund','transferred','unverified','testGross','testRefund'])totals[key]+=r[key];
-  if(r.test){if(r.received)totals.testCompleted++;continue}
+  for(const key of ['gross','refund','transferred','unverified'])totals[key]+=r[key];
+  if(r.test){
+   totals.testCount++;if(r.received)totals.testCompleted++;
+   for(const [key,unknown] of [['testGross','testGrossUnknown'],['testRefund','testRefundUnknown'],['testTransferred','testTransferUnknown']]){
+    if(r[key]===null||r[key]===undefined)totals[unknown]++;else totals[key]+=r[key];
+   }
+   if(r.testGross===null||r.testGross>0){if(r.testFee===null)totals.testFeeUnknown++;else totals.testFee+=r.testFee;if(!r.testSettled)totals.testPending++}
+   continue
+  }
   if(r.status==='cancelled')totals.cancelled++;
   if(r.status==='rejected')totals.rejected++;
   if(['pending','confirmed'].includes(r.status))totals.open++;
@@ -3243,7 +3262,13 @@ function sellerIncomeStatus(r){return (cloudStatusLabels[r.status]||r.status)+(r
 function sellerIncomeQuantity(n){return new Intl.NumberFormat('lv-LV',{maximumFractionDigits:8}).format(n)}
 function sellerIncomeStatsHTML(t){
  const stat=(label,value,extra='')=>'<div class="seller-income-stat '+extra+'"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>';
- return '<div class="seller-income-stats">'+stat('Stripe reālie maksājumi pēc atmaksām',sellerIncomeMoney(t.net),'seller-income-primary')+stat('Saņemts bez apstiprināta maksājuma',sellerIncomeMoney(t.unverified))+stat('Pabeigtas rezervācijas (bez testiem)',String(t.completed))+stat('Stripe pārskaitīts par neatmaksātiem darījumiem',sellerIncomeMoney(t.transferred))+stat('Atmaksātie reālie maksājumi',sellerIncomeMoney(t.refund))+stat('Atceltas / noraidītas',t.cancelled+' / '+t.rejected)+'</div><small class="seller-income-note">Summa bez apstiprināta maksājuma ir saņemto rezervāciju vērtība, nevis pierādīti ieņēmumi. Stripe pārskaitījums nav izmaksa bankas kontā.</small>'+(t.unsettled?'<small class="seller-income-note" role="status">'+t.unsettled+' saņemtām rezervācijām maksājums nav pabeigts.</small>':'')+'<div class="seller-income-test"><b>Stripe testa darījumi</b><span>'+esc(sellerIncomeMoney(t.testGross-t.testRefund))+' · '+t.testCompleted+' pabeigti</span><small>Testa summas nav īsta nauda. Atmaksāti testa maksājumi: '+esc(sellerIncomeMoney(t.testRefund))+'.</small></div>';
+ const money=(value,unknown=0)=>unknown||value===null||value===undefined?'Nav datu':sellerIncomeMoney(value);
+ const s=sellerIncomeState,p=s?.payout,realDataMissing=t.gross>0,unknown=t.testGrossUnknown||t.testRefundUnknown||t.testFeeUnknown;
+ const testNet=unknown?null:t.testGross-t.testRefund-t.testFee;
+ const payout=p?.complete===true?p:null;
+ return '<div class="seller-income-stats">'+stat('Pircēji samaksājuši',sellerIncomeMoney(t.gross))+stat('Pircējiem atgriezts',realDataMissing?'Nav pārbaudītu datu':sellerIncomeMoney(t.refund))+stat('Pakalpojumu izmaksas',realDataMissing?'Nav datu':sellerIncomeMoney(0))+stat('Tavi ienākumi',realDataMissing?'Nav datu':sellerIncomeMoney(0),'seller-income-primary')+stat('Pārskaitīts uz maksājumu kontu',sellerIncomeMoney(t.transferred))+stat('Saņemts bez apstiprināta maksājuma',sellerIncomeMoney(t.unverified))+stat('Pabeigti darījumi (bez testiem)',String(t.completed))+stat('Atceltas / noraidītas',t.cancelled+' / '+t.rejected)+'</div><small class="seller-income-note">Pārskaitījums uz maksājumu kontu nav izmaksa bankā. Reālo maksājumu komisiju un atmaksu uzskaite vēl nav aktivizēta.</small>'+(t.unsettled?'<small class="seller-income-note" role="status">'+t.unsettled+' saņemtām rezervācijām maksājums nav pabeigts.</small>':'')+
+ '<div class="seller-income-test"><b>Sandbox · testa darījumi</b><small>Testa nauda nav īsti ienākumi. Demo piedāvājumi nav iekļauti.</small><div class="seller-income-stats">'+stat('Pircēji samaksājuši',money(t.testGross,t.testGrossUnknown))+stat('Pircējiem atgriezts',money(t.testRefund,t.testRefundUnknown))+stat('Pakalpojumu izmaksas',money(t.testFee,t.testFeeUnknown))+stat('Tavi testa ienākumi',money(testNet),'seller-income-primary')+stat('Pārskaitīts uz maksājumu kontu',money(t.testTransferred,t.testTransferUnknown))+stat('Pabeigti testa darījumi',String(t.testCompleted))+'</div>'+ (t.testPending?'<small>'+esc(t.testPending)+' darījumiem vēl nav pilnas finanšu informācijas.</small>':'')+(s?.financeError?'<small role="status">Neizdevās ielādēt pārbaudīto finanšu informāciju.</small>':'')+
+ '<b>Izmaksas uz banku · viss laiks (tests)</b><small>Attiecas uz visu testa maksājumu kontu, arī Demo darījumiem, nevis atlasīto periodu.</small><div class="seller-income-stats">'+stat('Atzīmēts kā izmaksāts',money(payout?.paid_cents))+stat('Gaida izmaksu',money(payout?.pending_cents))+stat('Neizdevās / atcelts',money(payout?.failed_cents))+'</div><small>'+(payout?'Maksājumu pakalpojuma statuss, nevis bankas apstiprinājums.':p?'Izmaksu dati nav pietiekami aktuāli vai pilnīgi.':'Izmaksu dati nav pieejami.')+'</small></div>';
 }
 function sellerIncomeProductsHTML(t){
  if(!t.products.length)return '<p class="seller-income-note">Šajā periodā nav saņemtu produktu ārpus testa maksājumiem.</p>';
@@ -3251,7 +3276,7 @@ function sellerIncomeProductsHTML(t){
 }
 function sellerIncomeTransactionsHTML(rows){
  if(!rows.length)return '<p class="seller-income-note">Šajā periodā nav darījumu.</p>';
- return '<div class="seller-income-table-wrap"><table class="seller-income-table"><thead><tr><th>Datums / produkts</th><th>Statuss / maksājums</th><th>Summa</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.date)+'<br><b>'+esc(r.product)+'</b><small>'+esc(sellerIncomeQuantity(r.quantity)+' '+r.unit)+'</small></td><td>'+esc(sellerIncomeStatus(r))+'<small>'+esc(r.method)+'</small></td><td>'+esc(sellerIncomeMoney(r.realStripe?r.gross-r.refund:r.test&&r.testGross?r.testGross-r.testRefund:r.unverified||r.reserved))+'</td></tr>').join('')+'</tbody></table></div><small class="seller-income-note">Atvērtu, atceltu un noraidītu rezervāciju summa ir rezervētā, nevis saņemtā summa.</small>';
+ return '<div class="seller-income-table-wrap"><table class="seller-income-table"><thead><tr><th>Datums / produkts</th><th>Statuss / maksājums</th><th>Summa</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.date)+'<br><b>'+esc(r.product)+'</b><small>'+esc(sellerIncomeQuantity(r.quantity)+' '+r.unit)+'</small></td><td>'+esc(sellerIncomeStatus(r))+'<small>'+esc(r.method)+'</small>'+(r.test&&r.testGross>0?'<small>'+esc(r.testTransferStatus==='transferred'?'Pārskaitīts uz maksājumu kontu':r.testTransferStatus==='not_started'?'Pārskaitījums nav sākts':'Pārskaitījuma statuss nav apstiprināts')+'</small>':'')+'</td><td>'+esc(r.test&&(r.testGross===null||r.testRefund===null)?'Nav datu':sellerIncomeMoney(r.realStripe?r.gross-r.refund:r.test&&r.testGross>0?r.testGross-r.testRefund:r.unverified||r.reserved))+(r.test&&r.testGross>0?'<small>Pakalpojumu izmaksas: '+esc(r.testFee===null?'Nav datu':sellerIncomeMoney(r.testFee))+'</small>':'')+'</td></tr>').join('')+'</tbody></table></div><small class="seller-income-note">Atvērtu, atceltu un noraidītu rezervāciju summa ir rezervētā, nevis saņemtā summa.</small>';
 }
 function sellerIncomeHTML(){
  const s=sellerIncomeState;
@@ -3271,8 +3296,8 @@ function sellerIncomeCSVCell(value){
 }
 function sellerIncomeCSV(){
  if(!sellerIncomeState?.ready||sellerIncomeState.uid!==cloudUser?.id)return;
- const {period,rows}=sellerIncomeReportData(),money=n=>(n/100).toFixed(2).replace('.',',');
- const data=[['Datums','Datuma pamats','Rezervācijas ID','Produkts','Daudzums','Mērvienība','Statuss','Maksājuma veids','Rezervētā vērtība EUR','Stripe reāli iekasēts EUR','Reāla atmaksa EUR','Stripe pārskaitīts EUR','Bez maksājuma apstiprinājuma EUR','Stripe tests iekasēts EUR','Stripe testa atmaksa EUR'],...rows.map(r=>[r.date,r.basis,r.id,r.product,String(r.quantity).replace('.',','),r.unit,sellerIncomeStatus(r),r.method,money(r.reserved),money(r.gross),money(r.refund),money(r.transferred),money(r.unverified),money(r.testGross),money(r.testRefund)])];
+ const {period,rows}=sellerIncomeReportData(),money=n=>n===null||n===undefined?'':(n/100).toFixed(2).replace('.',',');
+ const data=[['Datums','Datuma pamats','Rezervācijas ID','Produkts','Daudzums','Mērvienība','Statuss','Maksājuma veids','Rezervētā vērtība EUR','Stripe reāli iekasēts EUR','Reāla atmaksa EUR','Stripe pārskaitīts EUR','Bez maksājuma apstiprinājuma EUR','Stripe tests iekasēts EUR','Stripe testa atmaksa EUR','Testa pakalpojumu izmaksas EUR','Testa pārskaitīts uz maksājumu kontu EUR'],...rows.map(r=>[r.date,r.basis,r.id,r.product,String(r.quantity).replace('.',','),r.unit,sellerIncomeStatus(r),r.method,money(r.reserved),money(r.gross),money(r.refund),money(r.transferred),money(r.unverified),money(r.testGross),money(r.testRefund),money(r.testFee),money(r.testTransferred)])];
  const blob=new Blob(['\uFEFF'+data.map(row=>row.map(sellerIncomeCSVCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='laukur-ienakumu-uzskaite-'+period.start+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function sellerIncomePrint(){

@@ -476,8 +476,8 @@ window.addEventListener('resize',scheduleGuideLayout,{passive:true});window.addE
 
 const profileFoldState={account:false,sounds:false,settings:false};
 function profileFoldReset(){for(const key of Object.keys(profileFoldState))profileFoldState[key]=false}
-function profileFoldStart(key,heading,classes=''){
- const open=!!profileFoldState[key];return '<article class="profile-fold-card '+classes+(open?' is-open':'')+'" id="profileFold-'+key+'"><button type="button" class="profile-fold-head" aria-expanded="'+open+'" aria-controls="profileFoldBody-'+key+'" onclick="profileFoldToggle(\''+key+'\',this)">'+heading+'<span class="profile-fold-chevron" aria-hidden="true">⌄</span></button><div class="profile-fold-body" id="profileFoldBody-'+key+'" '+(open?'':'inert aria-hidden="true"')+'><div class="profile-fold-inner">';
+function profileFoldStart(key,heading,classes='',afterHead=''){
+ const open=!!profileFoldState[key];return '<article class="profile-fold-card '+classes+(open?' is-open':'')+'" id="profileFold-'+key+'"><button type="button" class="profile-fold-head" aria-expanded="'+open+'" aria-controls="profileFoldBody-'+key+'" onclick="profileFoldToggle(\''+key+'\',this)">'+heading+'<span class="profile-fold-chevron" aria-hidden="true">⌄</span></button>'+afterHead+'<div class="profile-fold-body" id="profileFoldBody-'+key+'" '+(open?'':'inert aria-hidden="true"')+'><div class="profile-fold-inner">';
 }
 function profileFoldEnd(){return '</div></div></article>'}
 function profileFoldToggle(key,button){
@@ -520,7 +520,7 @@ async function refreshActiveNav(n){
   if(n===0||n===1){if(cloudReady)jobs.push(cloudLoadMarket(true))}
   if(n===2&&cloudUser)jobs.push(cloudLoadReservations(),cloudLoadReviews(),buyerTripLoad(true));
   if(n===3&&cloudUser){if(sellPanel==='income')jobs.push(sellerIncomeLoad());if(!cloudPublishing&&!cloudProductBusyId)jobs.push(cloudLoadProducts());jobs.push(cloudLoadReservations(),cloudLoadReviews());if(!cloudScheduleEditorOpen)jobs.push(cloudLoadOwnSchedule())}
-  if(n===4&&cloudUser){jobs.push(cloudLoadReviews(),cloudLoadWatches(),cloudCheckAdminAccess());if(!cloudScheduleEditorOpen)jobs.push(cloudLoadOwnSchedule());if(!cloudProfile&&!cloudLoading)jobs.push(cloudLoadProfile())}
+  if(n===4&&cloudUser){jobs.push(cloudLoadReviews(),cloudLoadWatches(),cloudCheckAdminAccess(),sandboxWalletEnsure(true));if(!cloudScheduleEditorOpen)jobs.push(cloudLoadOwnSchedule());if(!cloudProfile&&!cloudLoading)jobs.push(cloudLoadProfile())}
   await Promise.allSettled(jobs);
  }finally{navManualRefresh.delete(n);paintPurchaseRefreshState()}
 }
@@ -4154,8 +4154,10 @@ function resetStripeSandbox(){sandboxWalletState=null;walletWelcomePendingUid=nu
 let sandboxWalletState=null;
 function sandboxWalletMoney(cents){return new Intl.NumberFormat('lv-LV',{style:'currency',currency:'EUR'}).format(cents/100)}
 function sandboxWalletHTML(){
+ if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed)return '';
  const s=sandboxWalletState?.uid===cloudUser?.id?sandboxWalletState:null,open=s?.open===true;
- let h='<button type="button" aria-expanded="'+open+'" aria-controls="sandboxWalletPanel" onclick="sandboxWalletToggle()"><span>Testa maciņš</span><span aria-hidden="true">'+(open?'⌃':'⌄')+'</span></button>';
+ const balance=s?.data?sandboxWalletMoney(s.data.available_cents):s?.error?'Nav datu':'…';
+ let h='<button type="button" class="profile-wallet-balance" aria-expanded="'+open+'" aria-controls="sandboxWalletPanel" onclick="sandboxWalletToggle()"><span><small>Pieejamais testa atlikums</small><strong>'+esc(balance)+'</strong></span><span class="profile-wallet-chevron" aria-hidden="true">'+(open?'⌃':'⌄')+'</span></button>';
  if(!open)return h+'<div id="sandboxWalletPanel" hidden></div>';
  h+='<section id="sandboxWalletPanel" class="seller-income-test"><b>Sandbox · simulācija</b><small>Šī ir atsevišķa testa uzskaite. Summas nav īsta nauda, un tās nevar izmantot pirkumiem vai izmaksām.</small>';
  if(s.loading)return h+'<small role="status">Ielādē testa maciņu…</small></section>';
@@ -4167,15 +4169,20 @@ function sandboxWalletHTML(){
  h+='<details class="seller-history-fold"><summary>Testa darījumu vēsture · '+d.events.length+'</summary><div class="seller-income-products">'+d.events.map(e=>{const amount=e.event_type==='released'?e.available_delta_cents:e.pending_delta_cents;return '<div><span><b>'+esc(labels[e.event_type]||'Testa darījums')+'</b><small>Testa darījums '+esc(e.example_ref)+'</small></span><strong>'+esc((amount>0?'+':amount<0?'−':'')+sandboxWalletMoney(Math.abs(amount)))+'</strong></div>'}).join('')+'</div><small>Pabeigšana pārvieto summu no gaidošā uz pieejamo atlikumu. Atcelšana nepalielina pieejamo atlikumu.</small></details><button type="button" onclick="sandboxWalletLoad(false)">Atjaunot</button>';
  return h+'</section>';
 }
-function sandboxWalletPaint(){const el=$('stripeSandboxEntry');if(el)el.innerHTML=stripeSandboxEntryHTML()}
+function sandboxWalletPaint(){const el=$('sandboxWalletEntry');if(el)el.innerHTML=sandboxWalletHTML()}
+function sandboxWalletEnsure(refresh=false){
+ if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||!$('sandboxWalletEntry'))return;
+ if(sandboxWalletState?.uid!==cloudUser.id)sandboxWalletState={uid:cloudUser.id,open:false,loading:false,error:false,data:null};
+ const s=sandboxWalletState;if(!s.loading&&(refresh||!s.data&&!s.error))return sandboxWalletLoad(false);
+}
 function sandboxWalletToggle(){
  if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed)return;
  if(sandboxWalletState?.uid!==cloudUser.id)sandboxWalletState={uid:cloudUser.id,open:false,loading:false,error:false,data:null};
- const s=sandboxWalletState;s.open=!s.open;sandboxWalletPaint();if(s.open&&!s.loading)sandboxWalletLoad(false);
+ const s=sandboxWalletState;s.open=!s.open;sandboxWalletPaint();if(s.open&&!s.loading&&!s.data)sandboxWalletLoad(false);
 }
 async function sandboxWalletLoad(create=false){
- const s=sandboxWalletState;if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||!s?.open||s.uid!==cloudUser.id||s.loading)return;
- if(create&&(!s.data||s.data.events.length))return;
+ const s=sandboxWalletState;if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||!s||s.uid!==cloudUser.id||s.loading)return;
+ if(create&&(!s.open||!s.data||s.data.events.length))return;
  const still=()=>sandboxWalletState===s&&cloudUser?.id===s.uid&&stripeSandboxAllowed;
  s.loading=true;s.error=false;sandboxWalletPaint();
  try{
@@ -4186,7 +4193,7 @@ async function sandboxWalletLoad(create=false){
  }catch(e){if(still()){s.error=true;s.data=null}}
  finally{if(still()){s.loading=false;sandboxWalletPaint()}}
 }
-function stripeSandboxEntryHTML(){return cloudUser&&termsAccepted()&&stripeSandboxAllowed?(stripeSandboxSellerAllowed?'<button type="button" onclick="location.href=\'./stripe-onboarding.html\'"><span>💳 Testa pārdevēja konts</span><span aria-hidden="true">›</span></button>':'')+'<button type="button" class="stripe-wallet-entry" onclick="location.href=\'./stripe-wallet.html\'"><span>💳 Pievienot testa pircēja bankas karti</span><span aria-hidden="true">›</span></button>'+sandboxWalletHTML():''}
+function stripeSandboxEntryHTML(){return cloudUser&&termsAccepted()&&stripeSandboxAllowed?(stripeSandboxSellerAllowed?'<button type="button" onclick="location.href=\'./stripe-onboarding.html\'"><span>💳 Testa pārdevēja konts</span><span aria-hidden="true">›</span></button>':'')+'<button type="button" class="stripe-wallet-entry" onclick="location.href=\'./stripe-wallet.html\'"><span>💳 Pievienot testa pircēja bankas karti</span><span aria-hidden="true">›</span></button>':''}
 function walletWelcomeAlreadySeen(uid){
  if(walletWelcomeSeen.has(uid))return true;
  try{return localStorage.getItem('laukur-wallet-welcome-'+uid)==='1'}catch(e){return false}
@@ -4219,7 +4226,7 @@ async function stripeCheckSandboxAccess(){
  const uid=cloudUser.id,v=stripeSandboxVersion;stripeSandboxChecking=true;
  try{const {data,error}=await cloudClient.rpc('laukur_enroll_google_buyer_test');if(cloudUser?.id===uid&&v===stripeSandboxVersion){stripeSandboxAllowed=!error&&data?.buyer===true;stripeSandboxSellerAllowed=!error&&data?.seller===true}}
  catch(e){if(cloudUser?.id===uid&&v===stripeSandboxVersion){stripeSandboxAllowed=false;stripeSandboxSellerAllowed=false}}
- finally{if(cloudUser?.id===uid&&v===stripeSandboxVersion){stripeSandboxChecking=false;const el=$('stripeSandboxEntry');if(el)el.innerHTML=stripeSandboxEntryHTML();if(page===2)cloudPaintOrders();walletWelcomeMaybe()}}
+ finally{if(cloudUser?.id===uid&&v===stripeSandboxVersion){stripeSandboxChecking=false;const el=$('stripeSandboxEntry');if(el)el.innerHTML=stripeSandboxEntryHTML();sandboxWalletPaint();sandboxWalletEnsure(true);if(page===2)cloudPaintOrders();walletWelcomeMaybe()}}
 }
 let cloudAdminAllowed=false,cloudAdminAccessLoading=false,cloudAdminVersion=0,cloudAdminRequest=0,cloudAdminSection='overview',cloudAdminSearch='',cloudAdminFilter='all',cloudAdminOffset=0,cloudAdminData=null,cloudAdminLoading=false,cloudAdminError='';
 let cloudAdminProblemPerson=null,cloudAdminProblemReturn=null,cloudAdminProblemOpen=new Set(),cloudAdminRefundActions=new Map();
@@ -4583,7 +4590,7 @@ function cloudAuthView(){
     const signup=cloudMode==='signup',reset=cloudMode==='reset';
     return '<article class="cloud-account"><h3>'+(signup?'Izveidot kontu':reset?'Atjaunot paroli':'Pierakstīties KlauKur')+'</h3><p class="profile-note">Tavs īstais konts un profils būs pieejams arī citā ierīcē.</p>'+(!reset?'<div id="cloudSocial">'+cloudSocialView()+'</div>':'')+'<form onsubmit="cloudAuthSubmit(event)"><label for="cloudEmail">E-pasta adrese</label><input id="cloudEmail" type="email" autocomplete="email" required placeholder="vards@epasts.lv">'+(!reset?'<label for="cloudPassword">Parole</label><input id="cloudPassword" type="password" '+(signup?'minlength="8"':'')+' autocomplete="'+(signup?'new-password':'current-password')+'" required placeholder="Parole">':'')+'<button id="cloudSubmit" class="wide" '+(cloudBusy?'disabled':'')+'>'+(signup?'Reģistrēties':reset?'Nosūtīt atjaunošanas saiti':'Pierakstīties')+'</button></form>'+status+'<div class="cloud-actions">'+(signup||reset?'<button type="button" onclick="cloudSetMode(\'login\')">Atpakaļ uz pierakstīšanos</button>':'<button type="button" onclick="cloudSetMode(\'signup\')">Izveidot kontu</button><button type="button" onclick="cloudSetMode(\'reset\')">Aizmirsu paroli</button>')+'</div><p class="cloud-legal-note"><a href="./terms.html">Lietošanas noteikumi – Beta 0.1</a></p></article>';
   }
-  const head=profileFoldStart('account',profileAccountHeading(),'cloud-account profile-account-fold')+'<div class="cloud-heading"><div><strong class="cloud-email">'+esc(cloudUser.email||'')+'</strong></div><button type="button" onclick="cloudLogout()" '+(cloudBusy?'disabled':'')+'>Izrakstīties</button></div><div id="cloudScheduleQuick" class="cloud-schedule-quick">'+cloudScheduleToolbar()+'</div>';
+  const head=profileFoldStart('account',profileAccountHeading(),'cloud-account profile-account-fold','<div id="sandboxWalletEntry" class="profile-wallet-entry">'+sandboxWalletHTML()+'</div>')+'<div class="cloud-heading"><div><strong class="cloud-email">'+esc(cloudUser.email||'')+'</strong></div><button type="button" onclick="cloudLogout()" '+(cloudBusy?'disabled':'')+'>Izrakstīties</button></div><div id="cloudScheduleQuick" class="cloud-schedule-quick">'+cloudScheduleToolbar()+'</div>';
   if(cloudLoading)return head+'<p>Notiek profila ielāde…</p>'+profileFoldEnd();
   if(!cloudProfile)return head+status+'<button type="button" onclick="cloudLoadProfile()">Mēģināt vēlreiz</button>'+profileFoldEnd();
   const p=cloudProfile,field=(key,label)=>'<label for="cloud_'+key+'">'+label+'</label><input id="cloud_'+key+'" maxlength="200" value="'+esc(p[key]||'')+'">';

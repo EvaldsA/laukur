@@ -106,3 +106,12 @@ html[data-laukur-theme=dark] #routeFlowSheet[data-step="2"] .route-category-chip
 .beta-test-complete-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;color:#287747;font-size:19px;font-weight:800;line-height:1}
 .beta-test-completed-text{display:flex;align-items:center;gap:7px;color:#287747;font-size:15px;font-weight:700}
 html[data-laukur-theme=dark] :is(.beta-test-complete-mark,.beta-test-completed-text){color:#a4deb2}
+
+/* Swipe targets preserve vertical scrolling and allow a full-width horizontal exit. */
+#inboxDialog .inbox-notice-item.is-unread,
+#inboxDialog .inbox-notice-item.is-unread .inbox-notice-card,
+#inboxDialog .inbox-notice-item.is-unread .notification-row,
+#inboxDialog .inbox-notice-item.is-unread .inbox-archive-button{touch-action:pan-y}
+#inboxDialog .inbox-notice-item.is-committing .inbox-notice-card{transition:transform 150ms ease-out;pointer-events:none}
+#inboxDialog .inbox-notice-item.is-committing .inbox-swipe-underlay{opacity:1}
+@media(prefers-reduced-motion:reduce){#inboxDialog .inbox-notice-item.is-committing .inbox-notice-card{transition:none}}

@@ -1257,8 +1257,53 @@ function mapCountryForProduct(p,point){
  for(const country of mapCountryData){if(country.polys.some(poly=>{const b=poly.bbox;return lng>=b[0]&&lng<=b[2]&&lat>=b[1]&&lat<=b[3]&&mapCountryRingContains(lng,lat,poly.rings[0])&&!poly.rings.slice(1).some(r=>mapCountryRingContains(lng,lat,r))})){found=MAP_BALTIC_COUNTRIES[country.id]||country;break}}
  if(mapCountryCache.size>=6000)mapCountryCache.delete(mapCountryCache.keys().next().value);mapCountryCache.set(key,found);return found
 }
+function mapWorldSummaryEligible(){
+ return page===0&&detail<0&&publicSeller===null&&!nearbyHasFilter()&&activeMapMode===0&&!!activeMap&&activeMap.getZoom()<=MAP_COUNTRY_ZOOM;
+}
 function mapWorldSummaryMode(){
- return page===0&&detail<0&&publicSeller===null&&nearbyScope==='all'&&!nearbyPanel&&!nearbyFlowActive&&!nearbyHasFilter()&&activeMapMode===0&&activeMap&&activeMap.getZoom()<=MAP_COUNTRY_ZOOM;
+ // A minimised search panel can leave nearbyFlowActive true. It must not disable the national summary.
+ return mapWorldSummaryEligible()&&!nearbyPanel;
+}
+let mapWorldSummaryState=null;
+function mapWorldSummaryKey(){return JSON.stringify([cloudUser?.id||null,cloudAuthGeneration,!!testOffersEnabled])}
+function mapWorldSummaryRows(){
+ const state=mapWorldSummaryState;
+ return state?.key===mapWorldSummaryKey()&&Array.isArray(state.rows)?state.rows:null;
+}
+function mapWorldSummaryPaintStatus(){
+ const el=$('marketFetchStatus');if(!el||!mapWorldSummaryEligible())return;
+ const state=mapWorldSummaryState?.key===mapWorldSummaryKey()?mapWorldSummaryState:null;
+ const message=Array.isArray(state?.rows)?(state.error?'Valstu kopsavilkums vēl nav atjaunots.':''):(state?.error?'Neizdevās ielādēt valstu kopsavilkumu. Mēģināsim vēlreiz.':'Ielādē valstu kopsavilkumu…');
+ el.textContent=message;el.dataset.worldSummary='1';
+}
+function mapWorldSummaryRequest(){
+ if(!cloudReady||!cloudClient||navigator.onLine===false)return Promise.resolve(mapWorldSummaryRows());
+ const key=mapWorldSummaryKey(),demo=!!testOffersEnabled;
+ if(mapWorldSummaryState?.key!==key)mapWorldSummaryState={key,rows:null,time:0,error:false,failedAt:0,promise:null};
+ const state=mapWorldSummaryState;
+ if(state.promise)return state.promise;
+ if(Array.isArray(state.rows)&&Date.now()-state.time<MARKET_CACHE_MS)return Promise.resolve(state.rows);
+ if(state.error&&Date.now()-state.failedAt<15000)return Promise.resolve(state.rows);
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+ state.promise=(async()=>{
+  try{
+   const {data,error}=await cloudClient.rpc('laukur_world_summary',{p_include_demo:demo}).abortSignal(controller.signal);
+   if(error||!Array.isArray(data)||data.some(r=>!r||!Number.isFinite(Number(r.pickup_count))||!Number.isFinite(Number(r.product_count))||[r.south,r.west,r.north,r.east].some(v=>v==null||!Number.isFinite(Number(v)))))throw error||Error('world summary');
+   if(mapWorldSummaryState!==state||mapWorldSummaryKey()!==key)return null;
+   state.rows=data;state.time=Date.now();state.error=false;return data;
+  }catch(e){
+   if(mapWorldSummaryState!==state||mapWorldSummaryKey()!==key)return null;
+   state.error=true;state.failedAt=Date.now();
+   setTimeout(()=>{if(mapWorldSummaryState===state&&mapWorldSummaryKey()===key&&mapWorldSummaryEligible())mapWorldSummaryRequest()},15100);
+   return state.rows;
+  }finally{
+   clearTimeout(timeout);state.promise=null;
+   if(mapWorldSummaryState===state&&mapWorldSummaryKey()===key&&mapWorldSummaryEligible()){
+    visibleMapIndexes='';mapWorldSummaryPaintStatus();updateMapMarkers();
+   }
+  }
+ })();
+ return state.promise;
 }
 function mapWorldSummaryGroups(rows,map){
  const size=map.getSize();
@@ -1267,12 +1312,12 @@ function mapWorldSummaryGroups(rows,map){
   if(!coords.every(Number.isFinite)||coords[0]>coords[2]||coords[1]>coords[3]||pickupCount<10||!Number.isFinite(productCount))return null;
   const [south,west,north,east]=coords,country=MAP_BALTIC_COUNTRIES[r.country_code]||mapCountryData?.find(c=>c.id===r.country_code)||null;
   const points=[[south,west],[north,east]],point=country?.center||[(south+north)/2,(west+east)/2],q=map.latLngToContainerPoint(point);
-  return {country,points,point,items:[],pickupCount,productCount,compact:true,national:true,buffered:q.x<0||q.x>size.x||q.y<0||q.y>size.y};
+  return {country,points,point,items:[],pickupCount,productCount,compact:true,national:true,completeSummary:true,buffered:q.x<0||q.x>size.x||q.y<0||q.y>size.y};
  }).filter(Boolean)
 }
 function mapCountryGroups(items,map,zoom){
  mapEnsureCountries();
- if(mapWorldSummaryMode()&&marketCurrent?.scope.demo===testOffersEnabled&&Array.isArray(marketCurrent.worldRows))return mapWorldSummaryGroups(marketCurrent.worldRows,map);
+ if(mapWorldSummaryEligible()){const rows=mapWorldSummaryRows();return rows?mapWorldSummaryGroups(rows,map):[]}
  const byCountry=new Map(),size=map.getSize();
  for(const p of items){const point=productCoords(p);if(!point)continue;const country=mapCountryForProduct(p,point),key=country?.id||'region:'+Math.floor(point[0]/3)+':'+Math.floor(point[1]/3);
   if(!byCountry.has(key))byCountry.set(key,{country,points:[],items:[]});const g=byCountry.get(key);g.items.push(p);g.points.push(point)}
@@ -1466,15 +1511,16 @@ function updateMapMarkers(){
     markerSignatureRequest=mapRequest;
     markerSignatureProducts=JSON.stringify(mapRequest.items.map(p=>[p.i,p.name,p.price,p.qty,p.icon,p.seller,p.sellerId,p.place,p.testOffer,productCoords(p)]));
   }
-  const zoom=activeMap.getZoom(),center=activeMap.getCenter(),size=activeMap.getSize(),key=zoom+'|'+(mapWorldSummaryMode()&&marketCurrent?.scope.demo===testOffersEnabled&&Array.isArray(marketCurrent.worldRows)?JSON.stringify(marketCurrent.worldRows):'detail')+'|'+(marketTruncated?'partial':'full')+'|'+center.lat.toFixed(5)+','+center.lng.toFixed(5)+'|'+size.x+','+size.y+'|'+JSON.stringify([...cloudTrip.keys()].sort())+'|'+markerSignatureProducts;
+  const world=mapWorldSummaryEligible();if(world){mapWorldSummaryRequest();mapWorldSummaryPaintStatus()}else{const status=$('marketFetchStatus');if(status?.dataset.worldSummary==='1'){status.textContent='';delete status.dataset.worldSummary}}
+  const zoom=activeMap.getZoom(),center=activeMap.getCenter(),size=activeMap.getSize(),key=zoom+'|'+(world?JSON.stringify(mapWorldSummaryRows()):'detail')+'|'+(marketTruncated?'partial':'full')+'|'+center.lat.toFixed(5)+','+center.lng.toFixed(5)+'|'+size.x+','+size.y+'|'+JSON.stringify([...cloudTrip.keys()].sort())+'|'+markerSignatureProducts;
   if(key===visibleMapIndexes)return;visibleMapIndexes=key;
   const previous=mapRenderedMarkers.get(markerLayer)||new Map(),next=new Map();
   for(const g of mapBufferedGroups(mapRequest.items,activeMap,zoom)){
     const first=g.items[0],single=g.items.length===1&&!g.national,bundle=mapIsPickupBundle(g),selected=mapGroupSelected(g),compact=!!g.compact;
     let icon,title;
     if(g.national){
-      const spec=mapCountryMarkerStyle(g,zoom,marketTruncated),count=mapPickupCount(g),name=g.country?.name||'Reģions';
-      title=name+' · '+mapPickupSummary(g,marketTruncated);
+      const partial=!g.completeSummary&&marketTruncated,spec=mapCountryMarkerStyle(g,zoom,partial),count=mapPickupCount(g),name=g.country?.name||'Reģions';
+      title=name+' · '+mapPickupSummary(g,partial);
       const html='<div class="map-country-marker'+(selected&&routeSelectionMap()?' map-route-selected':'')+'" style="width:'+spec.diameter+'px;height:'+spec.diameter+'px;font-size:'+spec.font+'px;opacity:'+(spec.label?mapClusterOpacity(count,zoom,selected):Math.max(.7,mapClusterOpacity(count,zoom,selected)))+'">'+esc(spec.label)+'</div>';
       icon=L.divIcon({className:'laukur-pin laukur-country-pin',html,iconSize:[spec.hit,spec.hit],iconAnchor:[spec.hit/2,spec.hit/2],popupAnchor:[0,-spec.diameter/2]});
     }else if((single||bundle)&&!compact){
@@ -4774,7 +4820,7 @@ async function cloudSaveProfile(e){
 
 let cloudMarketEpoch=0,cloudMarketLoading=false,cloudMarketReady=false,cloudMarketError=false,cloudMarketIndices=new Map();
 function resetCloudMarket(){
-  cloudMarketEpoch++;cloudMarketLoading=false;cloudMarketReady=false;cloudMarketError=false;clearTimeout(marketTimer);marketAbort?.abort();marketAbort=null;marketPending=null;marketCurrent=null;marketCache.clear();marketSellerCache.clear();marketScopeIds.clear();marketTruncated=false;marketFailed=null;
+  cloudMarketEpoch++;cloudMarketLoading=false;cloudMarketReady=false;cloudMarketError=false;clearTimeout(marketTimer);marketAbort?.abort();marketAbort=null;marketPending=null;marketCurrent=null;mapWorldSummaryState=null;marketCache.clear();marketSellerCache.clear();marketScopeIds.clear();marketTruncated=false;marketFailed=null;
   db.products=db.products.filter(p=>!p.cloud);cloudMarketIndices.clear();nearbyDemoQty.clear();nearbyDemoFeedback.clear();
   detail=-1;publicSeller=null;subScreens.length=0;nearbyProduct='';from='';routeStartGPS=null;to='';query='';routeCategorySet.clear();routeCategoryProductFilters.clear();stopWait=10;routeFilterOpen=false;routeDirectStops=false;routeDirectPickup=null;locationRequest++;locationPending=false;locationMessage='';mapViewport={};clearRoute();
   if($('inboxDialog').open)closeInbox();resetCloudReservations();resetCloudSchedule();
@@ -4817,7 +4863,7 @@ function marketScope(){
   const roads=routePicking()?routeAlternatives:[routeData],boxes=roads.flatMap(r=>marketBoundsOf(r.line||[],radius+1));return {...meta,kind:'route',boxes}
  }
  if(page===0){
-  if(mapWorldSummaryMode())return {...meta,kind:'world',boxes:[]};
+  if(mapWorldSummaryMode())return {...meta,full:false,kind:'world',boxes:[]};
   if(nearbyScope==='near')return {...meta,kind:'radius',boxes:mapUserPoint?marketBoundsOf([mapUserPoint],nearbyRadius):[]};
   if(nearbyScope==='city')return {...meta,kind:'city',autoRevision:nearbyCityAutoRevision,boxes:nearbyCityCenter()?marketBoundsOf([nearbyCityCenter()],nearbyCityRadius):[]};
   if(nearbyScopeChosen&&(nearbyFlowActive||nearbyFlowPanels.includes(nearbyPanel)))return {...meta,kind:'country',boxes:[[55.6,20.8,58.2,28.4]],name:nearbyProduct||''};
@@ -4912,12 +4958,13 @@ async function cloudLoadMarket(force=true){
   let data=force?null:marketCache.get(key);
   if(!data||Date.now()-data.time>=MARKET_CACHE_MS){
    if(scope.kind==='world'){
-    const {data:summary,error}=await cloudClient.rpc('laukur_world_summary',{p_include_demo:scope.demo}).abortSignal(controller.signal);
+    const summary=await mapWorldSummaryRequest();
     if(!still())return;
-    if(!error&&Array.isArray(summary))data={products:[],ratings:[],known:[],worldRows:summary,truncated:false,time:Date.now()};
+    if(!Array.isArray(summary))throw Error('world summary unavailable');
+    data={products:[],ratings:[],known:[],worldRows:summary,truncated:false,time:Date.now()};
    }
    if(!data||Date.now()-data.time>=MARKET_CACHE_MS){
-   let raw=await marketRead(scope.kind==='world'?{...scope,kind:'viewport',boxes:marketViewport()}:scope,uid,controller.signal,still);if(!still())return;
+   let raw=await marketRead(scope,uid,controller.signal,still);if(!still())return;
    // If the wider zone hits the cap, prioritize the actual viewport over the surrounding reserve.
    if(scope.kind==='viewport'&&raw.truncated&&scope.inner?.length){
     const focus=await marketRead({...scope,boxes:scope.inner},uid,controller.signal,still);if(!still())return;

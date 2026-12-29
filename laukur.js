@@ -6807,33 +6807,46 @@ setInterval(()=>{if($('inboxDialog').open&&inboxView==='notices'&&!document.hidd
 function inboxToggleGroup(key){if(inboxGroupsOpen.has(key))inboxGroupsOpen.delete(key);else inboxGroupsOpen.add(key);inboxRenderNotices()}
 function inboxSwipeReset(repaint=false){
  const state=inboxSwipe;inboxSwipe=null;if(!state)return;
- state.row.classList.remove('is-swiping','is-armed');state.row.style.removeProperty('--notice-slide');
+ state.row.classList.remove('is-swiping','is-armed','is-committing');state.row.style.removeProperty('--notice-slide');
  if(repaint&&state.refresh)inboxRenderNotices();
 }
 function inboxSwipeStart(e){
- if(!e.isPrimary||e.button!==0||inboxView!=='notices')return;
+ if(!e.isPrimary||e.button!==0||inboxView!=='notices'||inboxSwipe?.committing)return;
  inboxSwipeSuppress=false;
- const row=e.target.closest('[data-swipe-key]');if(!row||e.target.closest('.inbox-archive-button')||!inboxDismissReady||row.querySelector('button:disabled'))return;
- inboxSwipeReset(true);inboxSwipe={row,key:row.dataset.swipeKey,id:e.pointerId,x:e.clientX,y:e.clientY,axis:'',width:row.getBoundingClientRect().width,refresh:false};
+ const row=e.target.closest('[data-swipe-key]');if(!row||!inboxDismissReady||row.querySelector('button:disabled'))return;
+ const width=row.getBoundingClientRect().width;if(width<=0)return;
+ inboxSwipeReset(false);inboxSwipe={row,key:row.dataset.swipeKey,id:e.pointerId,x:e.clientX,y:e.clientY,axis:'',width,refresh:false,committing:false};
 }
 function inboxSwipeMove(e){
- const s=inboxSwipe;if(!s||s.id!==e.pointerId)return;const dx=e.clientX-s.x,dy=e.clientY-s.y,a=Math.abs(dx),b=Math.abs(dy);
+ const s=inboxSwipe;if(!s||s.id!==e.pointerId||s.committing)return;const dx=e.clientX-s.x,dy=e.clientY-s.y,a=Math.abs(dx),b=Math.abs(dy);
  if(s.axis==='vertical')return;
  if(!s.axis){if(Math.max(a,b)<10)return;if(b>a){s.axis='vertical';return}if(a<1.4*b)return;s.axis='horizontal';s.row.classList.add('is-swiping');try{s.row.setPointerCapture(e.pointerId)}catch{}}
  if(e.cancelable)e.preventDefault();
- const limit=Math.min(s.width*.8,250),distance=Math.max(-limit,Math.min(limit,dx));s.row.style.setProperty('--notice-slide',distance+'px');s.row.classList.toggle('is-armed',a>=inboxSwipeThreshold(s.width));
+ const limit=s.width,distance=Math.max(-limit,Math.min(limit,dx));s.row.style.setProperty('--notice-slide',distance+'px');s.row.classList.toggle('is-armed',a>=inboxSwipeThreshold(s.width));
 }
-function inboxSwipeThreshold(width){return Math.max(62,Math.min(105,width*.26))}
+function inboxSwipeThreshold(width){return width*.2}
 function inboxSwipeEnd(e){
- const s=inboxSwipe;if(!s||s.id!==e.pointerId)return;
+ const s=inboxSwipe;if(!s||s.id!==e.pointerId||s.committing)return;
  const horizontal=s.axis==='horizontal',dx=e.clientX-s.x,dy=e.clientY-s.y,commit=horizontal&&Math.abs(dx)>=inboxSwipeThreshold(s.width)&&Math.abs(dx)>Math.abs(dy)*1.25;
  if(s.axis){inboxSwipeSuppress=true;if(horizontal&&e.cancelable)e.preventDefault();setTimeout(()=>{inboxSwipeSuppress=false},450)}
- inboxSwipeReset(!commit);if(commit)void inboxMarkNoticeRead(s.key);
+ if(!commit){inboxSwipeReset(true);return}
+ // Keep the row out of the way until the exit animation has played; the read
+ // handler persists and groups it immediately, but the normal render waits.
+ s.committing=true;s.row.classList.remove('is-swiping');s.row.classList.add('is-armed','is-committing');
+ s.row.style.setProperty('--notice-slide',(Math.sign(dx)*(s.width+12))+'px');
+ const uid=cloudUser?.id;void inboxMarkNoticeRead(s.key).then(ok=>{if(!ok&&cloudUser?.id===uid){inboxReadFeedback||='Neizdevās atzīmēt paziņojumu kā izlasītu. Mēģini vēlreiz.';inboxRenderNotices()}}).catch(()=>{if(cloudUser?.id===uid){inboxReadFeedback='Neizdevās atzīmēt paziņojumu kā izlasītu. Mēģini vēlreiz.';inboxRenderNotices()}});
+ setTimeout(()=>{if(inboxSwipe!==s)return;inboxSwipeReset(false);inboxRenderNotices()},180);
 }
-function inboxSwipeCancel(e){if(inboxSwipe?.id===e.pointerId)inboxSwipeReset(true)}
+function inboxSwipeCancel(e){
+ const s=inboxSwipe;if(!s||s.id!==e.pointerId||s.committing)return;
+ // Touch pointers start implicitly captured by the inner button. Moving
+ // capture to the row emits lostpointercapture on that button, not the row.
+ if(e.type==='lostpointercapture'&&e.target!==s.row)return;
+ inboxSwipeReset(true);
+}
 const inboxSwipeHost=$('inboxDialog');
 inboxSwipeHost.addEventListener('pointerdown',inboxSwipeStart);
-inboxSwipeHost.addEventListener('pointermove',inboxSwipeMove,{passive:false});
+window.addEventListener('pointermove',inboxSwipeMove,{passive:false});
 window.addEventListener('pointerup',inboxSwipeEnd);
 window.addEventListener('pointercancel',inboxSwipeCancel);
 inboxSwipeHost.addEventListener('lostpointercapture',inboxSwipeCancel);

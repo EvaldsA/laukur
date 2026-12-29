@@ -100,3 +100,9 @@ html[data-laukur-theme=dark] #routeFlowSheet[data-step="2"] .route-filter-catalo
 html[data-laukur-theme=dark] #routeFlowSheet[data-step="2"] .route-category-chip[aria-pressed=true]{
  box-shadow:inset 0 0 0 1px var(--app-night-greenBorder);
 }
+
+/* Test completion stays visible beside the group report counter. */
+.beta-test-group-count{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.beta-test-complete-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;color:#287747;font-size:19px;font-weight:800;line-height:1}
+.beta-test-completed-text{display:flex;align-items:center;gap:7px;color:#287747;font-size:15px;font-weight:700}
+html[data-laukur-theme=dark] :is(.beta-test-complete-mark,.beta-test-completed-text){color:#a4deb2}

@@ -4157,7 +4157,7 @@ function sandboxWalletHTML(){
  if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed)return '';
  const s=sandboxWalletState?.uid===cloudUser?.id?sandboxWalletState:null,open=s?.open===true;
  const balance=s?.data?sandboxWalletMoney(s.data.available_cents):s?.error?'Nav datu':'…';
- let h='<button type="button" class="profile-wallet-balance" aria-expanded="'+open+'" aria-controls="sandboxWalletPanel" onclick="sandboxWalletToggle()"><span class="profile-wallet-label"><strong>Finanses</strong><small>Pieejamais testa atlikums</small></span><strong class="profile-wallet-amount">'+esc(balance)+'</strong><span class="profile-wallet-chevron" aria-hidden="true">'+(open?'⌃':'⌄')+'</span></button>';
+ let h='<button type="button" class="profile-wallet-balance" aria-expanded="'+open+'" aria-controls="sandboxWalletPanel" onclick="sandboxWalletToggle()"><span class="profile-wallet-label"><strong>KlauKur maciņš</strong><small>Pieejamais testa atlikums</small></span><strong class="profile-wallet-amount">'+esc(balance)+'</strong><span class="profile-wallet-chevron" aria-hidden="true">'+(open?'⌃':'⌄')+'</span></button>';
  if(!open)return h+'<div id="sandboxWalletPanel" hidden></div>';
  h+='<section id="sandboxWalletPanel" class="seller-income-test"><b>Sandbox · simulācija</b><small>Šī ir atsevišķa testa uzskaite. Summas nav īsta nauda, un tās nevar izmantot pirkumiem vai izmaksām.</small>';
  if(s.loading)return h+'<small role="status">Ielādē testa maciņu…</small></section>';

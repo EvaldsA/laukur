@@ -1212,7 +1212,7 @@ body>header .brand-button:focus-visible{outline:2px solid #edce7e;outline-offset
 body>header .header-actions{flex-shrink:0;}
 body>header .brand-button .brand-apple{transform-box:fill-box;transform-origin:center;transform:scale(1);}
 body>header .brand-button[data-new-fact="true"] .brand-apple{animation:klaukurApplePulse 3.2s ease-in-out infinite;}
-@keyframes klaukurApplePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.10)}}
+@keyframes klaukurApplePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.50)}}
 @media(prefers-reduced-motion:reduce){body>header .brand-button[data-new-fact="true"] .brand-apple{animation:none}}
 #brandPulseDialog{position:fixed;inset:auto;top:calc(max(10px,env(safe-area-inset-top)) + 56px);left:12px;width:min(calc(100vw - 24px),400px);height:fit-content!important;max-height:calc(100dvh - 90px);padding:20px;margin:0;border:1px solid var(--app-night-line,#cdd9c9);border-radius:18px;background:var(--app-night-bg,#f5f5eb)!important;box-shadow:0 6px 24px #10221938;overflow:auto;opacity:1;backdrop-filter:none;}
 #brandPulseDialog::backdrop{background:#10221938;}

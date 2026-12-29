@@ -89,3 +89,7 @@ insert into public.laukur_beta_tasks(id,group_code,title,description,position) v
 ('E05','E','Pārdevēja ienākumu pārskats','Pārdevēja ienākumu pārskats: periodu robežas, saņemtie produkti, atceltie darījumi, atmaksas, testa/īstie maksājumi, CSV un drukas/PDF eksports; salīdzināt ar testa darījumiem.',30),
 ('E06','E','Moderēšanas ziņojums','Moderēšanas ziņojums: administrators var pārskatīt un apstiprināt darbību; sistēma pati nesoda lietotāju, un citi lietotāji neredz privātus moderēšanas datus.',31),
 ('X01','E','Cita problēma vai ieteikums','Apraksti problēmu, ko neietver iepriekšējie uzdevumi, vai ieteikumu KlauKur uzlabošanai.',32);
+
+-- One counted report per tester and checklist task. Other issue reports remain repeatable.
+create unique index if not exists laukur_beta_reports_one_per_task
+ on public.laukur_beta_reports (tester_id, task_id) where task_id <> 'X01';

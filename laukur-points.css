@@ -42,3 +42,13 @@ html[data-laukur-theme=dark] #salePointDialog .sale-point-remove-listing{color:#
 
 /* Keep the public expiry field single and readable in both modes. */
 #salePointDialog #pointEditExpiry[hidden],#salePointDialog #pointEditExpiryLabel[hidden]{display:none!important}
+
+/* Compact route cards and always-open single sales point. */
+.saved-trip-heading-info{display:grid;min-width:0;gap:4px;overflow-wrap:anywhere;flex:1}
+.saved-trip-heading .saved-trip-fold{display:flex;flex:1;align-items:center;text-align:left;gap:8px;min-width:0;padding:2px 0;margin:0;border:0;background:transparent;color:inherit;border-radius:8px;white-space:normal}
+.saved-trip-fold svg{width:16px;height:16px;flex:none;transition:transform .15s}
+.saved-trip-fold:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.saved-trip-card.saved-trip-collapsed{gap:4px;padding-block:9px;margin-block:7px}
+.saved-trip-collapsed .saved-trip-status{text-align:left;font-size:12px}
+.saved-trip-stops{min-width:0}
+.sale-point-header div.sale-point-head{cursor:default}

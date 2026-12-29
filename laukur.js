@@ -2883,12 +2883,14 @@ function panelMotionDirection(rect,button,distance=14){if(!rect||!button||!rect.
 function laukurPrepareDialogMotion(dialog,openingAnchor=null){if(!dialog||dialog.id==='laukurGuide'||!dialog.style)return;dialog.style.removeProperty('--laukur-dialog-shift-x');dialog.style.removeProperty('--laukur-dialog-shift');dialog.style.removeProperty('--laukur-dialog-origin');if(!panelMotionWide())return;const anchor=openingAnchor||panelMotionClick?.rect||(dialog.id==='inboxDialog'?panelMotionButtonRect($('noticeHeader')):null);if(!anchor)return;const view={left:0,top:0,width:window.innerWidth,height:window.innerHeight};if(dialog.id==='inboxDialog'){const top=(parseFloat(dialog.style.getPropertyValue('--inbox-top'))||60)+8,right=(parseFloat(dialog.style.getPropertyValue('--inbox-right'))||0)+12,w=Math.min(560,view.width-24);Object.assign(view,{left:view.width-right-w,top,width:w,height:Math.min(780,view.height-top-12)})}const direction=panelMotionDirection(view,anchor);if(direction){const [x,y]=direction.offset.split(' ');dialog.style.setProperty('--laukur-dialog-shift-x',x);dialog.style.setProperty('--laukur-dialog-shift',y);dialog.style.setProperty('--laukur-dialog-origin',direction.origin)}}
 function laukurShowModal(dialog,anchor=null){if(!dialog)return;laukurPrepareDialogMotion(dialog,anchor);dialog.showModal()}
 /* A fact has its own stable ID; reading it changes only the basket state. */
+// Temporary animation-preview mode: start full-colour apple motion on each page load.
+const brandPulsePreviewOnLoad=true;
 const brandPulseSeen=new Set(),brandPulseReadPrefix='klaukur-insight-read-v1:';
 function brandPulseKey(){const id=$('brandPulseContent')?.dataset.insightId;return id?brandPulseReadPrefix+id:''}
 function brandPulsePaint(){
  const button=$('brandPulseButton'),key=brandPulseKey();if(!button)return;
  let seen=brandPulseSeen.has(key);
- if(key)try{seen=seen||localStorage.getItem(key)==='1'}catch{}
+ if(key&&!brandPulsePreviewOnLoad)try{seen=seen||localStorage.getItem(key)==='1'}catch{}
  const unread=!!key&&!seen;button.dataset.newFact=String(unread);button.setAttribute('aria-label',unread?'KlauKur — jauna atziņa':'KlauKur — atziņa apskatīta');
 }
 function brandPulseOpen(){

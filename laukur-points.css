@@ -52,3 +52,14 @@ html[data-laukur-theme=dark] #salePointDialog .sale-point-remove-listing{color:#
 .saved-trip-collapsed .saved-trip-status{text-align:left;font-size:12px}
 .saved-trip-stops{min-width:0}
 .sale-point-header div.sale-point-head{cursor:default}
+
+/* Cancelled-trip recovery: compact, theme-aware controls below the launch button. */
+.buyer-trip-replan{display:grid;gap:6px;margin-top:8px;color:inherit;min-width:0}
+.buyer-trip-replan>small{font-size:12px;color:var(--app-night-muted,#526b55)}
+.buyer-trip-replan-question{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.buyer-trip-replan-question p{flex:1 1 175px;margin:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.buyer-trip-replan-actions{display:flex;gap:6px;flex:none}
+.buyer-trip-replan button,.buyer-trip-replan-note button{width:auto;min-width:48px;min-height:36px;margin:0;padding:5px 12px;font-size:13px}
+.buyer-trip-replan>button{justify-self:start}
+.buyer-trip-replan-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;padding:8px;border:1px solid var(--app-night-line,#d4e0d1);border-radius:8px;color:inherit}
+.buyer-trip-replan-note small{flex:1 1 180px;overflow-wrap:anywhere;line-height:1.35}

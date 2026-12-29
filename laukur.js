@@ -2882,24 +2882,58 @@ function panelMotionAnchor(key,opening){if(opening){const click=panelMotionClick
 function panelMotionDirection(rect,button,distance=14){if(!rect||!button||!rect.width||!rect.height)return null;const x=button.left+button.width/2,y=button.top+button.height/2,rx=rect.left,ry=rect.top,w=rect.width,h=rect.height;const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));let dx=x-clamp(x,rx,rx+w),dy=y-clamp(y,ry,ry+h);if(Math.hypot(dx,dy)<1){dx=x-(rx+w/2);dy=y-(ry+h/2)}const length=Math.hypot(dx,dy);if(length<1)return null;return {offset:(distance*dx/length).toFixed(2)+'px '+(distance*dy/length).toFixed(2)+'px',origin:(100*clamp((x-rx)/w,0,1)).toFixed(1)+'% '+(100*clamp((y-ry)/h,0,1)).toFixed(1)+'%'}}
 function laukurPrepareDialogMotion(dialog,openingAnchor=null){if(!dialog||dialog.id==='laukurGuide'||!dialog.style)return;dialog.style.removeProperty('--laukur-dialog-shift-x');dialog.style.removeProperty('--laukur-dialog-shift');dialog.style.removeProperty('--laukur-dialog-origin');if(!panelMotionWide())return;const anchor=openingAnchor||panelMotionClick?.rect||(dialog.id==='inboxDialog'?panelMotionButtonRect($('noticeHeader')):null);if(!anchor)return;const view={left:0,top:0,width:window.innerWidth,height:window.innerHeight};if(dialog.id==='inboxDialog'){const top=(parseFloat(dialog.style.getPropertyValue('--inbox-top'))||60)+8,right=(parseFloat(dialog.style.getPropertyValue('--inbox-right'))||0)+12,w=Math.min(560,view.width-24);Object.assign(view,{left:view.width-right-w,top,width:w,height:Math.min(780,view.height-top-12)})}const direction=panelMotionDirection(view,anchor);if(direction){const [x,y]=direction.offset.split(' ');dialog.style.setProperty('--laukur-dialog-shift-x',x);dialog.style.setProperty('--laukur-dialog-shift',y);dialog.style.setProperty('--laukur-dialog-origin',direction.origin)}}
 function laukurShowModal(dialog,anchor=null){if(!dialog)return;laukurPrepareDialogMotion(dialog,anchor);dialog.showModal()}
-/* A fact has its own stable ID; reading it changes only the basket state. */
-// Animation preview disabled: only unviewed insight IDs pulse after reload.
-const brandPulsePreviewOnLoad=false;
-const brandPulseSeen=new Set(),brandPulseReadPrefix='klaukur-insight-read-v1:';
-function brandPulseKey(){const id=$('brandPulseContent')?.dataset.insightId;return id?brandPulseReadPrefix+id:''}
+/* KlauKur Pulse: public content, account-scoped read state, local guest fallback. */
+const brandPulseSeen=new Set(),brandPulseReadPrefix='klaukur-insight-read-v1:',brandPulseKinds={fact:'Fakts',tip:'Ieteikums',insight:'Atziņa',statistic:'Statistika'};
+const brandPulseIntro='🍎 Fakti, ieteikumi un atziņas vēl aug dobē! 🌱 Drīzumā novāksim pirmo ražu un dalīsimies ar tevi.';
+let brandPulsePost=null,brandPulseUid=null,brandPulseEpoch=0,brandPulseRequest=0,brandPulseRemoteRead=false,brandPulseLoaded=false,brandPulseLoading=false;
+const brandPulsePending=new Set();
+function brandPulseKey(){return brandPulsePost?brandPulseReadPrefix+(brandPulseUid||'guest')+':'+brandPulsePost.id:brandPulseReadPrefix+'klaukur-intro-20261229'}
+function brandPulseIsSeen(){const key=brandPulseKey();try{return brandPulseRemoteRead||brandPulseSeen.has(key)||localStorage.getItem(key)==='1'}catch{return brandPulseRemoteRead||brandPulseSeen.has(key)}}
 function brandPulsePaint(){
- const button=$('brandPulseButton'),key=brandPulseKey();if(!button)return;
- let seen=brandPulseSeen.has(key);
- if(key&&!brandPulsePreviewOnLoad)try{seen=seen||localStorage.getItem(key)==='1'}catch{}
- const unread=!!key&&!seen;button.dataset.newFact=String(unread);button.setAttribute('aria-label',unread?'KlauKur — jauna atziņa':'KlauKur — atziņa apskatīta');
+ const button=$('brandPulseButton');if(!button)return;
+ const unread=!brandPulseIsSeen();button.dataset.newFact=String(unread);button.setAttribute('aria-label',unread?'KlauKur — jauna atziņa':'KlauKur — atziņa apskatīta');
+}
+function brandPulseRender(){
+ const p=brandPulsePost,c=$('brandPulseContent'),t=$('brandPulsePostTitle'),k=$('brandPulseKind');if(!c||!t||!k)return;
+ c.textContent=p?p.body:brandPulseIntro;c.dataset.insightId=p?p.id:'klaukur-intro-20261229';t.hidden=!p;k.hidden=!p;t.textContent=p?.title||'';k.textContent=p?brandPulseKinds[p.kind]||'Atziņa':'';brandPulsePaint();
+}
+async function brandPulseSyncRead(){
+ const p=brandPulsePost,uid=brandPulseUid,key=brandPulseKey(),epoch=brandPulseEpoch;
+ if(!p||!uid||!cloudClient||cloudUser?.id!==uid||brandPulseRemoteRead||brandPulsePending.has(key))return;
+ brandPulsePending.add(key);
+ try{const {error}=await cloudClient.from('laukur_pulse_reads').insert({post_id:p.id},{defaultToNull:false});if(error&&error.code!=='23505')return;if(epoch===brandPulseEpoch&&cloudUser?.id===uid&&brandPulsePost?.id===p.id){brandPulseRemoteRead=true;brandPulsePaint()}}catch{}finally{brandPulsePending.delete(key)}
+}
+function brandPulseMarkRead(){
+ if(!$('brandPulseDialog')?.open)return;
+ const key=brandPulseKey();brandPulseSeen.add(key);try{localStorage.setItem(key,'1')}catch{}brandPulsePaint();if(brandPulsePost)void brandPulseSyncRead();
+}
+async function brandPulseLoad(force=false){
+ if(!cloudClient||!cloudReady)return;
+ const uid=cloudUser?.id||null;
+ if(uid!==brandPulseUid){brandPulseUid=uid;brandPulseEpoch++;brandPulseRemoteRead=false;brandPulseLoading=false;brandPulseLoaded=false;brandPulsePaint()}
+ if(brandPulseLoading&&!force)return;
+ const epoch=brandPulseEpoch,req=++brandPulseRequest,still=()=>epoch===brandPulseEpoch&&req===brandPulseRequest&&(cloudUser?.id||null)===uid;
+ brandPulseLoading=true;
+ try{
+  const {data,error}=await cloudClient.from('laukur_pulse_posts').select('id,kind,title,body,published_at').eq('status','published').order('published_at',{ascending:false}).order('id',{ascending:false}).limit(1).maybeSingle();
+  if(!still()||error)return;
+  // Do not display a newly fetched post until its read state is resolved.
+  let remote=false;
+  if(data&&uid){const read=await cloudClient.from('laukur_pulse_reads').select('post_id').eq('user_id',uid).eq('post_id',data.id).maybeSingle();if(!still())return;remote=read.error?brandPulsePost?.id===data.id&&brandPulseRemoteRead:!!read.data}
+  if(!still())return;
+  brandPulsePost=data||null;brandPulseRemoteRead=remote;brandPulseLoaded=true;brandPulseRender();
+  if($('brandPulseDialog')?.open&&!document.hidden)brandPulseMarkRead();else if(data&&uid&&brandPulseIsSeen()&&!remote)void brandPulseSyncRead();
+ }catch{}finally{if(still())brandPulseLoading=false}
 }
 function brandPulseOpen(){
  const dialog=$('brandPulseDialog');if(!dialog||dialog.open)return;
  laukurShowModal(dialog,panelMotionButtonRect($('brandPulseButton')));
- const key=brandPulseKey();if(!dialog.open||!key)return;
- brandPulseSeen.add(key);try{localStorage.setItem(key,'1')}catch{}brandPulsePaint();
+ brandPulseMarkRead();void brandPulseLoad();
 }
-window.addEventListener('storage',e=>{if(e.key===brandPulseKey())brandPulsePaint()});
+window.addEventListener('storage',e=>{if(e.key===brandPulseKey()){brandPulsePaint();if(brandPulseIsSeen()&&brandPulsePost)void brandPulseSyncRead()}});
+window.addEventListener('online',()=>void brandPulseLoad());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if($('brandPulseDialog')?.open)brandPulseMarkRead();void brandPulseLoad()}});
+setInterval(()=>{if(!document.hidden)void brandPulseLoad()},120000);
 brandPulsePaint();
 /* One accessible, account-scoped queue for app confirmations and warnings. */
 const laukurPromptQueue=[];
@@ -4129,9 +4163,46 @@ async function stripeCheckSandboxAccess(){
 }
 let cloudAdminAllowed=false,cloudAdminAccessLoading=false,cloudAdminVersion=0,cloudAdminRequest=0,cloudAdminSection='overview',cloudAdminSearch='',cloudAdminFilter='all',cloudAdminOffset=0,cloudAdminData=null,cloudAdminLoading=false,cloudAdminError='';
 let cloudAdminProblemPerson=null,cloudAdminProblemReturn=null,cloudAdminProblemOpen=new Set(),cloudAdminRefundActions=new Map();
-const cloudAdminTabs={overview:'Pārskats',moderation:'Moderēšana',users:'Lietotāji',products:'Produkti',reservations:'Rezervācijas',problems:'Problēmas',corrections:'Korekcijas',errors:'Sistēmas kļūdas',betaTests:'Testētāju atskaites'};
+let pulseAdminDraft={id:null,kind:'fact',title:'',body:''},pulseAdminBusy=false,pulseAdminMessage='';
+function pulseAdminReset(){pulseAdminDraft={id:null,kind:'fact',title:'',body:''};pulseAdminBusy=false;pulseAdminMessage=''}
+async function pulseAdminLoad(){const {data,error,count}=await cloudClient.from('laukur_pulse_posts').select('id,kind,title,body,status,created_at,published_at,updated_at',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(cloudAdminOffset,cloudAdminOffset+29);return {data:{rows:data||[],total:count||0},error}}
+function pulseAdminSet(field,value){if(!pulseAdminBusy&&['kind','title','body'].includes(field))pulseAdminDraft[field]=value}
+function pulseAdminEdit(id){if(pulseAdminBusy||!cloudAdminAllowed)return;const r=cloudAdminData?.rows?.find(x=>x.id===id&&x.status==='draft');if(!r)return;pulseAdminDraft={id:r.id,kind:r.kind,title:r.title,body:r.body,updated_at:r.updated_at};pulseAdminMessage='';render();$('pulseAdminTitle')?.focus()}
+function pulseAdminNew(){if(pulseAdminBusy)return;pulseAdminReset();render()}
+async function pulseAdminSave(e){
+ e.preventDefault();if(pulseAdminBusy||!cloudAdminAllowed||!cloudUser)return;
+ const uid=cloudUser.id,v=cloudAdminVersion,still=()=>cloudUser?.id===uid&&cloudAdminVersion===v;
+ const d={kind:pulseAdminDraft.kind,title:pulseAdminDraft.title.trim(),body:pulseAdminDraft.body.trim()},id=pulseAdminDraft.id;
+ if(!Object.hasOwn(brandPulseKinds,d.kind)||!d.title||!d.body||d.title.length>100||d.body.length>1000)return;
+ pulseAdminBusy=true;pulseAdminMessage='';render();
+ try{const q=id?cloudClient.from('laukur_pulse_posts').update(d).eq('id',id).eq('status','draft').eq('updated_at',pulseAdminDraft.updated_at):cloudClient.from('laukur_pulse_posts').insert(d);const {data,error}=await q.select('id').maybeSingle();if(!still())return;if(error||!data)throw error||new Error();pulseAdminDraft={id:null,kind:'fact',title:'',body:''};pulseAdminMessage='Melnraksts saglabāts.';if(cloudAdminSection==='pulse'){cloudAdminOffset=0;await cloudAdminLoad(true)}}
+ catch{if(still())pulseAdminMessage='Neizdevās saglabāt melnrakstu. Ja ieraksts mainīts citur, atsvaidzini sarakstu un atver to no jauna.'}
+ finally{if(still()){pulseAdminBusy=false;if(page===5&&cloudAdminSection==='pulse')render()}}
+}
+async function pulseAdminTransition(id,action,button){
+ if(pulseAdminBusy||!cloudAdminAllowed||!cloudUser)return;
+ const row=cloudAdminData?.rows?.find(x=>x.id===id),publish=action==='published';if(!row||!['published','archived'].includes(action)||(publish?row.status!=='draft':row.status==='archived'))return;
+ const uid=cloudUser.id,v=cloudAdminVersion,still=()=>cloudUser?.id===uid&&cloudAdminVersion===v;
+ pulseAdminBusy=true;
+ try{
+  const ok=await laukurConfirm(publish?'Publicēt “'+row.title+'” visiem lietotājiem? Pārliecinies, ka saturs nesatur privātus datus.':'Arhivēt “'+row.title+'”? Tas vairs netiks rādīts lietotājiem.',{title:publish?'Publicēt KlauKur pulsu':'Arhivēt pulsu',confirmLabel:publish?'Publicēt':'Arhivēt',anchor:panelMotionButtonRect(button)});
+  if(!ok||!still()||!cloudAdminAllowed)return;
+  const {data,error}=await cloudClient.from('laukur_pulse_posts').update({status:action}).eq('id',id).eq('status',row.status).eq('updated_at',row.updated_at).select('id').maybeSingle();if(!still())return;if(error||!data)throw error||new Error();
+  if(pulseAdminDraft.id===id)pulseAdminDraft={id:null,kind:'fact',title:'',body:''};pulseAdminMessage=publish?'Pulss publicēts.':'Pulss arhivēts.';void brandPulseLoad(true);if(cloudAdminSection==='pulse')await cloudAdminLoad(true);
+ }catch{if(still())pulseAdminMessage='Neizdevās mainīt statusu. Atsvaidzini sarakstu un mēģini vēlreiz.'}
+ finally{if(still()){pulseAdminBusy=false;if(page===5&&cloudAdminSection==='pulse')render()}}
+}
+function pulseAdminPage(data){
+ const d=pulseAdminDraft,disabled=pulseAdminBusy?' disabled':'',rows=data.rows||[],total=Number(data.total)||0;
+ let html='<article class="admin-row pulse-admin-form"><strong>'+(d.id?'Labot melnrakstu':'Jauna atziņa')+'</strong><p class="admin-note">Publicē tikai pārbaudītus faktus un apkopotu statistiku, kas neatklāj atsevišķu lietotāju privātos datus.</p><form onsubmit="pulseAdminSave(event)"><label for="pulseAdminKind">Veids</label><select id="pulseAdminKind" onchange="pulseAdminSet(\'kind\',this.value)"'+disabled+'>'+Object.entries(brandPulseKinds).map(([v,l])=>'<option value="'+v+'" '+(d.kind===v?'selected':'')+'>'+l+'</option>').join('')+'</select><label for="pulseAdminTitle">Virsraksts</label><input id="pulseAdminTitle" required maxlength="100" value="'+esc(d.title)+'" oninput="pulseAdminSet(\'title\',this.value)"'+disabled+'><label for="pulseAdminBody">Saturs</label><textarea id="pulseAdminBody" required maxlength="1000" rows="5" oninput="pulseAdminSet(\'body\',this.value)"'+disabled+'>'+esc(d.body)+'</textarea><div class="pulse-admin-actions"><button type="submit" class="admin-secondary"'+disabled+'>Saglabāt melnrakstu</button>'+(d.id?'<button type="button" class="admin-secondary" onclick="pulseAdminNew()"'+disabled+'>Atcelt labošanu</button>':'')+'</div></form>'+(pulseAdminMessage?'<p role="status">'+esc(pulseAdminMessage)+'</p>':'')+'</article><div class="admin-list-head"><strong>Saturs un vēsture</strong><small>Kopā: '+esc(total)+'</small></div>';
+ html+=rows.length?rows.map(r=>'<article class="admin-row"><div class="admin-row-top"><strong>'+esc(r.title)+'</strong>'+cloudAdminPill(({draft:'Melnraksts',published:'Publicēts',archived:'Arhivēts'})[r.status]||r.status,r.status==='published'?'good':'')+'</div><small>'+esc(brandPulseKinds[r.kind]||'Atziņa')+' · '+esc(cloudAdminDate(r.published_at||r.created_at))+'</small><p class="pulse-admin-body">'+esc(r.body)+'</p><div class="pulse-admin-actions">'+(r.status==='draft'?'<button type="button" class="admin-secondary" onclick="pulseAdminEdit(\''+esc(r.id)+'\')"'+disabled+'>Labot</button><button type="button" class="admin-secondary" onclick="pulseAdminTransition(\''+esc(r.id)+'\',\'published\',this)"'+disabled+'>Publicēt</button>':'')+(r.status!=='archived'?'<button type="button" class="admin-secondary" onclick="pulseAdminTransition(\''+esc(r.id)+'\',\'archived\',this)"'+disabled+'>Arhivēt</button>':'')+'</div></article>').join(''):'<article class="admin-empty">Vēl nav izveidots neviens ieraksts.</article>';
+ if(total>30||cloudAdminOffset>0)html+='<div class="admin-pagination"><button type="button" class="admin-secondary" onclick="cloudAdminPaginate(-1)" '+(cloudAdminOffset===0?'disabled':'')+'>‹ Iepriekš</button><small>'+esc(cloudAdminOffset+1)+'–'+esc(Math.min(cloudAdminOffset+rows.length,total))+' / '+esc(total)+'</small><button type="button" class="admin-secondary" onclick="cloudAdminPaginate(1)" '+(cloudAdminOffset+30>=total?'disabled':'')+'>Tālāk ›</button></div>';
+ return html;
+}
+
+const cloudAdminTabs={overview:'Pārskats',moderation:'Moderēšana',users:'Lietotāji',products:'Produkti',reservations:'Rezervācijas',problems:'Problēmas',corrections:'Korekcijas',errors:'Sistēmas kļūdas',betaTests:'Testētāju atskaites',pulse:'KlauKur pulss'};
 const cloudAdminFilters={betaTests:[['all','Visi rezultāti'],['pass','Izdevās'],['partial','Ar grūtībām'],['fail','Neizdevās'],['blocked','Nav iespējams']],errors:[['all','Visi statusi'],['new','Jaunas'],['reviewing','Izskatīšanā'],['resolved','Novērstas']],corrections:[['rejected','Noraidītās'],['all','Visas korekcijas'],['approved','Apstiprinātās'],['pending','Gaida lēmumu'],['withdrawn','Atsauktās'],['superseded','Vairs nav aktuālas']],users:[['all','Visi lietotāji'],['seller','Ar produktiem'],['buyer','Bez produktiem'],['admin','Administratori']],products:[['all','Visi produkti'],['published','Publicēti'],['inactive','Deaktivizēti'],['expired','Beidzies termiņš'],['sold_out','Izpārdoti']],reservations:[['all','Visi statusi'],['pending','Gaida apstiprinājumu'],['confirmed','Apstiprinātas'],['received','Saņemtas'],['cancelled','Atceltas'],['rejected','Noraidītas']],problems:[['active','Visi aktīvie'],['archive','Visa vēsture'],['all','Visi statusi'],['open','Jauni'],['reviewing','Izskatīšanā'],['resolved','Atrisināti'],['closed','Slēgti']]};
-function resetCloudAdmin(){cloudAdminRefundActions.clear();cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminVersion++;cloudAdminRequest++;cloudAdminAllowed=false;cloudAdminAccessLoading=false;cloudAdminSection='overview';cloudAdminSearch='';cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminData=null;cloudAdminLoading=false;cloudAdminError=''}
+function resetCloudAdmin(){pulseAdminReset();cloudAdminRefundActions.clear();cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminVersion++;cloudAdminRequest++;cloudAdminAllowed=false;cloudAdminAccessLoading=false;cloudAdminSection='overview';cloudAdminSearch='';cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminData=null;cloudAdminLoading=false;cloudAdminError=''}
 function cloudAdminEntryHTML(){return cloudUser&&cloudAdminAllowed?'<button type="button" onclick="cloudAdminOpen()"><span>⚙ KlauKur administrēšana</span><span aria-hidden="true">›</span></button>':''}
 async function cloudCheckAdminAccess(){
  if(!cloudUser||!cloudClient||cloudAdminAccessLoading)return;
@@ -4168,7 +4239,7 @@ async function cloudAdminLoad(preserve=false){
  if(!cloudUser||!cloudAdminAllowed||!cloudClient)return;
  const uid=cloudUser.id,v=cloudAdminVersion,req=++cloudAdminRequest,still=()=>cloudUser?.id===uid&&v===cloudAdminVersion&&req===cloudAdminRequest;
  cloudAdminLoading=true;if(!preserve)cloudAdminData=null;cloudAdminError='';if(page===5){if(preserve){document.querySelector('.admin-tabs button[aria-pressed="true"]')?.setAttribute('aria-busy','true')}else render()}
- try{const {data,error}=await (cloudAdminSection==='moderation'?cloudClient.rpc('laukur_moderation_dashboard'):cloudAdminSection==='errors'?diagnosticAdminLoad():cloudAdminSection==='betaTests'?betaTestAdminLoad():cloudAdminSection==='problems'?cloudClient.rpc('laukur_admin_problem_reports_filtered',{p_search:cloudAdminSearch,p_offset:cloudAdminOffset,p_filter:cloudAdminFilter,p_user:cloudAdminProblemPerson?.id||null,p_role:cloudAdminProblemPerson?.role||null}):cloudClient.rpc('laukur_admin_dashboard',{p_section:cloudAdminSection,p_search:cloudAdminSearch,p_offset:cloudAdminOffset,p_filter:cloudAdminFilter}));if(!still())return;if(error)throw error;cloudAdminData=data;if(cloudAdminOffset>0&&cloudAdminOffset>=Number(data?.total||0)){cloudAdminOffset=Math.max(0,Math.floor((Number(data?.total||0)-1)/30)*30);return cloudAdminLoad()}}
+ try{const {data,error}=await (cloudAdminSection==='moderation'?cloudClient.rpc('laukur_moderation_dashboard'):cloudAdminSection==='errors'?diagnosticAdminLoad():cloudAdminSection==='betaTests'?betaTestAdminLoad():cloudAdminSection==='pulse'?pulseAdminLoad():cloudAdminSection==='problems'?cloudClient.rpc('laukur_admin_problem_reports_filtered',{p_search:cloudAdminSearch,p_offset:cloudAdminOffset,p_filter:cloudAdminFilter,p_user:cloudAdminProblemPerson?.id||null,p_role:cloudAdminProblemPerson?.role||null}):cloudClient.rpc('laukur_admin_dashboard',{p_section:cloudAdminSection,p_search:cloudAdminSearch,p_offset:cloudAdminOffset,p_filter:cloudAdminFilter}));if(!still())return;if(error)throw error;cloudAdminData=data;if(cloudAdminOffset>0&&cloudAdminOffset>=Number(data?.total||0)){cloudAdminOffset=Math.max(0,Math.floor((Number(data?.total||0)-1)/30)*30);return cloudAdminLoad()}}
  catch(e){if(still()){cloudAdminError=e?.code==='42501'?'Administratora piekļuve nav pieejama.':'Neizdevās ielādēt datus. Mēģini vēlreiz.';if(e?.code==='42501'){cloudAdminAllowed=false;cloudAdminData=null}}}
  finally{if(still()){cloudAdminLoading=false;if(page===5){const drafts=preserve?cloudAdminDraftFields().map(({key,el})=>({key,value:el.value})):[],scroll=window.scrollY;render();if(preserve){cloudAdminRestoreDrafts(drafts);window.scrollTo(0,scroll)}}}}
 }
@@ -4308,11 +4379,12 @@ function cloudAdminPage(){
  if(!cloudUser||!cloudAdminAllowed)return '<button type="button" class="admin-secondary" onclick="go(4)">‹ Profils</button><article class="admin-empty">Administrēšanas panelis pieejams tikai administratoram.</article>';
  let html='<div class="admin-header"><button type="button" onclick="go(4)">‹ Profils</button></div><h2>KlauKur administrēšana</h2><div class="admin-tabs" aria-label="Administrēšanas sadaļas">'+Object.entries(cloudAdminTabs).map(([key,label])=>'<button type="button" aria-pressed="'+(key===cloudAdminSection)+'" aria-busy="'+(key===cloudAdminSection&&cloudAdminLoading)+'" onclick="cloudAdminSwitch(\''+key+'\')">'+label+'</button>').join('')+'</div>';
  if(cloudAdminSection==='problems')html+=cloudAdminProblemNavigation()+cloudAdminComplaintLegend();
- if(!['overview','moderation'].includes(cloudAdminSection)){let filters=cloudAdminFilters[cloudAdminSection]||[];if(cloudAdminSection==='problems'){const g=cloudAdminProblemGroup(),allowed=g==='active'?['active','open','reviewing']:g==='archive'?['archive','resolved','closed']:[];filters=filters.filter(([v])=>allowed.includes(v))}html+='<article class="admin-search"><form onsubmit="cloudAdminSubmit(event)"><input id="adminSearch" type="search" aria-label="Meklēt" placeholder="Meklēt…" maxlength="100" value="'+esc(cloudAdminSearch)+'"><button type="submit">Meklēt</button></form>'+(filters.length?'<select aria-label="Filtrs" onchange="cloudAdminFilterChange(this.value)">'+filters.map(([v,label])=>'<option value="'+esc(v)+'" '+(v===cloudAdminFilter?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select>':'')+'</article>'}
+ if(!['overview','moderation','pulse'].includes(cloudAdminSection)){let filters=cloudAdminFilters[cloudAdminSection]||[];if(cloudAdminSection==='problems'){const g=cloudAdminProblemGroup(),allowed=g==='active'?['active','open','reviewing']:g==='archive'?['archive','resolved','closed']:[];filters=filters.filter(([v])=>allowed.includes(v))}html+='<article class="admin-search"><form onsubmit="cloudAdminSubmit(event)"><input id="adminSearch" type="search" aria-label="Meklēt" placeholder="Meklēt…" maxlength="100" value="'+esc(cloudAdminSearch)+'"><button type="submit">Meklēt</button></form>'+(filters.length?'<select aria-label="Filtrs" onchange="cloudAdminFilterChange(this.value)">'+filters.map(([v,label])=>'<option value="'+esc(v)+'" '+(v===cloudAdminFilter?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select>':'')+'</article>'}
  if(cloudAdminSection==='errors')html+=diagnosticAdminOptions();
  if(cloudAdminLoading&&!cloudAdminData)return html+'<article class="admin-empty" role="status">Ielādē datus…</article>';
  if(cloudAdminError)html+='<article class="admin-empty admin-error" role="alert">'+esc(cloudAdminError)+' <button type="button" onclick="cloudAdminLoad(true)">Mēģināt vēlreiz</button></article>';
  if(!cloudAdminData)return html+'<article class="admin-empty">Dati vēl nav ielādēti.</article>';
+ if(cloudAdminSection==='pulse')return html+pulseAdminPage(cloudAdminData);
  if(cloudAdminSection==='overview')return html+cloudAdminOverview(cloudAdminData);
  if(cloudAdminSection==='moderation')return html+moderationDashboard(cloudAdminData);if(cloudAdminSection==='betaTests')html+=betaTestAdminOptions(cloudAdminData);
  if(cloudAdminSection==='corrections')html+='<p class="admin-note">Mēnesī: pēdējās 30 dienās ierosinātās korekcijas. Atkārtoti piedāvājumi skaitīti atsevišķi; darījumi — tikai vienreiz. Noraidījums pats par sevi nepierāda ļaunprātību.</p>';
@@ -4379,7 +4451,7 @@ function termsContinue(newAcceptance){
  render();if(pushSupported())pushPrepare();if(pushOpenKind)pushOpen(pushOpenKind);cloudCheckAdminAccess();moderationLoad();stripeCheckSandboxAccess();cloudLoadProducts();cloudLoadMarket();cloudLoadReservations();cloudLoadOwnSchedule();cloudChatLoad();cloudLoadReviews();cloudLoadWatches();cloudLoadProfile();
 }
 function cloudSetSession(session,event){
-  const next=session?.user||null,changed=next?.id!==cloudUser?.id;const wasReady=cloudReady;cloudReady=true;cloudUser=next;if(changed){diagnosticReset();moderationReset();betaTestReset();laukurPromptReset()}if(changed||!wasReady)pushAccountChanged();
+  const next=session?.user||null,changed=next?.id!==cloudUser?.id;const wasReady=cloudReady;cloudReady=true;cloudUser=next;if(changed){diagnosticReset();moderationReset();betaTestReset();laukurPromptReset()}if(changed||!wasReady){pushAccountChanged();void brandPulseLoad();}
   if(next||event==='PASSWORD_RECOVERY'){googleWelcomeDismiss();if($('guestAuthDialog').open)$('guestAuthDialog').close()}
   if(event==='PASSWORD_RECOVERY'){if(changed)termsReset();cloudRecovery=true;cloudMessage='Izveido jaunu paroli.';go(4);return;}
   if(changed){inboxResetAccount();profileFoldReset();livePickupReset();buyerPurchaseReset();laukurReceiptStopArrival(false);laukurReceiptClose();pickupArrivalSent.clear();termsReset();if(nearbyPanel==='product'){nearbyPanel='';nearbySelectedIndexes=[]}resetStripeSandbox();resetCloudAdmin();if(page===5)page=4;resetCloudWatches();resetCloudReviews();resetCloudChat();resetCloudMarket();resetCloudProducts();connectionAccountReset();laukurPerfSamples.clear();filterPreferenceRestore();lastWorkspaceMap=null;lastNearbyWorkspaceMap=null;cloudEpoch++;cloudProfile=null;cloudLoading=false;cloudRecovery=false;if(next){let oauthPending=false;try{oauthPending=sessionStorage.getItem('laukur-oauth-pending')==='1';sessionStorage.removeItem('laukur-oauth-pending')}catch(e){}const justSignedIn=oauthPending||(wasReady&&event==='SIGNED_IN');termsLock(true);if(justSignedIn)go(0);else render();termsStart(next.id,justSignedIn);return;}cloudMessage='';cloudMode='login';}

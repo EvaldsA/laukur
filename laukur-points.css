@@ -115,3 +115,14 @@ html[data-laukur-theme=dark] :is(.beta-test-complete-mark,.beta-test-completed-t
 #inboxDialog .inbox-notice-item.is-committing .inbox-notice-card{transition:transform 150ms ease-out;pointer-events:none}
 #inboxDialog .inbox-notice-item.is-committing .inbox-swipe-underlay{opacity:1}
 @media(prefers-reduced-motion:reduce){#inboxDialog .inbox-notice-item.is-committing .inbox-notice-card{transition:none}}
+
+/* KlauKur Pulse content and administration. */
+#brandPulseDialog #brandPulseContent,.pulse-admin-body{white-space:pre-wrap;overflow-wrap:anywhere}
+#brandPulseDialog #brandPulsePostTitle{margin:.35rem 0 .5rem;font-size:1.13rem}
+#brandPulseDialog #brandPulseKind{font-weight:700;color:inherit;opacity:.82}
+#brandPulseDialog [hidden]{display:none!important}
+.pulse-admin-form form{display:grid;gap:8px;margin-top:8px}
+.pulse-admin-form label{font-weight:650;font-size:.88rem}
+.pulse-admin-form :is(input,textarea,select){width:100%;box-sizing:border-box;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:9px}
+.pulse-admin-form textarea{resize:vertical;min-height:100px}
+.pulse-admin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}

@@ -4236,7 +4236,7 @@ function sandboxPayoutHTML(s){
  if(!d)return h+'<small>Izmaksu testa dati nav pieejami.</small></details>';
  h+='<div class="seller-income-test">'+line('Pieejamais piemēra atlikums',d.available_cents)+line('Gaida izmaksu',d.pending_cents)+line('Veiksmīgi izmaksāts (tests)',d.paid_cents)+'</div>';
  if(f.error)h+='<small role="alert">'+esc(f.error)+'</small>';
- if(d.available_cents>0)h+='<form onsubmit="sandboxPayoutAction(event,\'start\')"><label for="sandboxPayoutAmount">Izmaksājamā summa (€)</label><input id="sandboxPayoutAmount" type="text" inputmode="decimal" maxlength="5" value="'+esc(f.amount)+'" oninput="sandboxPayoutAmount(this.value)"'+disabled+' required><button type="submit"'+disabled+'>'+(f.busy?'Apstrādā…':'Pieprasīt testa izmaksu')+'</button></form>';
+ if(d.available_cents>0)h+='<form onsubmit="sandboxPayoutAction(event,\'start\')"><label for="sandboxPayoutAmount">Izmaksājamā summa (€)</label><input id="sandboxPayoutAmount" type="text" inputmode="decimal" maxlength="5" value="'+esc(f.amount)+'" oninput="sandboxPayoutSetAmount(this.value)"'+disabled+' required><button type="submit"'+disabled+'>'+(f.busy?'Apstrādā…':'Pieprasīt testa izmaksu')+'</button></form>';
  else if(!s.data?.events.length)h+='<small>Vispirms izveido atsevišķo testa piemēru augstāk.</small>';
  else h+='<small>Nav pieejama testa atlikuma.</small>';
  const pending=d.rows.filter(r=>r.status==='pending'),resolved=d.rows.filter(r=>r.status!=='pending');
@@ -4245,13 +4245,14 @@ function sandboxPayoutHTML(s){
  return h+'</details>';
 }
 function sandboxPayoutSetOpen(open){const s=sandboxWalletState;if(s?.uid===cloudUser?.id&&s.payoutForm)s.payoutForm.open=open===true}
-function sandboxPayoutAmount(value){const s=sandboxWalletState;if(s?.uid!==cloudUser?.id||!s.payoutForm||s.payoutForm.busy)return;const f=s.payoutForm;f.amount=String(value).slice(0,5);f.error=''}
+function sandboxPayoutSetAmount(value){const s=sandboxWalletState;if(s?.uid!==cloudUser?.id||!s.payoutForm||s.payoutForm.busy)return;const f=s.payoutForm;f.amount=String(value).slice(0,5);f.error=''}
 async function sandboxPayoutAction(event,action,id=null){
  event?.preventDefault();
  const s=sandboxWalletState;if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||s?.uid!==cloudUser.id||!s.open||s.loading||!s.payout)return;
  const f=sandboxPayoutForm(s);if(f.busy)return;f.open=true;f.error='';
  let amount=null;
  if(action==='start'){
+  const field=event?.currentTarget?.querySelector('#sandboxPayoutAmount');if(field)f.amount=String(field.value);
   amount=sandboxSplitPrice(f.amount);
   if(amount===null||amount>1000||amount>s.payout.available_cents){f.error='Ievadi summu, kas nepārsniedz pieejamo testa atlikumu.';sandboxWalletPaint();return}
   if(!f.requestId||f.requestAmount!==amount){if(!globalThis.crypto?.randomUUID){f.error='Neizdevās izveidot testa pieprasījumu.';sandboxWalletPaint();return}f.requestId=crypto.randomUUID();f.requestAmount=amount}

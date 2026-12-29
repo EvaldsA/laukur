@@ -4150,8 +4150,43 @@ let walletWelcomePendingUid=null,walletWelcomeOpenUid=null;const walletWelcomeSe
 const stripePaymentChecks=new Map(),stripeAuthorizationActions=new Map();
 let stripePaymentCheckRun=null;
 let stripeJsPromise=null;
-function resetStripeSandbox(){walletWelcomePendingUid=null;walletWelcomeOpenUid=null;const dialog=$('walletWelcome');if(dialog?.open)dialog.close();stripeSandboxAllowed=false;stripeSandboxSellerAllowed=false;stripeSandboxChecking=false;stripeSandboxVersion++;stripePaymentCheckRun=null;stripePaymentChecks.clear();stripeAuthorizationActions.clear()}
-function stripeSandboxEntryHTML(){return cloudUser&&termsAccepted()&&stripeSandboxAllowed?(stripeSandboxSellerAllowed?'<button type="button" onclick="location.href=\'./stripe-onboarding.html\'"><span>💳 Testa pārdevēja konts</span><span aria-hidden="true">›</span></button>':'')+'<button type="button" class="stripe-wallet-entry" onclick="location.href=\'./stripe-wallet.html\'"><span>💳 Pievienot testa pircēja bankas karti</span><span aria-hidden="true">›</span></button>':''}
+function resetStripeSandbox(){sandboxWalletState=null;walletWelcomePendingUid=null;walletWelcomeOpenUid=null;const dialog=$('walletWelcome');if(dialog?.open)dialog.close();stripeSandboxAllowed=false;stripeSandboxSellerAllowed=false;stripeSandboxChecking=false;stripeSandboxVersion++;stripePaymentCheckRun=null;stripePaymentChecks.clear();stripeAuthorizationActions.clear()}
+let sandboxWalletState=null;
+function sandboxWalletMoney(cents){return new Intl.NumberFormat('lv-LV',{style:'currency',currency:'EUR'}).format(cents/100)}
+function sandboxWalletHTML(){
+ const s=sandboxWalletState?.uid===cloudUser?.id?sandboxWalletState:null,open=s?.open===true;
+ let h='<button type="button" aria-expanded="'+open+'" aria-controls="sandboxWalletPanel" onclick="sandboxWalletToggle()"><span>Testa maciņš</span><span aria-hidden="true">'+(open?'⌃':'⌄')+'</span></button>';
+ if(!open)return h+'<div id="sandboxWalletPanel" hidden></div>';
+ h+='<section id="sandboxWalletPanel" class="seller-income-test"><b>Sandbox · simulācija</b><small>Šī ir atsevišķa testa uzskaite. Summas nav īsta nauda, un tās nevar izmantot pirkumiem vai izmaksām.</small>';
+ if(s.loading)return h+'<small role="status">Ielādē testa maciņu…</small></section>';
+ if(s.error||!s.data)return h+'<small role="alert">Neizdevās ielādēt testa maciņu.</small><button type="button" onclick="sandboxWalletLoad(false)">Mēģināt vēlreiz</button></section>';
+ const d=s.data,stat=(label,c,extra='')=>'<div class="seller-income-stat '+extra+'"><small>'+esc(label)+'</small><strong>'+esc(sandboxWalletMoney(c))+'</strong></div>';
+ h+='<div class="seller-income-stats">'+stat('Pieejamais testa atlikums',d.available_cents,'seller-income-primary')+stat('Gaida pabeigšanu',d.pending_cents)+'</div>';
+ if(!d.events.length)return h+'<small>Nav testa darījumu.</small><button type="button" onclick="sandboxWalletLoad(true)">Izveidot testa piemēru</button></section>';
+ const labels={pending:'Gaida pabeigšanu',released:'Darījums pabeigts',cancelled:'Darījums atcelts'};
+ h+='<details class="seller-history-fold"><summary>Testa darījumu vēsture · '+d.events.length+'</summary><div class="seller-income-products">'+d.events.map(e=>{const amount=e.event_type==='released'?e.available_delta_cents:e.pending_delta_cents;return '<div><span><b>'+esc(labels[e.event_type]||'Testa darījums')+'</b><small>Testa darījums '+esc(e.example_ref)+'</small></span><strong>'+esc((amount>0?'+':amount<0?'−':'')+sandboxWalletMoney(Math.abs(amount)))+'</strong></div>'}).join('')+'</div><small>Pabeigšana pārvieto summu no gaidošā uz pieejamo atlikumu. Atcelšana nepalielina pieejamo atlikumu.</small></details><button type="button" onclick="sandboxWalletLoad(false)">Atjaunot</button>';
+ return h+'</section>';
+}
+function sandboxWalletPaint(){const el=$('stripeSandboxEntry');if(el)el.innerHTML=stripeSandboxEntryHTML()}
+function sandboxWalletToggle(){
+ if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed)return;
+ if(sandboxWalletState?.uid!==cloudUser.id)sandboxWalletState={uid:cloudUser.id,open:false,loading:false,error:false,data:null};
+ const s=sandboxWalletState;s.open=!s.open;sandboxWalletPaint();if(s.open&&!s.loading)sandboxWalletLoad(false);
+}
+async function sandboxWalletLoad(create=false){
+ const s=sandboxWalletState;if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||!s?.open||s.uid!==cloudUser.id||s.loading)return;
+ if(create&&(!s.data||s.data.events.length))return;
+ const still=()=>sandboxWalletState===s&&cloudUser?.id===s.uid&&stripeSandboxAllowed;
+ s.loading=true;s.error=false;sandboxWalletPaint();
+ try{
+  const {data,error}=await cloudClient.rpc('klaukur_wallet_sandbox',{p_create_example:create===true});
+  if(!still())return;
+  if(error||data?.sandbox!==true||data?.synthetic!==true||data.currency!=='EUR'||!Number.isSafeInteger(data.available_cents)||data.available_cents<0||!Number.isSafeInteger(data.pending_cents)||data.pending_cents<0||!Array.isArray(data.events)||data.events.length>5||data.events.some(e=>!Number.isSafeInteger(e.pending_delta_cents)||!Number.isSafeInteger(e.available_delta_cents)||!['pending','released','cancelled'].includes(e.event_type)))throw error||Error('wallet');
+  s.data=data;
+ }catch(e){if(still()){s.error=true;s.data=null}}
+ finally{if(still()){s.loading=false;sandboxWalletPaint()}}
+}
+function stripeSandboxEntryHTML(){return cloudUser&&termsAccepted()&&stripeSandboxAllowed?(stripeSandboxSellerAllowed?'<button type="button" onclick="location.href=\'./stripe-onboarding.html\'"><span>💳 Testa pārdevēja konts</span><span aria-hidden="true">›</span></button>':'')+'<button type="button" class="stripe-wallet-entry" onclick="location.href=\'./stripe-wallet.html\'"><span>💳 Pievienot testa pircēja bankas karti</span><span aria-hidden="true">›</span></button>'+sandboxWalletHTML():''}
 function walletWelcomeAlreadySeen(uid){
  if(walletWelcomeSeen.has(uid))return true;
  try{return localStorage.getItem('laukur-wallet-welcome-'+uid)==='1'}catch(e){return false}

@@ -2454,7 +2454,7 @@ function routeToggleCategory(key){
  if(key==='all'){routeCategorySet.clear();routeCategoryProductFilters.clear()}else if(routeCategoryGroups.some(g=>g[0]===key)){if(routeCategorySet.has(key)){routeCategorySet.delete(key);routeCategoryProductFilters.delete(key)}else routeCategorySet.add(key)}else return;
  filterPreferenceSave();refreshRouteResults();
 }
-function routeFilterSummary(){return radius+' km · '+(buyerTripReplanIntent?.filter?'Vēlamās preces'+(routeCategorySet.size?' · ':''):'')+(routeCategorySet.size?routeRankedCategories().filter(g=>routeCategorySet.has(g[0])).map(g=>routeChoiceLabel(g[0])).join(', '):buyerTripReplanIntent?.filter?'': 'Visi produkti')+(query.trim()?' · '+query.trim():'')}
+function routeFilterSummary(){return radius+' km · '+(buyerTripReplanIntent?.filter?'Plānotās preces'+(routeCategorySet.size?' · ':''):'')+(routeCategorySet.size?routeRankedCategories().filter(g=>routeCategorySet.has(g[0])).map(g=>routeChoiceLabel(g[0])).join(', '):buyerTripReplanIntent?.filter?'': 'Visi produkti')+(query.trim()?' · '+query.trim():'')}
 function routeFilters(d){
  return '<div class="route-filter-fields"><label for="routeRadius">Attālums no maršruta</label><select id="routeRadius" onchange="routeSetRadius(this.value)">'+[1,5,10,20].map(n=>'<option value="'+n+'" '+(radius===n?'selected':'')+'>'+n+' km</option>').join('')+'</select><div class="route-filter-catalog"><label>Produktu kategorijas</label>'+routeCategoryButtons(d?.sameStop)+'</div></div><p class="route-summary-info">Attālums mērīts taisnā līnijā līdz maršrutam.</p>';
 }
@@ -5381,10 +5381,9 @@ function buyerTripReplanKey(t){return t.id+':'+(t.revision||0)}
 function buyerTripReplanPrompt(t){
  if(!buyerTripAllStopsCancelled(t))return '';
  const dismissed=buyerTripReplanDismissed===buyerTripReplanKey(t);
- return '<div class="buyer-trip-replan"><small role="status">Pieturas ir atceltas</small>'+(dismissed?'<button type="button" class="route-step-secondary" onclick="buyerTripReplanShow()">Meklēt jaunas pieturas</button>':'<div class="buyer-trip-replan-question"><p>Vai meklēt jaunas pieturas, saglabājot brauciena galamērķi un vēlamās preces?</p><div class="buyer-trip-replan-actions"><button type="button" onclick="buyerTripReplan()">Jā</button><button type="button" class="route-step-secondary" onclick="buyerTripReplanNo()">Nē</button></div></div>')+'</div>';
+ return '<div class="buyer-trip-replan"><small role="status">Pieturas ir atceltas</small>'+(dismissed?'':'<div class="buyer-trip-replan-question"><p>Vai meklēt jaunas pieturas, saglabājot brauciena galamērķi un plānotās preces?</p><div class="buyer-trip-replan-actions"><button type="button" onclick="buyerTripReplan()">Jā</button><button type="button" class="route-step-secondary" onclick="buyerTripReplanNo()">Nē</button></div></div>')+'</div>';
 }
 function buyerTripReplanNo(){const t=buyerTripById(buyerTripMapId);if(!buyerTripAllStopsCancelled(t))return;buyerTripReplanDismissed=buyerTripReplanKey(t);buyerReplacementRefresh()}
-function buyerTripReplanShow(){buyerTripReplanDismissed=null;buyerReplacementRefresh()}
 function buyerTripReplan(){
  const t=buyerTripById(buyerTripMapId),p=t?.plan;
  if(!buyerTripAllStopsCancelled(t)||buyerReplacement?.busy||!routeNavigationPoint(p.start)||!routeNavigationPoint(p.end))return;
@@ -5405,7 +5404,7 @@ function buyerTripReplanMatches(p){return !buyerTripReplanIntent?.filter||buyerT
 function buyerTripReplanClearFilter(){if(!buyerTripReplanIntent)return;buyerTripReplanIntent.filter=false;refreshRouteResults()}
 function buyerTripReplanNote(){
  const a=buyerTripReplanIntent;if(!a)return '';
- return '<div class="buyer-trip-replan-note"><small>Pārplānojam braucienu'+(a.names.length?' · Vēlamās preces: '+esc(a.names.join(', ')):'')+'. Jaunas rezervācijas būs jāapstiprina atsevišķi.</small>'+(a.filter?'<button type="button" class="route-step-secondary" onclick="buyerTripReplanClearFilter()">Rādīt visas preces</button>':'')+'</div>';
+ return '<div class="buyer-trip-replan-note"><small>Pārplānojam braucienu'+(a.names.length?' · Plānotās preces: '+esc(a.names.join(', ')):'')+'. Jaunas rezervācijas būs jāapstiprina atsevišķi.</small>'+(a.filter?'<button type="button" class="route-step-secondary" onclick="buyerTripReplanClearFilter()">Rādīt visas preces</button>':'')+'</div>';
 }
 function buyerTripActive(t){const orders=buyerTripOrders(t);return !orders.length||orders.some(o=>['pending','confirmed'].includes(o.status))||!orders.some(o=>o.status==='received')||buyerReplacementOrders(t).length>0}
 function buyerTripLinkedActiveIds(){return new Set(buyerTrips.filter(buyerTripActive).flatMap(buyerTripIds))}

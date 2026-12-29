@@ -1210,9 +1210,10 @@ body>header .brand-button{appearance:none;display:inline-flex;align-items:center
 body>header .brand-button svg{display:block;width:100%;height:auto;max-height:44px;overflow:visible;}
 body>header .brand-button:focus-visible{outline:2px solid #edce7e;outline-offset:3px;}
 body>header .header-actions{flex-shrink:0;}
-body>header .brand-button[data-new-fact="true"] .brand-basket{animation:klaukurBasketPulse 3.2s ease-in-out infinite;}
-@keyframes klaukurBasketPulse{0%,100%{filter:drop-shadow(0 0 1px #edce7e50);opacity:.85}50%{filter:drop-shadow(0 0 5px #edce7ed0);opacity:1}}
-@media(prefers-reduced-motion:reduce){body>header .brand-button[data-new-fact="true"] .brand-basket{animation:none}}
+body>header .brand-button .brand-apple{transform-box:fill-box;transform-origin:center;transform:scale(1);}
+body>header .brand-button[data-new-fact="true"] .brand-apple{animation:klaukurApplePulse 3.2s ease-in-out infinite;}
+@keyframes klaukurApplePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.10)}}
+@media(prefers-reduced-motion:reduce){body>header .brand-button[data-new-fact="true"] .brand-apple{animation:none}}
 #brandPulseDialog{position:fixed;inset:auto;top:calc(max(10px,env(safe-area-inset-top)) + 56px);left:12px;width:min(calc(100vw - 24px),400px);height:fit-content!important;max-height:calc(100dvh - 90px);padding:20px;margin:0;border:1px solid var(--app-night-line,#cdd9c9);border-radius:18px;background:var(--app-night-bg,#f5f5eb)!important;box-shadow:0 6px 24px #10221938;overflow:auto;opacity:1;backdrop-filter:none;}
 #brandPulseDialog::backdrop{background:#10221938;}
 #brandPulseDialog h2{margin:0 0 10px;font-size:20px}#brandPulseDialog p{margin:0 0 18px}#brandPulseDialog button{width:100%;}
@@ -1318,7 +1319,4 @@ html[data-laukur-theme=dark] .beta-test-status.good{background:#244735;color:#c0
 .laukur-prompt-actions button[hidden]{display:none}
 .laukur-prompt-actions button:focus-visible{outline:2px solid #d5ad58;outline-offset:3px}
 
-/* A full woven basket indicates a new insight; the contents fade out when read. */
-body>header .brand-button .brand-basket-fill{opacity:1;transition:opacity 220ms ease-out}
-body>header .brand-button[data-new-fact="false"] .brand-basket-fill{opacity:0}
-@media(prefers-reduced-motion:reduce){body>header .brand-button .brand-basket-fill{transition:none}}
+/* Both insight states retain the same red apple; only unread state animates. */

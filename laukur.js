@@ -5453,9 +5453,39 @@ function buyerTripLeaveRoute(){
  buyerTripRouteId=null;clearRoute();routeDirectPickup=null;routeDirectStops=false;from='';to='';routeStartGPS=null;
 }
 function buyerTripToggle(el){const id=el.dataset.tripId,t=buyerTripById(id),card=el.closest('.saved-trip-card'),parent=card?.parentElement,count=buyerTrips.filter(buyerTripActive).length;if(!el.isConnected||!t||!card||count<2)return;if(buyerTripExpanded.has(id)){buyerTripExpanded.delete(id);buyerTripCollapsed.add(id)}else{buyerTripExpanded.add(id);buyerTripCollapsed.delete(id)}card.outerHTML=buyerTripCard(t);[...(parent?.querySelectorAll('[data-trip-fold]')||[])].find(b=>b.dataset.tripId===id)?.focus({preventScroll:true})}
+function buyerTripCancellationInfo(o){
+ if(!o||!['cancelled','rejected'].includes(o.status))return null;
+ const reason=String(o.cancellation_reason||'').trim();
+ if(o.status==='rejected')return {icon:'seller',label:'Pārdevējs noraidīja rezervāciju',reason};
+ if(o.cancelled_by==='seller')return {icon:'seller',label:'Atcēla pārdevējs',reason};
+ if(o.cancelled_by==='buyer')return {icon:'buyer',label:'Atcēla pircējs',reason};
+ if(o.cancelled_by==='system'){
+  const r=reason.replace(/[.\s]+$/g,'').toLocaleLowerCase('lv');
+  const deadlines={
+   'pārdevējs noteiktajā termiņā neapstiprināja rezervāciju':'Apstiprināšanas laiks ir beidzies',
+   'beidzies maksājuma autorizācijas termiņš':'Beidzies maksājuma autorizācijas termiņš',
+   'beidzies plānotais saņemšanas termiņš':'Beidzies plānotais saņemšanas termiņš',
+   'beidzies rezervācijas derīguma termiņš':'Beidzies rezervācijas derīguma termiņš'
+  };
+  if(Object.hasOwn(deadlines,r))return {icon:'clock',label:deadlines[r],reason:''};
+  return {icon:'info',label:'Atcelta automātiski',reason};
+ }
+ return {icon:'info',label:'Rezervācija atcelta',reason};
+}
+function buyerTripCancellationIcon(kind){
+ const paths={clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',seller:'<path d="M3 9l2-5h14l2 5M3 9v2a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9H3M5 14v6h14v-6M10 20v-4h4v4"/>',buyer:'<circle cx="12" cy="7" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>'};
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(paths[kind]||paths.info)+'</svg>';
+}
+function buyerTripCancellationShow(el){
+ const o=cloudOrderById(el.dataset.id);if(!o||o.buyer_id!==cloudUser?.id)return;
+ const info=buyerTripCancellationInfo(o);if(!info)return;
+ laukurAlert(info.label+(info.reason?'. Iemesls: '+info.reason:''),{title:'Atcelšanas iemesls',anchor:panelMotionButtonRect(el)});
+}
 function buyerTripOrderSummary(o){
  if(['pending','confirmed'].includes(o.status))return cloudBuyerOrderCard(o);
- return '<div class="saved-trip-finished"><span>'+esc(o.icon||'🧺')+' '+esc(o.product_name)+' · '+esc(o.quantity)+' '+esc(o.unit)+'</span><small>'+esc(cloudStatusLabels[o.status]||o.status)+'</small></div>';
+ const info=buyerTripCancellationInfo(o),status=esc(cloudStatusLabels[o.status]||o.status);
+ const meta=info?'<span class="saved-trip-closed-status"><small>'+status+'</small><button type="button" class="saved-trip-reason-icon" data-id="'+esc(o.id)+'" aria-label="'+esc(info.label)+'" title="'+esc(info.label)+'" onclick="buyerTripCancellationShow(this)">'+buyerTripCancellationIcon(info.icon)+'</button></span>':'<small>'+status+'</small>';
+ return '<div class="saved-trip-finished"><span>'+esc(o.icon||'🧺')+' '+esc(o.product_name)+' · '+esc(o.quantity)+' '+esc(o.unit)+'</span>'+meta+'</div>';
 }
 function buyerTripCard(t){
  const count=buyerTrips.filter(buyerTripActive).length;

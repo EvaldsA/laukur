@@ -4179,7 +4179,7 @@ function sandboxWalletHTML(){
   else{const labels={pending:'Gaida pabeigšanu',released:'Darījums pabeigts',cancelled:'Darījums atcelts'};
   h+='<details class="seller-history-fold"><summary>Piemēra vēsture · '+d.events.length+'</summary><div class="seller-income-products">'+d.events.map(e=>{const amount=e.event_type==='released'?e.available_delta_cents:e.pending_delta_cents;return '<div><span><b>'+esc(labels[e.event_type]||'Testa darījums')+'</b><small>Testa darījums '+esc(e.example_ref)+'</small></span><strong>'+esc((amount>0?'+':amount<0?'−':'')+sandboxWalletMoney(Math.abs(amount)))+'</strong></div>'}).join('')+'</div></details>';}
  }
- return h+'</details>'+sandboxSplitHTML(s)+'<button type="button" onclick="sandboxWalletLoad(false)">Atjaunot</button></section>';
+ return h+'</details>'+sandboxSplitHTML(s)+sandboxPayoutHTML(s)+'<button type="button" onclick="sandboxWalletLoad(false)">Atjaunot</button></section>';
 }
 function sandboxSplitState(s){
  if(!s.split)s.split={open:false,price:'10,00',source:s.data?.available_cents>0&&!s.projection?.summary.available_cents?'example':'transactions',useWallet:true,busy:false,error:'',quote:null,seq:0};
@@ -4207,7 +4207,7 @@ function sandboxSplitChange(key,value){
 }
 async function sandboxSplitQuote(event){
  event?.preventDefault();
- const s=sandboxWalletState;if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||s?.uid!==cloudUser.id||!s.open||s.loading)return;
+ const s=sandboxWalletState;if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||s?.uid!==cloudUser.id||!s.open||s.loading||s.payoutForm?.busy)return;
  const f=sandboxSplitState(s);if(f.busy)return;f.open=true;f.quote=null;f.error='';
  const cents=sandboxSplitPrice(f.price);
  if(cents===null){f.error='Ievadi summu no 0,01 € līdz 1000,00 € (ne vairāk kā divi cipari aiz komata).';sandboxWalletPaint();return}
@@ -4222,19 +4222,65 @@ async function sandboxSplitQuote(event){
  }catch(e){if(still())f.error='Neizdevās aprēķināt testa maksājumu. Mēģini vēlreiz.'}
  finally{if(still()){f.busy=false;sandboxWalletPaint()}}
 }
+function sandboxPayoutForm(s){
+ if(!s.payoutForm)s.payoutForm={open:false,amount:'3,00',busy:false,error:'',requestId:null,requestAmount:null};
+ return s.payoutForm;
+}
+function sandboxPayoutValid(d){
+ const nonnegative=v=>Number.isSafeInteger(v)&&v>=0;
+ return d?.sandbox===true&&d.synthetic===true&&d.currency==='EUR'&&['available_cents','pending_cents','paid_cents'].every(k=>nonnegative(d[k]))&&Array.isArray(d.rows)&&d.rows.length<=50&&d.rows.every(r=>typeof r.request_id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.request_id)&&Number.isSafeInteger(r.amount_cents)&&r.amount_cents>=1&&r.amount_cents<=1000&&['pending','succeeded','failed'].includes(r.status));
+}
+function sandboxPayoutHTML(s){
+ const f=sandboxPayoutForm(s),d=s.payout,disabled=f.busy||s.loading?' disabled':'',line=(label,c)=>'<div class="admin-status-line"><span>'+esc(label)+'</span><strong>'+esc(sandboxWalletMoney(c))+'</strong></div>';
+ let h='<details class="seller-history-fold" '+(f.open?'open':'')+' ontoggle="sandboxPayoutSetOpen(this.open)"><summary>Izmaksu simulācija</summary><small>Izmanto tikai atsevišķā testa piemēra atlikumu. Bankas konts un Stripe netiek izmantoti.</small>';
+ if(!d)return h+'<small>Izmaksu testa dati nav pieejami.</small></details>';
+ h+='<div class="seller-income-test">'+line('Pieejamais piemēra atlikums',d.available_cents)+line('Gaida izmaksu',d.pending_cents)+line('Veiksmīgi izmaksāts (tests)',d.paid_cents)+'</div>';
+ if(f.error)h+='<small role="alert">'+esc(f.error)+'</small>';
+ if(d.available_cents>0)h+='<form onsubmit="sandboxPayoutAction(event,\'start\')"><label for="sandboxPayoutAmount">Izmaksājamā summa (€)</label><input id="sandboxPayoutAmount" type="text" inputmode="decimal" maxlength="5" value="'+esc(f.amount)+'" oninput="sandboxPayoutAmount(this.value)"'+disabled+' required><button type="submit"'+disabled+'>'+(f.busy?'Apstrādā…':'Pieprasīt testa izmaksu')+'</button></form>';
+ else if(!s.data?.events.length)h+='<small>Vispirms izveido atsevišķo testa piemēru augstāk.</small>';
+ else h+='<small>Nav pieejama testa atlikuma.</small>';
+ const pending=d.rows.filter(r=>r.status==='pending'),resolved=d.rows.filter(r=>r.status!=='pending');
+ if(pending.length)h+='<b>Gaidošās testa izmaksas</b>'+pending.map(r=>'<div class="seller-income-test">'+line('Gaida apstrādi',r.amount_cents)+'<button type="button" onclick="sandboxPayoutAction(null,\'succeeded\',\''+esc(r.request_id)+'\')"'+disabled+'>Simulēt veiksmīgu izmaksu</button><button type="button" onclick="sandboxPayoutAction(null,\'failed\',\''+esc(r.request_id)+'\')"'+disabled+'>Simulēt neveiksmīgu izmaksu</button></div>').join('');
+ h+='<details class="seller-history-fold"><summary>Izmaksu vēsture · '+resolved.length+'</summary>'+(resolved.length?'<div class="seller-income-products">'+resolved.map(r=>'<div><span><b>'+esc(r.status==='succeeded'?'Izmaksāts (tests)':'Neizdevās · summa atgriezta')+'</b><small>'+esc(cloudAdminDate(r.resolved_at))+'</small></span><strong>'+esc(sandboxWalletMoney(r.amount_cents))+'</strong></div>').join('')+'</div>':'<small>Nav pabeigtu testa izmaksu.</small>')+'</details>';
+ return h+'</details>';
+}
+function sandboxPayoutSetOpen(open){const s=sandboxWalletState;if(s?.uid===cloudUser?.id&&s.payoutForm)s.payoutForm.open=open===true}
+function sandboxPayoutAmount(value){const s=sandboxWalletState;if(s?.uid!==cloudUser?.id||!s.payoutForm||s.payoutForm.busy)return;const f=s.payoutForm;f.amount=String(value).slice(0,5);f.error=''}
+async function sandboxPayoutAction(event,action,id=null){
+ event?.preventDefault();
+ const s=sandboxWalletState;if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||s?.uid!==cloudUser.id||!s.open||s.loading||!s.payout)return;
+ const f=sandboxPayoutForm(s);if(f.busy)return;f.open=true;f.error='';
+ let amount=null;
+ if(action==='start'){
+  amount=sandboxSplitPrice(f.amount);
+  if(amount===null||amount>1000||amount>s.payout.available_cents){f.error='Ievadi summu, kas nepārsniedz pieejamo testa atlikumu.';sandboxWalletPaint();return}
+  if(!f.requestId||f.requestAmount!==amount){if(!globalThis.crypto?.randomUUID){f.error='Neizdevās izveidot testa pieprasījumu.';sandboxWalletPaint();return}f.requestId=crypto.randomUUID();f.requestAmount=amount}
+  id=f.requestId;
+ }else if(!['succeeded','failed'].includes(action)||!s.payout.rows.some(r=>r.request_id===id&&r.status==='pending'))return;
+ const still=()=>sandboxWalletState===s&&cloudUser?.id===s.uid&&stripeSandboxAllowed;
+ if(s.split){s.split.seq++;s.split.quote=null;s.split.error='';s.split.busy=false}
+ f.busy=true;sandboxWalletPaint();
+ try{
+  const {data:d,error}=await cloudClient.rpc('klaukur_wallet_payout_simulation',{p_action:action,p_amount_cents:amount,p_request_id:id});
+  if(!still())return;if(error||!sandboxPayoutValid(d))throw error||Error('payout');
+  s.payout=d;if(s.data)s.data={...s.data,available_cents:d.available_cents};
+  if(action==='start'){f.requestId=null;f.requestAmount=null}
+ }catch(e){if(still())f.error='Testa izmaksa neizdevās vai tās statuss vēl nav zināms. Atjauno datus un pārbaudi gaidošās izmaksas.'}
+ finally{if(still()){f.busy=false;sandboxWalletPaint()}}
+}
 function sandboxWalletPaint(){const el=$('sandboxWalletEntry');if(el)el.innerHTML=sandboxWalletHTML()}
 function sandboxWalletEnsure(refresh=false){
  if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||!$('sandboxWalletEntry'))return;
- if(sandboxWalletState?.uid!==cloudUser.id)sandboxWalletState={uid:cloudUser.id,open:false,loading:false,error:false,data:null,projection:null,projectionError:false};
+ if(sandboxWalletState?.uid!==cloudUser.id)sandboxWalletState={uid:cloudUser.id,open:false,loading:false,error:false,data:null,projection:null,projectionError:false,payout:null};
  const s=sandboxWalletState;if(!s.loading&&(refresh||!s.data&&!s.error||!s.projection&&!s.projectionError))return sandboxWalletLoad(false);
 }
 function sandboxWalletToggle(){
  if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed)return;
- if(sandboxWalletState?.uid!==cloudUser.id)sandboxWalletState={uid:cloudUser.id,open:false,loading:false,error:false,data:null,projection:null,projectionError:false};
+ if(sandboxWalletState?.uid!==cloudUser.id)sandboxWalletState={uid:cloudUser.id,open:false,loading:false,error:false,data:null,projection:null,projectionError:false,payout:null};
  const s=sandboxWalletState;s.open=!s.open;sandboxWalletPaint();if(s.open&&!s.loading&&(!s.data||!s.projection))sandboxWalletLoad(false);
 }
 async function sandboxWalletLoad(create=false){
- const s=sandboxWalletState;if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||!s||s.uid!==cloudUser.id||s.loading)return;
+ const s=sandboxWalletState;if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||!s||s.uid!==cloudUser.id||s.loading||s.payoutForm?.busy)return;
  if(create&&(!s.open||!s.data||s.data.events.length))return;
  const still=()=>sandboxWalletState===s&&cloudUser?.id===s.uid&&stripeSandboxAllowed;
  if(s.split){s.split.seq++;s.split.quote=null;s.split.error='';s.split.busy=false}
@@ -4247,7 +4293,8 @@ async function sandboxWalletLoad(create=false){
   if(demo.status!=='fulfilled'||demo.value?.error||d?.sandbox!==true||d?.synthetic!==true||d.currency!=='EUR'||!nonnegative(d.available_cents)||!nonnegative(d.pending_cents)||!Array.isArray(d.events)||d.events.length>5||d.events.some(e=>!Number.isSafeInteger(e.pending_delta_cents)||!Number.isSafeInteger(e.available_delta_cents)||!['pending','released','cancelled'].includes(e.event_type))){s.error=true;s.data=null}else s.data=d;
   const p=projection.status==='fulfilled'?projection.value?.data:null,t=p?.summary;
   if(projection.status!=='fulfilled'||projection.value?.error||p?.sandbox!==true||p?.projection!==true||p.currency!=='EUR'||!t||!['total','available_cents','known_pending_cents','pending_unknown','review_count'].every(k=>nonnegative(t[k]))||!Array.isArray(p.rows)||p.rows.length>30||p.rows.some(r=>!['completed','pending','authorized','review','refunded','cancelled','waiting_payment'].includes(r.wallet_status)||!['captured_cents','refunded_cents','fee_cents','pending_cents','available_cents'].every(k=>r[k]===null||nonnegative(r[k])))){s.projectionError=true;s.projection=null}else s.projection=p;
- }catch(e){if(still()){s.error=true;s.data=null;s.projectionError=true;s.projection=null}}
+  try{const {data:pd,error:pe}=await cloudClient.rpc('klaukur_wallet_payout_simulation',{p_action:'read'});if(!still())return;if(pe||!sandboxPayoutValid(pd))throw pe||Error('payout');s.payout=pd;if(s.data)s.data={...s.data,available_cents:pd.available_cents}}catch(e){if(still())s.payout=null}
+ }catch(e){if(still()){s.error=true;s.data=null;s.projectionError=true;s.projection=null;s.payout=null}}
  finally{if(still()){s.loading=false;sandboxWalletPaint()}}
 }
 function stripeSandboxEntryHTML(){return cloudUser&&termsAccepted()&&stripeSandboxAllowed?(stripeSandboxSellerAllowed?'<button type="button" onclick="location.href=\'./stripe-onboarding.html\'"><span>💳 Testa pārdevēja konts</span><span aria-hidden="true">›</span></button>':'')+'<button type="button" class="stripe-wallet-entry" onclick="location.href=\'./stripe-wallet.html\'"><span>💳 Pievienot testa pircēja bankas karti</span><span aria-hidden="true">›</span></button>':''}

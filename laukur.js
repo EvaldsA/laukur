@@ -476,8 +476,8 @@ window.addEventListener('resize',scheduleGuideLayout,{passive:true});window.addE
 
 const profileFoldState={account:false,sounds:false,settings:false};
 function profileFoldReset(){for(const key of Object.keys(profileFoldState))profileFoldState[key]=false}
-function profileFoldStart(key,heading,classes='',afterHead=''){
- const open=!!profileFoldState[key];return '<article class="profile-fold-card '+classes+(open?' is-open':'')+'" id="profileFold-'+key+'"><button type="button" class="profile-fold-head" aria-expanded="'+open+'" aria-controls="profileFoldBody-'+key+'" onclick="profileFoldToggle(\''+key+'\',this)">'+heading+'<span class="profile-fold-chevron" aria-hidden="true">⌄</span></button>'+afterHead+'<div class="profile-fold-body" id="profileFoldBody-'+key+'" '+(open?'':'inert aria-hidden="true"')+'><div class="profile-fold-inner">';
+function profileFoldStart(key,heading,classes=''){
+ const open=!!profileFoldState[key];return '<article class="profile-fold-card '+classes+(open?' is-open':'')+'" id="profileFold-'+key+'"><button type="button" class="profile-fold-head" aria-expanded="'+open+'" aria-controls="profileFoldBody-'+key+'" onclick="profileFoldToggle(\''+key+'\',this)">'+heading+'<span class="profile-fold-chevron" aria-hidden="true">⌄</span></button><div class="profile-fold-body" id="profileFoldBody-'+key+'" '+(open?'':'inert aria-hidden="true"')+'><div class="profile-fold-inner">';
 }
 function profileFoldEnd(){return '</div></div></article>'}
 function profileFoldToggle(key,button){
@@ -510,7 +510,7 @@ function profileLegalStatusRow(url,label,version,accepted){
  return '<a href="'+esc(url)+'"><span class="profile-legal-label"><span class="profile-legal-check'+(accepted?' is-accepted':'')+'" role="img" aria-label="'+status+'" title="'+status+'">'+(accepted?'✓':'')+'</span>'+label+'</span><span class="profile-legal-version">'+esc(version)+' ›</span></a>';
 }
 function profileLegalLinks(){return cloudUser?'<div class="profile-legal-links">'+profileLegalStatusRow('./terms.html',uiHTML('profile.terms'),'Beta 0.1',termsAccepted())+'</div>':''}
-function profilePage(){return '<h2>'+uiHTML('nav.profile')+'</h2>'+moderationHost()+'<div id="cloudAdminEntry" class="admin-entry">'+cloudAdminEntryHTML()+'</div><div id="stripeSandboxEntry" class="admin-entry">'+stripeSandboxEntryHTML()+'</div>'+cloudAuthView()+profileSettingsFold()+profileLegalLinks();}
+function profilePage(){return '<h2>'+uiHTML('nav.profile')+'</h2>'+moderationHost()+'<div id="cloudAdminEntry" class="admin-entry">'+cloudAdminEntryHTML()+'</div><div id="stripeSandboxEntry" class="admin-entry">'+stripeSandboxEntryHTML()+'</div>'+cloudAuthView()+'<article id="sandboxWalletEntry" class="profile-fold-card cloud-account profile-wallet-entry">'+sandboxWalletHTML()+'</article>'+profileSettingsFold()+profileLegalLinks();}
 const navManualRefresh=new Set();
 async function refreshActiveNav(n){
  if(navManualRefresh.has(n))return;
@@ -4157,7 +4157,7 @@ function sandboxWalletHTML(){
  if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed)return '';
  const s=sandboxWalletState?.uid===cloudUser?.id?sandboxWalletState:null,open=s?.open===true;
  const balance=s?.data?sandboxWalletMoney(s.data.available_cents):s?.error?'Nav datu':'…';
- let h='<button type="button" class="profile-wallet-balance" aria-expanded="'+open+'" aria-controls="sandboxWalletPanel" onclick="sandboxWalletToggle()"><span><small>Pieejamais testa atlikums</small><strong>'+esc(balance)+'</strong></span><span class="profile-wallet-chevron" aria-hidden="true">'+(open?'⌃':'⌄')+'</span></button>';
+ let h='<button type="button" class="profile-wallet-balance" aria-expanded="'+open+'" aria-controls="sandboxWalletPanel" onclick="sandboxWalletToggle()"><span class="profile-wallet-label"><strong>Finanses</strong><small>Pieejamais testa atlikums</small></span><strong class="profile-wallet-amount">'+esc(balance)+'</strong><span class="profile-wallet-chevron" aria-hidden="true">'+(open?'⌃':'⌄')+'</span></button>';
  if(!open)return h+'<div id="sandboxWalletPanel" hidden></div>';
  h+='<section id="sandboxWalletPanel" class="seller-income-test"><b>Sandbox · simulācija</b><small>Šī ir atsevišķa testa uzskaite. Summas nav īsta nauda, un tās nevar izmantot pirkumiem vai izmaksām.</small>';
  if(s.loading)return h+'<small role="status">Ielādē testa maciņu…</small></section>';
@@ -4590,7 +4590,7 @@ function cloudAuthView(){
     const signup=cloudMode==='signup',reset=cloudMode==='reset';
     return '<article class="cloud-account"><h3>'+(signup?'Izveidot kontu':reset?'Atjaunot paroli':'Pierakstīties KlauKur')+'</h3><p class="profile-note">Tavs īstais konts un profils būs pieejams arī citā ierīcē.</p>'+(!reset?'<div id="cloudSocial">'+cloudSocialView()+'</div>':'')+'<form onsubmit="cloudAuthSubmit(event)"><label for="cloudEmail">E-pasta adrese</label><input id="cloudEmail" type="email" autocomplete="email" required placeholder="vards@epasts.lv">'+(!reset?'<label for="cloudPassword">Parole</label><input id="cloudPassword" type="password" '+(signup?'minlength="8"':'')+' autocomplete="'+(signup?'new-password':'current-password')+'" required placeholder="Parole">':'')+'<button id="cloudSubmit" class="wide" '+(cloudBusy?'disabled':'')+'>'+(signup?'Reģistrēties':reset?'Nosūtīt atjaunošanas saiti':'Pierakstīties')+'</button></form>'+status+'<div class="cloud-actions">'+(signup||reset?'<button type="button" onclick="cloudSetMode(\'login\')">Atpakaļ uz pierakstīšanos</button>':'<button type="button" onclick="cloudSetMode(\'signup\')">Izveidot kontu</button><button type="button" onclick="cloudSetMode(\'reset\')">Aizmirsu paroli</button>')+'</div><p class="cloud-legal-note"><a href="./terms.html">Lietošanas noteikumi – Beta 0.1</a></p></article>';
   }
-  const head=profileFoldStart('account',profileAccountHeading(),'cloud-account profile-account-fold','<div id="sandboxWalletEntry" class="profile-wallet-entry">'+sandboxWalletHTML()+'</div>')+'<div class="cloud-heading"><div><strong class="cloud-email">'+esc(cloudUser.email||'')+'</strong></div><button type="button" onclick="cloudLogout()" '+(cloudBusy?'disabled':'')+'>Izrakstīties</button></div><div id="cloudScheduleQuick" class="cloud-schedule-quick">'+cloudScheduleToolbar()+'</div>';
+  const head=profileFoldStart('account',profileAccountHeading(),'cloud-account profile-account-fold')+'<div class="cloud-heading"><div><strong class="cloud-email">'+esc(cloudUser.email||'')+'</strong></div><button type="button" onclick="cloudLogout()" '+(cloudBusy?'disabled':'')+'>Izrakstīties</button></div><div id="cloudScheduleQuick" class="cloud-schedule-quick">'+cloudScheduleToolbar()+'</div>';
   if(cloudLoading)return head+'<p>Notiek profila ielāde…</p>'+profileFoldEnd();
   if(!cloudProfile)return head+status+'<button type="button" onclick="cloudLoadProfile()">Mēģināt vēlreiz</button>'+profileFoldEnd();
   const p=cloudProfile,field=(key,label)=>'<label for="cloud_'+key+'">'+label+'</label><input id="cloud_'+key+'" maxlength="200" value="'+esc(p[key]||'')+'">';

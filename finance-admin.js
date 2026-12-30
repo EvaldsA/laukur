@@ -1,8 +1,22 @@
 // Admin-only presentation; the RPC authorizes every request against the server-side admin list.
 async function financeAdminLoad(){
- const [dashboard,checks]=await Promise.all([cloudClient.rpc('klaukur_admin_finance_dashboard',{p_period:cloudAdminFilter,p_offset:-1}),cloudClient.rpc('klaukur_admin_finance_reconciliation').then(x=>x,()=>({error:true}))]);
+ const [dashboard,checks,recovery]=await Promise.all([cloudClient.rpc('klaukur_admin_finance_dashboard',{p_period:cloudAdminFilter,p_offset:-1}),cloudClient.rpc('klaukur_admin_finance_reconciliation').then(x=>x,()=>({error:true})),cloudClient.rpc('klaukur_admin_recovery_dashboard').then(x=>x,()=>({error:true}))]);
  if(dashboard.error||!dashboard.data)return dashboard;
- return {...dashboard,data:{...dashboard.data,reconciliation:checks.error?null:checks.data}};
+ return {...dashboard,data:{...dashboard.data,reconciliation:checks.error?null:checks.data,recovery:recovery.error?null:recovery.data}};
+}
+function financeRecoveryHTML(data){
+ const r=data?.recovery;
+ if(!r||r.sandbox!==true||!Array.isArray(r.rows))return '<article class="admin-row finance-section"><strong>Darījumu atjaunošanās</strong><small role="status">Rindas dati pašlaik nav pieejami.</small></article>';
+ const n=v=>Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):0;
+ const total=n(r.total),review=n(r.review),overdue=n(r.overdue),due=n(r.due);
+ const kinds={capture:'Iekasēšana',release:'Autorizācijas atbrīvošana',transfer:'Pārskaitījums',refund:'Atmaksa',reversal:'Pārskaitījuma atmaksa',intent_sync:'Autorizācijas pārbaude'};
+ const states={waiting:'Gaida pārbaudi',leased:'Pārbauda',retry:'Atkārtota pārbaude',review:'Jāpārskata'};
+ const codes={stripe_transient:'Stripe savienojuma kļūme',stripe_permission:'Stripe piekļuve nav pieejama',refund_pending:'Stripe apstrādā atmaksu',state_changed:'Darījuma statuss mainījies',capture_not_executed:'Iekasēšana vēl nav izpildīta',release_not_executed:'Atbrīvošana vēl nav izpildīta',transfer_not_executed:'Pārskaitījums vēl nav izpildīts',refund_not_executed:'Atmaksa vēl nav izpildīta',reversal_not_executed:'Reverss vēl nav izpildīts',conflicting_requests:'Pretrunīgi pieprasījumi'};
+ const age=Date.parse(r.as_of)-Date.parse(r.last_run),healthy=r.scheduler_active===true&&r.last_status==='succeeded'&&Number.isFinite(age)&&age>=0&&age<180000;
+ let h='<article class="admin-row finance-section"><div class="admin-row-top"><strong>Darījumu atjaunošanās</strong>'+cloudAdminPill(!healthy?'Pārbaudes statuss jāpārbauda':total?total+' neatrisināti':'Rinda tukša',!healthy||review||overdue?'warn':total?'warn':'good')+'</div><small>Automātiska Stripe statusa pārbaude ik pēc 30 sekundēm. Šeit ir tikai neatrisināti tehniski darbi.</small><div class="finance-counts"><span>Aktīvi <b>'+total+'</b></span><span>Jāpārskata <b>'+review+'</b></span><span>Vecāki par 1 h <b>'+overdue+'</b></span><span>Pārbaude pienākusi <b>'+due+'</b></span></div><small>Pēdējā pārbaude: '+esc(cloudAdminDate(r.last_run))+'</small>';
+ if(total===0)h+='<small>Nav neatrisinātu tehnisko darījumu.</small>';
+ else h+=r.rows.map(x=>'<div class="admin-status-line"><span>'+esc(kinds[x.kind]||'Tehniska pārbaude')+(x.transaction_number?'<small>Darījums: '+esc(x.transaction_number)+'</small>'+financeHistoryLink(x.transaction_number):'')+'<small>'+esc(codes[x.last_code]|| (x.last_code?'Nepieciešama statusa pārbaude':'Gaida pārbaudi'))+'</small><small>Atklāts: '+esc(cloudAdminDate(x.discovered_at))+' · Mēģinājumi: '+n(x.attempts)+'</small><small>'+esc(x.status==='leased'?'Pārbaudes termiņš: ':'Nākamā pārbaude: ')+esc(cloudAdminDate(x.next_check_at))+'</small></span>'+cloudAdminPill(x.review_only?'Jāpārskata':states[x.status]||'Nezināms',x.review_only||x.status==='review'?'bad':'warn')+'</div>').join('')+(total>r.rows.length?'<small>Redzami pirmie '+r.rows.length+' no '+total+' darbiem.</small>':'');
+ return h+'<small>Stripe maksājumu atkārtošana vēl nav aktivizēta. Jau verificēti darbi automātiski pazūd no aktīvās rindas.</small></article>';
 }
 function financeReconciliationHTML(data){
  const r=data?.reconciliation;
@@ -25,6 +39,7 @@ function financeAdminPage(data){
  const amount=(label,note,val)=>'<div class="admin-status-line"><span>'+esc(label)+(note?'<small class="finance-detail">'+esc(note)+'</small>':'')+'</span><strong>'+esc(financeAdminMoney(val))+'</strong></div>';
 
  let h='<section class="finance-admin"><div class="finance-top"><span class="admin-pill warn">Sandbox · testa dati</span><button type="button" class="admin-secondary" onclick="cloudAdminLoad(true)">Atsvaidzināt</button></div><p class="admin-note">Darījumi atlasīti pēc iekasēšanas datuma (neiekasēti — pēc izveides). Atmaksas pieskaitītas attiecīgajiem darījumiem, nevis izmaksas datumam.</p>';
+ h+=financeRecoveryHTML(data);
  h+=financeReconciliationHTML(data);
  h+='<div class="finance-period" aria-label="Darījumu periods">'+[['all','Viss laiks'],['month','Šomēnes'],['30d','30 dienas'],['7d','7 dienas']].map(([key,label])=>'<button type="button" aria-pressed="'+(cloudAdminFilter===key)+'" onclick="cloudAdminFilterChange(\''+key+'\')">'+label+'</button>').join('')+'</div>';
  h+='<div class="admin-metrics finance-grid">'+metric('Pircēji kopā samaksājuši',financeAdminMoney(t.captured_cents),(t.captured_count||0)+' maksājumi')+metric('Pircējiem atgriezts',known(t.known_refunded_cents,t.refund_unknown),missing(t.refund_unknown,t.known_refunded_cents))+metric('Realizēto pirkumu vērtība',known(t.known_net_customer_cents,t.refund_unknown),missing(t.refund_unknown,t.known_net_customer_cents))+metric('Pārdevējiem pārskaitīts uz Stripe',known(t.known_net_seller_cents,t.seller_unknown),missing(t.seller_unknown,t.known_net_seller_cents))+metric('KlauKur finanšu rezultāts',known(t.known_result_cents,t.result_unknown),missing(t.result_unknown,t.known_result_cents)||'Pirms citām izmaksām un nodokļiem',Number(t.result_unknown)>0?'':Number(t.known_result_cents)<0?'finance-negative':'finance-positive')+'</div>';
@@ -112,4 +127,5 @@ function financeTransactionDetailHTML(d){
  h+='<small>Saņemšanas pārbaude un statusi palīdz izvērtēt situāciju, bet nepierāda preces fizisku nodošanu. Precīzs pārdevēja apstiprinājuma laiks nav atsevišķi uzkrāts.</small>';
  return h;
 }
+
 

@@ -1,0 +1,28 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const src=fs.readFileSync(__dirname+'/laukur.js','utf8');
+const section=(start,end)=>src.slice(src.indexOf(start),src.indexOf(end,src.indexOf(start)+start.length));
+const start='Parauga iela 12, Jēkabpils, Jēkabpils novads, LV-5201';
+const end='Ozolu iela 3, Rīga, LV-1000';
+const rural='Paraugi, Ozolu ciems, Ozolu pagasts, Parauga novads, LV-1234';
+const plan={from:start,to:end,distance:25000,duration:1800,start:[56,25],end:[57,24],stops:[{point:[56.1,25.1],seller:'Tirgus',place:rural,reservation_ids:['r']}],direct:false};
+const t={id:'t',plan};
+const order={id:'r',status:'confirmed',quantity:2,price_cents:100};
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+const ctx={console,Map,Set,esc,buyerTrips:[t],buyerTripActive:()=>true,buyerTripOrders:()=>[order],buyerTripAllStopsCancelled:()=>false,buyerReplacementOrders:()=>[],buyerTripExpanded:new Set(),cloudPaymentTests:new Map(),pickupEtaLabel:()=>'',routeKm:x=>x+' km',routeTime:x=>x+' s',buyerTripOrderSummary:()=>'<span>Pirkums</span>',activeDriveStopOrders:()=>[],activeDriveStopVisual:()=>({label:'Apstiprināts'}),demoSellerDisplay:p=>p.seller};
+vm.createContext(ctx);
+for(const [a,b] of [['// UI-only address labels.','async function routeNearestAddress('],['function buyerTripCard(t){','/* Foreground, device-only journey tracking.'],['function activeDriveStopPopup(','function activeDriveClearLayers('],['function pickupGroupHeader(','// Geographic bubbles']]){assert(src.includes(a)&&src.includes(b));vm.runInContext(section(a,b),ctx);}
+const original=JSON.stringify(t);
+const html=ctx.buyerTripCard(t);
+assert(html.includes('Parauga iela 12, Jēkabpils → Ozolu iela 3, Rīga'));
+assert(html.includes('Paraugi, Parauga novads'));
+assert(!html.includes('LV-'));assert(!html.includes('Ozolu pagasts'));assert(html.includes('Pirkums'));
+assert.equal(JSON.stringify(t),original,'display must not mutate saved trip or coordinates');
+ctx.buyerTrips.push({id:'another',plan});
+assert(ctx.buyerTripCard(t).includes('saved-trip-collapsed'));assert(!ctx.buyerTripCard(t).includes('LV-'));
+ctx.buyerTripExpanded.add('t');assert(ctx.buyerTripCard(t).includes('Paraugi, Parauga novads'));
+const direct={id:'direct',plan:{...plan,direct:true,to:rural}};
+ctx.buyerTrips=[direct];assert(!ctx.buyerTripCard(direct).includes('LV-'));assert(ctx.buyerTripCard(direct).includes('Paraugi, Parauga novads'));
+const popup=ctx.activeDriveStopPopup({stops:plan.stops,tripId:'t'},0);assert(popup.includes('Paraugi, Parauga novads'));assert(!popup.includes('LV-'));
+const group={product:{seller:'Tirgus',place:rural},entries:[1,2]};
+assert(ctx.pickupGroupHeader(group,2,'',true).includes('Paraugi, Parauga novads'));assert(!ctx.pickupGroupHeader(group,2,'',true).includes('LV-'));assert(ctx.pickupGroupHeader(group).includes('LV-'));
+console.log('PASS: saved trip headings, collapsed/expanded cards, direct trip, stop popup and draft group labels; original addresses and coordinates preserved.');

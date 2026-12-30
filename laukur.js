@@ -5195,6 +5195,7 @@ async function cloudQuickCheckNew(){
   // A small foreground check catches the seller's just-completed transactions between normal refreshes.
   const confirmed=cloudOrders.filter(o=>o.seller_id===uid&&o.status==='confirmed').map(o=>o.id).slice(0,100);
   if(confirmed.length){
+   void pickupCodePoll();
    const {data:completed,error:completedError}=await cloudClient.from('reservations').select('id').eq('seller_id',uid).eq('status','received').in('id',confirmed).limit(100);
    if(!completedError&&cloudUser?.id===uid&&cloudAuthGeneration===gen&&completed?.some(r=>cloudOrderById(r.id)?.status==='confirmed'))cloudLoadReservations(false);
   }
@@ -6387,7 +6388,7 @@ let laukurReceiptDialogEpoch=0,pickupWatch=null,pickupWatchTimer=null,pickupWatc
 /* Beta 0.34: one event identity for foreground bells and background notifications. */
 const pushKinds={request:'Rezervācijas pieprasījumi',status:'Rezervāciju apstiprinājumi, atteikumi un atcelšana',message:'Jaunas ziņas',offers:'Jauni piedāvājumi no sekojumiem',reminder:'Saņemšanas atgādinājumi',arrival:'Pircējs tuvojas',completion:'Preces saņemšanas apstiprinājumi',review:'Jaunas atsauksmes'};
 const pushDeviceKey='laukur-push-device-v1';
-let pushDevice=null,pushRegistration=null,pushPublicKey=null,pushPreparing=null,pushBusy=false,pushMessage='',pushLoaded=true,pushEpoch=0,pushOpenKind=null,pushSyncNeeded=false;
+let pushDevice=null,pushRegistration=null,pushPublicKey=null,pushPreparing=null,pushBusy=false,pushMessage='',pushLoaded=true,pushEpoch=0,pushOpenKind=null,pushOpenCodeId=null,pushSyncNeeded=false;
 function pushSupported(){return typeof Notification!=='undefined'&&typeof PushManager!=='undefined'&&!!navigator.serviceWorker&&typeof MessageChannel!=='undefined'}
 function pushStored(){try{return JSON.parse(localStorage.getItem(pushDeviceKey)||'null')}catch{return null}}
 function pushPrefs(){try{return JSON.parse(localStorage.getItem('laukur-push-prefs:'+cloudUser?.id)||'null')||{categories:Object.keys(pushKinds),backgroundSound:true}}catch{return {categories:Object.keys(pushKinds),backgroundSound:true}}}
@@ -6441,11 +6442,11 @@ function pushSettingsHTML(){const p=pushPrefs(),disabled=pushBusy?'disabled':'';
  return '<h3>Fona paziņojumi</h3><p class="profile-note">Saņem arī tad, kad KlauKur nav priekšplānā. Ieslēdz ar ierīces atļauju.</p><button type="button" '+disabled+' onclick="'+(pushDevice?'pushDisable()':'pushEnable()')+'">'+(pushDevice?'Izslēgt fona paziņojumus':'Ieslēgt fona paziņojumus')+'</button>'+Object.entries(pushKinds).map(([k,label])=>'<div class="cloud-watch-row"><label><input type="checkbox" '+(p.categories.includes(k)?'checked':'')+' '+disabled+' onchange="pushSettingsChanged(\''+k+'\',this.checked)"> '+esc(label)+'</label></div>').join('')+'<div class="cloud-watch-row"><label><input type="checkbox" '+(p.backgroundSound!==false?'checked':'')+' '+disabled+' onchange="pushSettingsChanged(\'sound\',this.checked)"> Fona paziņojumu skaņa (ierīces signāls)</label></div>'+(pushDevice?'<button type="button" class="edit-repeat" '+disabled+' onclick="pushTest()">Nosūtīt testa paziņojumu</button>':'')+'<p class="profile-note" role="status">'+esc(pushMessage)+'</p><p class="profile-note">Atvērtā KlauKur darbojas zemāk izvēlētie zvaniņi. Fona skaņu nosaka arī ierīces iestatījumi. Paziņojumi neieslēdz GPS fonā.</p><h3>Zvaniņi atvērtā KlauKur</h3>'
 }
 function pushPaint(){const el=$('laukurPushSettings');if(el)el.innerHTML=pushSettingsHTML()}
-function pushOpen(kind){if(!Object.hasOwn(pushKinds,kind))return;pushOpenKind=kind;if(!cloudUser||!termsAccepted())return;pushOpenKind=null;if(kind==='message'){if(!$('inboxDialog')?.open||inboxView==='notices')openInbox('chats')}else if(kind==='request'||kind==='arrival'||kind==='completion')go(3,'requests');else if(kind==='status'||kind==='reminder')go(2);else if(!$('inboxDialog')?.open||inboxView!=='notices')openInbox('notices')}
+function pushOpen(kind,codeId=pushOpenCodeId){if(!Object.hasOwn(pushKinds,kind))return;pushOpenKind=kind;pushOpenCodeId=kind==='arrival'&&pickupCodeValidId(codeId)?codeId:null;if(!cloudUser||!termsAccepted())return;pushOpenKind=null;if(pushOpenCodeId){const id=pushOpenCodeId;pushOpenCodeId=null;void pickupCodeOpenNotice(id);return;}if(kind==='message'){if(!$('inboxDialog')?.open||inboxView==='notices')openInbox('chats')}else if(kind==='request'||kind==='arrival'||kind==='completion')go(3,'requests');else if(kind==='status'||kind==='reminder')go(2);else if(!$('inboxDialog')?.open||inboxView!=='notices')openInbox('notices')}
 if(pushSupported()){
- navigator.serviceWorker.addEventListener('message',e=>{const m=e.data||{};if(m.type==='laukur-push-open'){pushOpen(m.category);return}if(m.type!=='laukur-push-delivered'||!pushDevice||m.deviceId!==pushDevice.id||!cloudUser)return;if(m.background)laukurReceiptMarkSound('laukur-sound:'+cloudUser.id+':'+m.key);if(document.hidden)return;if(m.category==='message')cloudChatLoad();else if(m.category==='offers')cloudLoadWatches();else if(m.category==='review')cloudLoadReviews();else cloudLoadReservations(false)});
+ navigator.serviceWorker.addEventListener('message',e=>{const m=e.data||{};if(m.type==='laukur-push-open'){pushOpen(m.category,m.codeRequestId||null);return}if(m.type!=='laukur-push-delivered'||!pushDevice||m.deviceId!==pushDevice.id||!cloudUser)return;if(m.background)laukurReceiptMarkSound('laukur-sound:'+cloudUser.id+':'+m.key);if(document.hidden)return;if(m.category==='message')cloudChatLoad();else if(m.category==='offers')cloudLoadWatches();else if(m.category==='review')cloudLoadReviews();else cloudLoadReservations(false)});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pushResume()});window.addEventListener('online',()=>{if(pushSyncNeeded)pushSyncServer()});
- try{const u=new URL(location.href),k=u.searchParams.get('push');if(k&&Object.hasOwn(pushKinds,k)){pushOpenKind=k;u.searchParams.delete('push');history.replaceState(null,'',u.href)}}catch{}
+ try{const u=new URL(location.href),k=u.searchParams.get('push');if(k&&Object.hasOwn(pushKinds,k)){pushOpenKind=k;const codeId=u.searchParams.get('code_request_id');pushOpenCodeId=k==='arrival'&&pickupCodeValidId(codeId)?codeId:null;u.searchParams.delete('code_request_id');u.searchParams.delete('push');history.replaceState(null,'',u.href)}}catch{}
 }
 
 const pickupSoundSeen=new Set(),pickupArrivalSent=new Set(),pickupSoundPending=new Map();
@@ -6493,7 +6494,7 @@ function laukurReceiptClose(){const d=$('pickupVerifyDialog');if(d?.open)d.close
 async function laukurReceiptOpen(id,seller=false){
  const o=cloudOrderById(id),uid=cloudUser?.id;if(!o||!uid||o.status!=='confirmed'||(seller?o.seller_id:o.buyer_id)!==uid)return;
  const d=laukurReceiptDialog(),epoch=++laukurReceiptDialogEpoch,p=cloudPaymentTests.get(id);d.dataset.reservationId=id;d.dataset.seller=seller?'1':'0';
- d.innerHTML='<div class="cloud-cancel-form"><h3>'+(seller?'Saņemšanas kods':'Apstiprināt saņemšanu')+'</h3><div class="cloud-cancel-product"><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><small>'+esc(o.quantity)+' '+esc(o.unit)+'</small></div>'+(seller?'<p>Rādi kodu pircējam tikai tad, kad prece nodota. Kods derīgs 10 minūtes.</p><p id="pickupFeedback" role="status">Izveido kodu…</p>':'<p>Apstiprini tikai tad, kad prece ir saņemta.</p>'+(o.is_demo?'<p class="profile-note">Izmēģinājuma piedāvājums — izmanto testa kodu.</p><button type="button" class="edit-repeat" onclick="laukurReceiptDemoCode(\''+esc(id)+'\')">Parādīt testa kodu</button>':'<button type="button" onclick="laukurReceiptSubmit(\''+esc(id)+'\',false)">Apstiprināt ar GPS · 150 m</button>')+'<label for="pickupCode">Vai ievadi pārdevēja 6 ciparu kodu</label><input id="pickupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000"><button type="button" onclick="laukurReceiptSubmit(\''+esc(id)+'\',true)">Apstiprināt ar kodu</button><p id="pickupFeedback" role="status"></p>')+'<button type="button" class="reservation-cancel" onclick="laukurReceiptClose()">Aizvērt</button></div>';
+ d.innerHTML='<div class="cloud-cancel-form"><h3>'+(seller?'Saņemšanas kods':'Apstiprināt saņemšanu')+'</h3><div class="cloud-cancel-product"><b>'+esc(o.icon)+' '+esc(o.product_name)+'</b><small>'+esc(o.quantity)+' '+esc(o.unit)+'</small></div>'+(seller?'<p><b>'+esc(o.buyer_name||'Pircējs')+'</b> · '+esc(o.transaction_number||'')+'</p><p>Rādi kodu pircējam tikai tad, kad prece nodota. Kods derīgs 10 minūtes.</p><p id="pickupFeedback" role="status">Izveido kodu…</p>':'<p>Apstiprini tikai tad, kad prece ir saņemta.</p>'+(o.is_demo?'<p class="profile-note">Izmēģinājuma piedāvājums — izmanto testa kodu.</p><button type="button" class="edit-repeat" onclick="laukurReceiptDemoCode(\''+esc(id)+'\')">Parādīt testa kodu</button>':'<button type="button" onclick="laukurReceiptSubmit(\''+esc(id)+'\',false)">Apstiprināt ar GPS · 150 m</button>')+(o.is_demo?'':'<button type="button" class="edit-repeat" id="pickupCodeRequestButton" data-id="'+esc(id)+'" onclick="pickupRequestCode(this)">Palūgt kodu pārdevējam</button><small id="pickupCodeRequestFeedback" role="status"></small>')+'<label for="pickupCode">Vai ievadi pārdevēja 6 ciparu kodu</label><input id="pickupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000"><button type="button" onclick="laukurReceiptSubmit(\''+esc(id)+'\',true)">Apstiprināt ar kodu</button><p id="pickupFeedback" role="status"></p>')+'<button type="button" class="reservation-cancel" onclick="laukurReceiptClose()">Aizvērt</button></div>';
  if(!d.open)laukurShowModal(d);
  if(seller){try{const {data,error}=await cloudClient.rpc('laukur_pickup_code',{p_reservation_id:id});if(epoch!==laukurReceiptDialogEpoch||cloudUser?.id!==uid)return;if(error||!data?.ok)throw Error(data?.message||'Kodu neizdevās izveidot.');const f=$('pickupFeedback');f.textContent=data.code;f.style.cssText='font-size:2rem;font-weight:800;letter-spacing:.18em;text-align:center';}catch(e){if(epoch===laukurReceiptDialogEpoch)$('pickupFeedback').textContent=e.message}}
 }
@@ -6961,7 +6962,7 @@ async function cloudSyncProblemNoticeReads(){
  try{
   while(still()&&cloudProblemNoticePending.size){
    const ids=[...cloudProblemNoticePending].slice(0,100),now=new Date().toISOString();
-   for(const table of ['problem_report_notices','seller_refund_notices','payment_correction_notices','pickup_arrival_notices']){const {error}=await cloudClient.from(table).update({read_at:now}).in('id',ids).is('read_at',null);if(!still())return;if(error)throw error;}
+   for(const table of ['problem_report_notices','seller_refund_notices','payment_correction_notices','pickup_arrival_notices','pickup_code_requests']){const {error}=await cloudClient.from(table).update({read_at:now}).in('id',ids).is('read_at',null);if(!still())return;if(error)throw error;}
    const set=new Set(ids);cloudProblemNotices=cloudProblemNotices.map(n=>set.has(n.id)?{...n,read_at:n.read_at||now}:n);
    for(const id of ids)cloudProblemNoticePending.delete(id);cloudProblemNoticeStore();
   }
@@ -6980,11 +6981,12 @@ async function cloudLoadProblemNotices(){
   for(let off=0;;off+=200){const {data,error}=await cloudClient.from('seller_refund_notices').select('id,refund_id,reservation_id,kind,product_name,amount_cents,reversal_amount_cents,seller_reason,reversal_status,created_at,read_at').order('created_at',{ascending:false}).order('id').range(off,off+199);if(!still())return;if(error)throw error;rows.push(...(data||[]).map(n=>({...n,notice_source:'seller_refund'})));if(!data||data.length<200)break}
   for(let off=0;;off+=200){const {data,error}=await cloudClient.from('payment_correction_notices').select('id,reservation_id,kind,amount_cents,revision,created_at,read_at,reason,note').order('created_at',{ascending:false}).order('id').range(off,off+199);if(!still())return;if(error)throw error;rows.push(...(data||[]).map(n=>({...n,notice_source:'correction'})));if(!data||data.length<200)break}
   for(let off=0;;off+=200){const {data,error}=await cloudClient.from('pickup_arrival_notices').select('id,reservation_id,created_at,read_at').order('created_at',{ascending:false}).order('id').range(off,off+199);if(!still())return;if(error)throw error;for(const n of data||[]){rows.push({...n,notice_source:'arrival'});if(!n.read_at&&Date.now()-Date.parse(n.created_at)<120000)laukurReceiptOnce('arrival:'+n.id,'arrival')}if(!data||data.length<200)break}
+  for(let off=0;;off+=200){const {data,error}=await cloudClient.from('pickup_code_requests').select('id,reservation_id,created_at,expires_at,read_at').order('created_at',{ascending:false}).order('id').range(off,off+199);if(!still())return;if(error)throw error;rows.push(...(data||[]).map(n=>({...n,notice_source:'pickup_code'})));if(!data||data.length<200)break}
   rows.sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)||a.id.localeCompare(b.id));
   for(const n of rows)if(n.read_at){cloudProblemNoticeSeen.add(n.id);cloudProblemNoticePending.delete(n.id)}
   cloudProblemNoticeStore();
   const changed=JSON.stringify(rows)!==JSON.stringify(cloudProblemNotices);cloudProblemNotices=rows;
-  if(changed)cloudPaintOrders();updateInboxBadges();
+  if(changed)cloudPaintOrders();updateInboxBadges();pickupCodeOffer(rows);
  }catch(e){if(still())console.warn('KlauKur: problēmu paziņojumus neizdevās ielādēt',e?.code||'')}
  finally{if(still()){cloudProblemNoticeLoading=false;cloudSyncProblemNoticeReads()}}
 }
@@ -7044,7 +7046,7 @@ async function inboxLoadDismissed(force=false){
  }catch{if(still())inboxDismissError='Neizdevās ielādēt paziņojumu vēsturi. Mēģini vēlreiz.'}
  finally{if(still()){inboxDismissLoading=false;updateInboxBadges();if($('inboxDialog').open&&inboxView==='notices')inboxRenderNotices()}}
 }
-const INBOX_CATEGORIES=[['reservation','Rezervācijas'],['chat','Sarakste'],['watch','Jaunie piedāvājumi'],['arrival','Pircēju tuvošanās'],['correction','Darījumu korekcijas'],['refund','Atmaksu lēmumi'],['problem','Problēmu pieteikumi'],['moderation','Administrācijas paziņojumi']];
+const INBOX_CATEGORIES=[['reservation','Rezervācijas'],['chat','Sarakste'],['watch','Jaunie piedāvājumi'],['arrival','Pircēju tuvošanās'],['pickup_code','Saņemšanas koda pieprasījumi'],['correction','Darījumu korekcijas'],['refund','Atmaksu lēmumi'],['problem','Problēmu pieteikumi'],['moderation','Administrācijas paziņojumi']];
 function inboxNoticeRows(){
  const rows=[],put=(key,category,icon,title,body,ts,readAt,action,target,historical=false)=>{
   if(inboxDismissed.has(key))return;
@@ -7074,6 +7076,7 @@ function inboxNoticeRows(){
   const key='problem:'+n.id,o=orderMap.get(n.reservation_id),read=inboxReadTime(key,n.read_at,cloudProblemNoticeSeen.has(n.id));
   if(n.notice_source==='seller_refund')put(key,'refund','⚠️','KlauKur lēmums · '+n.product_name,'Pircējam atmaksāti '+cloudAdminMoney(n.amount_cents)+' testa vidē. · Pamatojums: '+n.seller_reason+' · '+cloudSellerRefundText(n),n.created_at,read,'refund',n.reservation_id);
   else if(n.notice_source==='correction')put(key,'correction','€',o?.product_name||'Darījums',(({proposed:'Pircējs vēlas mainīt summu',approved:'Pārdevējs apstiprināja summu',rejected:'Pārdevējs noraidīja korekciju',withdrawn:'Pircējs atsauca korekciju'})[n.kind]||'Korekcija')+' · '+cloudAdminMoney(n.amount_cents)+(n.reason?' · Iemesls: '+correctionReasonText(n.reason,n.note):''),n.created_at,read,'correction',n.reservation_id);
+  else if(n.notice_source==='pickup_code')put(key,'pickup_code','🔑','Pircējs lūdz saņemšanas kodu',(o?.buyer_name||'Pircējs')+' · '+(o?.product_name||'Darījums'),n.created_at,read,'pickup_code',n.id);
   else if(n.notice_source==='arrival')put(key,'arrival','🔔','Pircējs tuvojas',(o?.buyer_name||'Pircējs')+' · aptuveni 300 m no saņemšanas vietas',n.created_at,read,'order',n.reservation_id);
   else put(key,'problem','💬',o?.product_name||'Problēmas pieteikums',(n.status_changed?'Pieteikuma statuss: '+(cloudProblemLabels[n.status]||n.status):'Administrators atjaunoja atbildi.')+(n.status_changed&&n.response_changed?' · Atjaunota atbilde':''),n.created_at,read,'problem',n.reservation_id);
  }
@@ -7088,7 +7091,7 @@ function inboxGroupRows(rows){
  return new Map([['recent',recent],...INBOX_CATEGORIES.map(([k])=>[k,old.filter(n=>n.category===k)])]);
 }
 function inboxOpenNotice(action,id){
- const fn={order:cloudOpenOrderNotice,chat:cloudChatOpenThread,watch:cloudOpenWatchNotice,refund:cloudOpenSellerRefundNotice,correction:cloudOpenCorrectionNotice,problem:cloudOpenProblemNotice}[action];
+ const fn={order:cloudOpenOrderNotice,chat:cloudChatOpenThread,watch:cloudOpenWatchNotice,refund:cloudOpenSellerRefundNotice,correction:cloudOpenCorrectionNotice,problem:cloudOpenProblemNotice,pickup_code:pickupCodeOpenNotice}[action];
  if(fn&&cloudUser)fn(id);
 }
 // A bell acknowledgement does not change order, payment or chat message status.
@@ -8015,4 +8018,57 @@ async function transactionNumberCopy(button){
  const number=button.dataset.number,feedback=button.parentElement.querySelector('[role=status]');if(!/^KK-\d{4}-\d{4}-\d{4}$/.test(number||'')||!feedback)return;
  try{await navigator.clipboard.writeText(number);feedback.textContent='Nokopēts';}
  catch(e){feedback.textContent='Iezīmē numuru un kopē';}
+}
+
+function pickupCodeValidId(id){return typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)}
+async function pickupRequestCode(button){
+ const id=button.dataset.id,o=cloudOrderById(id),uid=cloudUser?.id,epoch=laukurReceiptDialogEpoch;
+ if(!uid||!o||o.is_demo||o.buyer_id!==uid||o.status!=='confirmed'||button.disabled)return;
+ const feedback=$('pickupCodeRequestFeedback');button.disabled=true;if(feedback)feedback.textContent='Nosūta pieprasījumu…';
+ const still=()=>uid===cloudUser?.id&&epoch===laukurReceiptDialogEpoch&&button.isConnected;
+ try{
+  const {data,error}=await cloudClient.rpc('laukur_request_pickup_code',{p_reservation_id:id});
+  if(!still())return;if(error||!data?.ok)throw Error(data?.message||'Pieprasījumu neizdevās nosūtīt.');
+  if(feedback)feedback.textContent=data.already_sent?'Pieprasījums jau nosūtīts. Palūdz pārdevējam apskatīt kodu.':'Pieprasījums nosūtīts. Pārdevējs parādīs kodu.';
+  setTimeout(()=>{if(still())button.disabled=false},60000);
+ }catch(e){if(still()){if(feedback)feedback.textContent=e.message;button.disabled=false}}
+}
+let pickupCodePolling=false;
+async function pickupCodePoll(){
+ const uid=cloudUser?.id,gen=cloudAuthGeneration;if(!uid||!cloudClient||pickupCodePolling||document.hidden||!termsAccepted())return;
+ pickupCodePolling=true;try{
+  const {data,error}=await cloudClient.from('pickup_code_requests').select('id,reservation_id,created_at,expires_at,read_at').is('read_at',null).gt('expires_at',new Date().toISOString()).order('created_at').limit(20);
+  if(error||cloudUser?.id!==uid||gen!==cloudAuthGeneration)return;
+  const rows=(data||[]).map(n=>({...n,notice_source:'pickup_code'}));
+  const existing=new Set(cloudProblemNotices.map(n=>n.id));
+  if(rows.some(n=>!existing.has(n.id))){cloudProblemNotices=[...cloudProblemNotices,...rows.filter(n=>!existing.has(n.id))];updateInboxBadges();inboxRenderNotices()}
+  pickupCodeOffer(rows);
+ }catch(e){}finally{pickupCodePolling=false}
+}
+function pickupCodeMarkOpened(n){
+ cloudProblemNoticeSeen.add(n.id);cloudProblemNoticePending.add(n.id);inboxRememberRead('problem:'+n.id);cloudProblemNoticeStore();void cloudSyncProblemNoticeReads();updateInboxBadges();
+}
+function pickupCodeOffer(rows){
+ if(!cloudUser||!termsAccepted()||document.hidden)return;
+ const active=rows.filter(n=>n.notice_source==='pickup_code'&&!n.read_at&&!cloudProblemNoticeSeen.has(n.id)&&!inboxDismissed.has('problem:'+n.id)&&Date.parse(n.expires_at)>Date.now());
+ for(const n of active)laukurReceiptOnce('pickup-code:'+n.id,'arrival');
+ const existingDialog=document.querySelector('dialog[open]');if(existingDialog){if(existingDialog.id==='pickupVerifyDialog'&&existingDialog.dataset.seller==='1'){for(const n of active)if(n.reservation_id===existingDialog.dataset.reservationId)pickupCodeMarkOpened(n)}return}
+ const n=active.find(n=>{const o=cloudOrderById(n.reservation_id);return o?.seller_id===cloudUser.id&&o.status==='confirmed'});
+ if(!n)return;
+ pickupCodeMarkOpened(n);void laukurReceiptOpen(n.reservation_id,true);
+}
+async function pickupCodeOpenNotice(id){
+ if(!pickupCodeValidId(id)||!cloudUser||!termsAccepted())return;
+ const uid=cloudUser.id,gen=cloudAuthGeneration,still=()=>cloudUser?.id===uid&&gen===cloudAuthGeneration;
+ try{
+  const {data:n,error}=await cloudClient.from('pickup_code_requests').select('id,reservation_id,created_at,expires_at,read_at').eq('id',id).maybeSingle();
+  if(!still()||error||!n)return;
+  let o=cloudOrderById(n.reservation_id);
+  if(!o){const result=await cloudClient.from('reservations').select(CLOUD_ORDER_COLS).eq('id',n.reservation_id).maybeSingle();if(!still()||result.error||!result.data)return;o=result.data;cloudOrders=mergeReservationUpdates(cloudOrders,[o])}
+  if(o.seller_id!==uid||o.status!=='confirmed'){laukurAlert('Šis darījums vairs negaida saņemšanu.');return}
+  if($('inboxDialog')?.open)closeInbox();
+  const open=document.querySelector('dialog[open]');if(open&&open.id!=='pickupVerifyDialog'){laukurAlert('Pēc atvērtā loga aizvēršanas kodu vari atvērt no paziņojumiem.');return}
+  if(open&&open.dataset.reservationId!==o.id){laukurAlert('Šobrīd ir atvērts cits darījums. Aizver to un izvēlies koda pieprasījumu paziņojumos.');return}
+  pickupCodeMarkOpened(n);if(!open)void laukurReceiptOpen(o.id,true);
+ }catch(e){}
 }

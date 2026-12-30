@@ -1807,9 +1807,10 @@ function createTestOffers(centres){
  });
 }
 function ensureTestOffers(){if(cloudReady)cloudLoadMarket();}
-function setTestOffers(enabled){
+function setTestOffers(enabled,persist=true){
+ enabled=Boolean(enabled)&&betaModeFlags?.demo_enabled!==false;
  const changed=testOffersEnabled!==Boolean(enabled);testOffersEnabled=Boolean(enabled);if(changed&&nearbyScope==='city'&&nearbyCity&&nearbyCityAuto)nearbyStartCityAuto();if(testOffersEnabled)ensureTestOffers();
- try{localStorage.setItem('laukur-map-test-offers-v1',testOffersEnabled?'1':'0')}catch(e){}
+ if(persist)try{localStorage.setItem('laukur-map-test-offers-v1',testOffersEnabled?'1':'0')}catch(e){}
  if(!testOffersEnabled){
   for(const [key,s] of cloudTrip){if(db.products[s.i]?.testOffer&&!s.reservationId&&!cloudTripLocked(s))cloudTrip.delete(key)}
   if(nearbyProduct&&!nearbyBaseItems().some(p=>p.name===nearbyProduct))nearbyProduct='';
@@ -1820,6 +1821,7 @@ function setTestOffers(enabled){
  if(page===1&&$('routeFullscreen'))refreshRouteResults();else render();cloudLoadMarket(false);
 }
 function testOfferSwitch(){
+ if(betaModeFlags?.demo_enabled===false)return '';
  return '<label class="map-settings-toggle"><input type="checkbox" '+(testOffersEnabled?'checked':'')+' onchange="setTestOffers(this.checked)"><span>Rādīt testa piedāvājumus<small>Latvijā, Lietuvā un Igaunijā · izdomāti piedāvājumi ar Stripe testa maksājumiem.</small></span></label>';
 }
 function guideTestQuantityPreview(p,route){
@@ -1828,7 +1830,7 @@ function guideTestQuantityPreview(p,route){
 }
 function testOfferCard(p,route=false,tripFlow=false,foldTitle=false){
  const distance=route&&Number.isFinite(p.routeKm)?' · '+routeKm(p.routeKm)+' no maršruta':Number.isFinite(p.nearbyKm)?' · '+(p.nearbyKm<1?Math.round(p.nearbyKm*1000)+' m':p.nearbyKm.toFixed(1)+' km'):'';
- return '<article class="'+(route?'route-offer':'nearby-offer-item')+' test-offer-card" '+(route?'id="routeOffer'+p.i+'"':'')+'><div class="nearby-offer-head"><span class="nearby-offer-icon" aria-hidden="true">'+esc(p.icon)+'</span><div class="nearby-offer-title">'+nearbyFoldTitleHTML(p,foldTitle)+'<small class="test-offer-label">TESTA PIEDĀVĀJUMS</small><small class="pickup-location">📍 '+esc(p.place)+esc(distance)+'</small></div><div class="nearby-offer-price">€'+Number(p.price).toFixed(2)+'<small>/ '+esc(p.unit)+'</small></div></div><small>Pieejams atkārtoti · līdz '+p.qty+' '+esc(p.unit)+' katrā rezervācijā</small><p class="test-offer-note">Izdomāts piedāvājums. Saņemšanas vieta ir ilustratīva.</p>'+guideTestQuantityPreview(p,route)+(cloudUser?(stripeSandboxAllowed?cloudControls(p.i,true,tripFlow):'<p class="test-offer-note">Testa maksājumiem nepieciešams testa pircēja profils.</p>'):'<button type="button" class="wide" onclick="guestLoginPrompt(\'Pieraksties, lai rezervētu testa piedāvājumu.\')">Pierakstīties, lai rezervētu</button>')+'</article>';
+ return '<article class="'+(route?'route-offer':'nearby-offer-item')+' test-offer-card" '+(route?'id="routeOffer'+p.i+'"':'')+'><div class="nearby-offer-head"><span class="nearby-offer-icon" aria-hidden="true">'+esc(p.icon)+'</span><div class="nearby-offer-title">'+nearbyFoldTitleHTML(p,foldTitle)+'<small class="test-offer-label">TESTA PIEDĀVĀJUMS</small><small class="pickup-location">📍 '+esc(p.place)+esc(distance)+'</small></div><div class="nearby-offer-price">€'+Number(p.price).toFixed(2)+'<small>/ '+esc(p.unit)+'</small></div></div><small>Pieejams atkārtoti · līdz '+p.qty+' '+esc(p.unit)+' katrā rezervācijā</small><p class="test-offer-note">Izdomāts piedāvājums. Saņemšanas vieta ir ilustratīva.</p>'+guideTestQuantityPreview(p,route)+(cloudUser?(stripeSandboxAllowed&&betaSandboxNew()?cloudControls(p.i,true,tripFlow):'<p class="test-offer-note">Testa maksājumiem nepieciešams testa pircēja profils.</p>'):'<button type="button" class="wide" onclick="guestLoginPrompt(\'Pieraksties, lai rezervētu testa piedāvājumu.\')">Pierakstīties, lai rezervētu</button>')+'</article>';
 }
 
 function nearbyBaseItems(){return marketScopedProducts().filter(p=>offerVisible(p.i)&&(!p.cloud||cloudScheduleNow(p)))}
@@ -4304,11 +4306,11 @@ function sandboxWalletHTML(){
  if(!d)h+='<small>Neizdevās ielādēt testa piemēru.</small>';
  else{
   h+='<div class="seller-income-stats">'+stat('Piemēra atlikums',d.available_cents)+stat('Gaida pabeigšanu',d.pending_cents)+'</div>';
-  if(!d.events.length)h+='<button type="button" onclick="sandboxWalletLoad(true)">Izveidot testa piemēru</button>';
+  if(!d.events.length)h+=betaSandboxNew()?'<button type="button" onclick="sandboxWalletLoad(true)">Izveidot testa piemēru</button>':'<small>Jaunu simulāciju izveide apturēta.</small>';
   else{const labels={pending:'Gaida pabeigšanu',released:'Darījums pabeigts',cancelled:'Darījums atcelts'};
   h+='<details class="seller-history-fold"><summary>Piemēra vēsture · '+d.events.length+'</summary><div class="seller-income-products">'+d.events.map(e=>{const amount=e.event_type==='released'?e.available_delta_cents:e.pending_delta_cents;return '<div><span><b>'+esc(labels[e.event_type]||'Testa darījums')+'</b><small>Testa darījums '+esc(e.example_ref)+'</small></span><strong>'+esc((amount>0?'+':amount<0?'−':'')+sandboxWalletMoney(Math.abs(amount)))+'</strong></div>'}).join('')+'</div></details>';}
  }
- return h+'</details>'+sandboxSplitHTML(s)+'<button type="button" onclick="sandboxWalletLoad(false)">Atjaunot</button></section>';
+ return h+'</details>'+(betaSandboxNew()?sandboxSplitHTML(s):'')+'<button type="button" onclick="sandboxWalletLoad(false)">Atjaunot</button></section>';
 }
 function sandboxSplitState(s){
  if(!s.split)s.split={open:false,price:'10,00',source:s.data?.available_cents>0&&!s.projection?.summary.available_cents?'example':'transactions',useWallet:true,busy:false,error:'',quote:null,seq:0};
@@ -4367,8 +4369,8 @@ function sandboxPayoutSummary(s){
  const due=d.available_cents>0?dayText:'Nav izmaksājama atlikuma';
  let h='<section class="seller-income-test" aria-label="Testa izmaksu grafiks"><div class="seller-income-stat seller-income-primary"><small>Pieejamais izmaksu testa atlikums</small><strong style="font-size:clamp(24px,6vw,32px)">'+esc(sandboxWalletMoney(d.available_cents))+'</strong></div><div class="admin-status-line"><span><b>Automātiskā izmaksa</b><small>'+esc(due)+'</small></span><strong>'+esc(sandboxWalletMoney(d.available_cents))+'</strong></div>';
  if(d.pending_cents>0)h+='<small>Gaida izmaksu: '+esc(sandboxWalletMoney(d.pending_cents))+'</small>';
- if(d.available_cents>0)h+='<button type="button" class="wide" onclick="sandboxPayoutOpenManual()"'+disabled+'>Izmaksāt ātrāk · tests</button>';
- else if(!s.data?.events.length)h+='<button type="button" onclick="sandboxWalletLoad(true)"'+disabled+'>Izveidot testa piemēru</button>';
+ if(betaSandboxNew()&&d.available_cents>0)h+='<button type="button" class="wide" onclick="sandboxPayoutOpenManual()"'+disabled+'>Izmaksāt ātrāk · tests</button>';
+ else if(betaSandboxNew()&&!s.data?.events.length)h+='<button type="button" onclick="sandboxWalletLoad(true)"'+disabled+'>Izveidot testa piemēru</button>';
  return h+'<small>Atsevišķs Sandbox atlikums. Reāla nauda netiek izmaksāta.</small></section>';
 }
 function sandboxPayoutOpenManual(){
@@ -4383,8 +4385,8 @@ function sandboxPayoutHTML(s){
  if(!d)return h+'<small>Izmaksu testa dati nav pieejami.</small></details>';
  h+='<div class="seller-income-test">'+line('Pieejamais piemēra atlikums',d.available_cents)+line('Gaida izmaksu',d.pending_cents)+line('Veiksmīgi izmaksāts (tests)',d.paid_cents)+'</div>';
  if(f.error)h+='<small role="alert">'+esc(f.error)+'</small>';
- if(d.auto_test_allowed===true&&d.available_cents>0&&d.pending_cents===0)h+='<button type="button" onclick="sandboxPayoutAction(null,\'auto_test\')"'+disabled+'>Simulēt 80. dienu (administrators)</button>';
- if(d.pending_cents>0)h+='<small>Vispirms pabeidz gaidošo testa izmaksu.</small>';else if(d.available_cents>0)h+='<form onsubmit="sandboxPayoutAction(event,\'start\')"><label for="sandboxPayoutAmount">Izmaksājamā summa (€)</label><input id="sandboxPayoutAmount" type="text" inputmode="decimal" maxlength="5" value="'+esc(f.amount)+'" oninput="sandboxPayoutSetAmount(this.value)"'+disabled+' required><button type="submit"'+disabled+'>'+(f.busy?'Apstrādā…':'Pieprasīt testa izmaksu')+'</button></form>';
+ if(betaSandboxNew()&&d.auto_test_allowed===true&&d.available_cents>0&&d.pending_cents===0)h+='<button type="button" onclick="sandboxPayoutAction(null,\'auto_test\')"'+disabled+'>Simulēt 80. dienu (administrators)</button>';
+ if(d.pending_cents>0)h+='<small>Vispirms pabeidz gaidošo testa izmaksu.</small>';else if(betaSandboxNew()&&d.available_cents>0)h+='<form onsubmit="sandboxPayoutAction(event,\'start\')"><label for="sandboxPayoutAmount">Izmaksājamā summa (€)</label><input id="sandboxPayoutAmount" type="text" inputmode="decimal" maxlength="5" value="'+esc(f.amount)+'" oninput="sandboxPayoutSetAmount(this.value)"'+disabled+' required><button type="submit"'+disabled+'>'+(f.busy?'Apstrādā…':'Pieprasīt testa izmaksu')+'</button></form>';
  else if(!s.data?.events.length)h+='<small>Vispirms izveido atsevišķo testa piemēru augstāk.</small>';
  else h+='<small>Nav pieejama testa atlikuma.</small>';
  const pending=d.rows.filter(r=>r.status==='pending'),resolved=d.rows.filter(r=>r.status!=='pending');
@@ -4395,6 +4397,7 @@ function sandboxPayoutHTML(s){
 function sandboxPayoutSetOpen(open){const s=sandboxWalletState;if(s?.uid===cloudUser?.id&&s.payoutForm)s.payoutForm.open=open===true}
 function sandboxPayoutSetAmount(value){const s=sandboxWalletState;if(s?.uid!==cloudUser?.id||!s.payoutForm||s.payoutForm.busy)return;const f=s.payoutForm;f.amount=String(value).slice(0,5);f.error=''}
 async function sandboxPayoutAction(event,action,id=null){
+ if(['start','auto_test'].includes(action)&&!betaSandboxNew()){event?.preventDefault();return}
  event?.preventDefault();
  const s=sandboxWalletState;if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||s?.uid!==cloudUser.id||!s.open||s.loading||!s.payout)return;
  const f=sandboxPayoutForm(s);if(f.busy)return;f.open=true;f.error='';
@@ -4431,6 +4434,7 @@ function sandboxWalletToggle(){
  const s=sandboxWalletState;s.open=!s.open;sandboxWalletPaint();if(s.open&&!s.loading&&(!s.data||!s.projection))sandboxWalletLoad(false);
 }
 async function sandboxWalletLoad(create=false){
+ if(create&&!betaSandboxNew())return;
  const s=sandboxWalletState;if(!cloudUser||!termsAccepted()||!stripeSandboxAllowed||!s||s.uid!==cloudUser.id||s.loading||s.payoutForm?.busy)return;
  if(create&&(!s.open||!s.data||s.data.events.length))return;
  const still=()=>sandboxWalletState===s&&cloudUser?.id===s.uid&&stripeSandboxAllowed;
@@ -4448,7 +4452,7 @@ async function sandboxWalletLoad(create=false){
  }catch(e){if(still()){s.error=true;s.data=null;s.projectionError=true;s.projection=null;s.payout=null}}
  finally{if(still()){s.loading=false;sandboxWalletPaint()}}
 }
-function stripeSandboxEntryHTML(){return cloudUser&&termsAccepted()&&stripeSandboxAllowed?(stripeSandboxSellerAllowed?'<button type="button" onclick="location.href=\'./stripe-onboarding.html\'"><span>💳 Testa pārdevēja konts</span><span aria-hidden="true">›</span></button>':'')+'<button type="button" class="stripe-wallet-entry" onclick="location.href=\'./stripe-wallet.html\'"><span>💳 Pievienot testa pircēja bankas karti</span><span aria-hidden="true">›</span></button>':''}
+function stripeSandboxEntryHTML(){return cloudUser&&termsAccepted()&&stripeSandboxAllowed&&betaSandboxNew()?(stripeSandboxSellerAllowed?'<button type="button" onclick="location.href=\'./stripe-onboarding.html\'"><span>💳 Testa pārdevēja konts</span><span aria-hidden="true">›</span></button>':'')+'<button type="button" class="stripe-wallet-entry" onclick="location.href=\'./stripe-wallet.html\'"><span>💳 Pievienot testa pircēja bankas karti</span><span aria-hidden="true">›</span></button>':''}
 function walletWelcomeAlreadySeen(uid){
  if(walletWelcomeSeen.has(uid))return true;
  try{return localStorage.getItem('laukur-wallet-welcome-'+uid)==='1'}catch(e){return false}
@@ -4460,13 +4464,13 @@ function walletWelcomeDecline(){
  walletWelcomeRemember(walletWelcomeOpenUid);walletWelcomeOpenUid=null;const dialog=$('walletWelcome');if(dialog?.open)dialog.close();
 }
 function walletWelcomeAccept(){
- if(!cloudUser||cloudUser.id!==walletWelcomeOpenUid||!termsAccepted()||!stripeSandboxAllowed)return;
+ if(!cloudUser||cloudUser.id!==walletWelcomeOpenUid||!termsAccepted()||!stripeSandboxAllowed||!betaSandboxNew())return;
  walletWelcomeDecline();location.href='./stripe-wallet.html?from=welcome';
 }
 $('walletWelcome').addEventListener('cancel',()=>walletWelcomeDecline());
 async function walletWelcomeMaybe(){
  const uid=walletWelcomePendingUid,v=stripeSandboxVersion;
- if(!uid||cloudUser?.id!==uid||!termsAccepted()||!stripeSandboxAllowed||walletWelcomeAlreadySeen(uid))return;
+ if(!uid||cloudUser?.id!==uid||!termsAccepted()||!stripeSandboxAllowed||!betaSandboxNew()||walletWelcomeAlreadySeen(uid))return;
  walletWelcomePendingUid=null;
  try{
   const {data,error}=await cloudClient.functions.invoke('stripe-buyer',{body:{action:'list'}});
@@ -4522,7 +4526,68 @@ function pulseAdminPage(data){
  return html;
 }
 
-const cloudAdminTabs={overview:'Pārskats',finance:'Finanses',transactions:'Darījumi',moderation:'Moderēšana',users:'Lietotāji',products:'Produkti',reservations:'Rezervācijas',problems:'Problēmas',corrections:'Korekcijas',errors:'Sistēmas kļūdas',betaTests:'Testētāju atskaites',pulse:'KlauKur pulss'};
+// Central beta controls: safe defaults on the server, no live payment switch.
+let betaModeFlags=null,betaReportAvailable=null,betaModeRequest=0,betaModeSaving=false;
+function betaSandboxNew(){return betaModeFlags?.sandbox_enabled!==false}
+function betaHeaderAvailable(){return betaModeFlags?.reports_enabled!==false&&(cloudUser?(betaReportAvailable!==false&&(betaModeFlags?.new_testers_enabled!==false||betaReportAvailable===true)):betaModeFlags?.new_testers_enabled!==false)}
+function betaHeaderPaint(){
+ const b=$('betaTestHeader');if(b){const visible=betaHeaderAvailable();b.hidden=!visible;b.style.display=visible?'':'none'}
+ if(!betaHeaderAvailable()&&$('betaTestDialog')?.open)$('betaTestDialog').close();
+}
+function betaModeValid(v){return v&&['demo_enabled','reports_enabled','new_testers_enabled','sandbox_enabled'].every(k=>typeof v[k]==='boolean')&&Number.isSafeInteger(Number(v.revision))&&Number(v.revision)>0}
+function betaModeApply(v){
+ if(!betaModeValid(v))return;
+ const prev=betaModeFlags;betaModeFlags=v;
+ let preferred=true;try{preferred=localStorage.getItem('laukur-map-test-offers-v1')!=='0'}catch{}
+ const want=v.demo_enabled&&preferred;
+ if(testOffersEnabled!==want)setTestOffers(want,false);
+ else if(prev&&prev.demo_enabled!==v.demo_enabled){if(page===0||page===1)render();cloudLoadMarket(false)}
+ if(prev?.sandbox_enabled!==v.sandbox_enabled){
+  const el=$('stripeSandboxEntry');if(el)el.innerHTML=stripeSandboxEntryHTML();if(!v.sandbox_enabled&&$('walletWelcome')?.open)$('walletWelcome').close();if(page===4)sandboxWalletPaint();if(page===2)cloudPaintOrders();
+  if(v.sandbox_enabled&&cloudUser&&termsAccepted())void stripeCheckSandboxAccess();
+ }
+ betaHeaderPaint();
+}
+async function betaModeRefresh(){
+ if(!cloudClient)return;const seq=++betaModeRequest,uid=cloudUser?.id||null;
+ try{
+  const {data,error}=await cloudClient.from('klaukur_beta_settings').select('*').eq('id',true).single();
+  if(seq!==betaModeRequest||uid!==(cloudUser?.id||null)||error||!betaModeValid(data))return;
+  if(uid){const r=await cloudClient.rpc('klaukur_beta_can_report');if(seq!==betaModeRequest||uid!==cloudUser?.id)return;if(!r.error)betaReportAvailable=r.data===true}
+  else betaReportAvailable=null;
+  betaModeApply(data);
+ }catch{}
+}
+const betaModeFields=[
+ ['demo_enabled','Testa pārdevēji un piedāvājumi','Rādīt izdomātos piedāvājumus kartē un meklēšanā.'],
+ ['reports_enabled','Testētāju uzdevumi un atskaites','Rādīt testēšanas ikonu un pieņemt jaunas atskaites.'],
+ ['new_testers_enabled','Jaunu testētāju uzņemšana','Atļaut jauniem kontiem pievienoties testēšanai. Esošie testētāji saglabā savu statusu.'],
+ ['sandbox_enabled','Jauni Stripe Sandbox testi','Atļaut jaunas testa autorizācijas, kontu/kartes pievienošanu un maciņa simulācijas. Iesāktos darījumus joprojām var pabeigt vai atcelt.']
+];
+function betaModeAdminHTML(v){
+ if(!betaModeValid(v))return '<article class="admin-empty">Beta iestatījumi nav pieejami.</article>';
+ const all=betaModeFields.every(([k])=>v[k]),none=betaModeFields.every(([k])=>!v[k]);
+ const item=([k,title,desc])=>'<label class="cloud-remove" style="align-items:flex-start;margin:12px 0"><input type="checkbox" name="'+k+'" '+(v[k]?'checked':'')+' '+(betaModeSaving?'disabled':'')+'><span><b>'+title+'</b><small class="profile-note" style="display:block">'+desc+'</small></span></label>';
+ return '<article class="admin-row"><div class="admin-row-top"><strong>Beta režīms</strong>'+cloudAdminPill(all?'Ieslēgts':none?'Testi apturēti':'Daļēji ieslēgts',all?'good':'')+'</div><small>Pēdējās izmaiņas: '+esc(cloudAdminDate(v.updated_at))+'</small><form id="betaModeAdminForm" onsubmit="betaModeAdminSave(event)">'+betaModeFields.map(item).join('')+'<p class="admin-note">Izmaiņas nedzēš demo datus, atskaites, sasniegumus vai darījumu vēsturi. Testu izslēgšana neaktivizē reālus maksājumus.</p><button type="submit" class="wide" '+(betaModeSaving?'disabled':'')+'>Saglabāt iestatījumus</button><small id="betaModeAdminStatus" role="status"></small></form></article>';
+}
+async function betaModeAdminSave(event){
+ event.preventDefault();const f=event.currentTarget,v=cloudAdminData,uid=cloudUser?.id,epoch=cloudAdminVersion;
+ if(!uid||!cloudAdminAllowed||cloudAdminSection!=='betaMode'||betaModeSaving||!betaModeValid(v)||!connectionWriteAllowed())return;
+ const values=Object.fromEntries(betaModeFields.map(([k])=>[k,f.elements[k].checked]));
+ if(betaModeFields.every(([k])=>values[k]===v[k])){$('betaModeAdminStatus').textContent='Nav izmaiņu.';return}
+ const changed=betaModeFields.filter(([k])=>values[k]!==v[k]).map(([k,title])=>title+': '+(values[k]?'ieslēgt':'izslēgt')).join(' · ');
+ if(!await laukurConfirm(changed+'. Esošie dati paliks nemainīgi.',{title:'Saglabāt beta iestatījumus?'}))return;
+ if(cloudUser?.id!==uid||cloudAdminVersion!==epoch||cloudAdminSection!=='betaMode'||betaModeSaving||cloudAdminData!==v)return;
+ betaModeSaving=true;const status=$('betaModeAdminStatus'),button=f.querySelector('button[type=submit]');if(button)button.disabled=true;if(status)status.textContent='Saglabājam…';
+ try{
+  const {data,error}=await cloudClient.rpc('klaukur_beta_set',{p_revision:v.revision,p_demo:values.demo_enabled,p_reports:values.reports_enabled,p_new_testers:values.new_testers_enabled,p_sandbox:values.sandbox_enabled});
+  if(error||!betaModeValid(data))throw error||Error('invalid');
+  if(cloudUser?.id!==uid||cloudAdminVersion!==epoch)return;
+  betaModeApply(data);void betaModeRefresh();if(cloudAdminSection==='betaMode'){cloudAdminData=data;betaModeSaving=false;render();const saved=$('betaModeAdminStatus');if(saved)saved.textContent='✓ Iestatījumi saglabāti.'}
+ }catch(e){if(cloudUser?.id===uid&&cloudAdminVersion===epoch&&status?.isConnected)status.textContent=e?.code==='40001'?'Iestatījumi mainījušies. Atjauno sadaļu.':'Neizdevās saglabāt iestatījumus.'}
+ finally{betaModeSaving=false;if(button?.isConnected)button.disabled=false}
+}
+const cloudAdminTabs={overview:'Pārskats',betaMode:'Beta režīms',finance:'Finanses',transactions:'Darījumi',moderation:'Moderēšana',users:'Lietotāji',products:'Produkti',reservations:'Rezervācijas',problems:'Problēmas',corrections:'Korekcijas',errors:'Sistēmas kļūdas',betaTests:'Testētāju atskaites',pulse:'KlauKur pulss'};
 const cloudAdminFilters={finance:[['all','Viss laiks'],['month','Šomēnes'],['30d','30 dienas'],['7d','7 dienas']],betaTests:[['all','Visi rezultāti'],['pass','Izdevās'],['partial','Ar grūtībām'],['fail','Neizdevās'],['blocked','Nav iespējams']],errors:[['all','Visi statusi'],['new','Jaunas'],['reviewing','Izskatīšanā'],['resolved','Novērstas']],corrections:[['rejected','Noraidītās'],['all','Visas korekcijas'],['approved','Apstiprinātās'],['pending','Gaida lēmumu'],['withdrawn','Atsauktās'],['superseded','Vairs nav aktuālas']],users:[['all','Visi lietotāji'],['seller','Ar produktiem'],['buyer','Bez produktiem'],['admin','Administratori']],products:[['all','Visi produkti'],['published','Publicēti'],['inactive','Deaktivizēti'],['expired','Beidzies termiņš'],['sold_out','Izpārdoti']],reservations:[['all','Visi statusi'],['pending','Gaida apstiprinājumu'],['confirmed','Apstiprinātas'],['received','Saņemtas'],['cancelled','Atceltas'],['rejected','Noraidītas']],problems:[['active','Visi aktīvie'],['archive','Visa vēsture'],['all','Visi statusi'],['open','Jauni'],['reviewing','Izskatīšanā'],['resolved','Atrisināti'],['closed','Slēgti']]};
 function resetCloudAdmin(){pulseAdminReset();cloudAdminRefundActions.clear();cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminVersion++;cloudAdminRequest++;cloudAdminAllowed=false;cloudAdminAccessLoading=false;cloudAdminSection='overview';cloudAdminSearch='';cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminData=null;cloudAdminLoading=false;cloudAdminError=''}
 function cloudAdminEntryHTML(){return cloudUser&&cloudAdminAllowed?'<button type="button" onclick="cloudAdminOpen()"><span>⚙ KlauKur administrēšana</span><span aria-hidden="true">›</span></button>':''}
@@ -4562,7 +4627,7 @@ async function cloudAdminLoad(preserve=false){
  if(cloudAdminSection==='transactions'){cloudAdminRequest++;cloudAdminLoading=false;cloudAdminData=null;cloudAdminError='';if(page===5)render();return}
  const uid=cloudUser.id,v=cloudAdminVersion,req=++cloudAdminRequest,still=()=>cloudUser?.id===uid&&v===cloudAdminVersion&&req===cloudAdminRequest;
  cloudAdminLoading=true;if(!preserve)cloudAdminData=null;cloudAdminError='';if(page===5){if(preserve){document.querySelector('.admin-tabs button[aria-pressed="true"]')?.setAttribute('aria-busy','true')}else render()}
- try{const {data,error}=await (cloudAdminSection==='moderation'?cloudClient.rpc('laukur_moderation_dashboard'):cloudAdminSection==='errors'?diagnosticAdminLoad():cloudAdminSection==='betaTests'?betaTestAdminLoad():cloudAdminSection==='finance'?financeAdminLoad():cloudAdminSection==='pulse'?pulseAdminLoad():cloudAdminSection==='problems'?cloudClient.rpc('laukur_admin_problem_reports_filtered',{p_search:cloudAdminSearch,p_offset:cloudAdminOffset,p_filter:cloudAdminFilter,p_user:cloudAdminProblemPerson?.id||null,p_role:cloudAdminProblemPerson?.role||null}):cloudClient.rpc('laukur_admin_dashboard',{p_section:cloudAdminSection,p_search:cloudAdminSearch,p_offset:cloudAdminOffset,p_filter:cloudAdminFilter}));if(!still())return;if(error)throw error;cloudAdminData=data;if(cloudAdminOffset>0&&cloudAdminOffset>=Number(data?.total||0)){cloudAdminOffset=Math.max(0,Math.floor((Number(data?.total||0)-1)/30)*30);return cloudAdminLoad()}}
+ try{const {data,error}=await (cloudAdminSection==='moderation'?cloudClient.rpc('laukur_moderation_dashboard'):cloudAdminSection==='errors'?diagnosticAdminLoad():cloudAdminSection==='betaTests'?betaTestAdminLoad():cloudAdminSection==='betaMode'?cloudClient.from('klaukur_beta_settings').select('*').eq('id',true).single():cloudAdminSection==='finance'?financeAdminLoad():cloudAdminSection==='pulse'?pulseAdminLoad():cloudAdminSection==='problems'?cloudClient.rpc('laukur_admin_problem_reports_filtered',{p_search:cloudAdminSearch,p_offset:cloudAdminOffset,p_filter:cloudAdminFilter,p_user:cloudAdminProblemPerson?.id||null,p_role:cloudAdminProblemPerson?.role||null}):cloudClient.rpc('laukur_admin_dashboard',{p_section:cloudAdminSection,p_search:cloudAdminSearch,p_offset:cloudAdminOffset,p_filter:cloudAdminFilter}));if(!still())return;if(error)throw error;cloudAdminData=data;if(cloudAdminOffset>0&&cloudAdminOffset>=Number(data?.total||0)){cloudAdminOffset=Math.max(0,Math.floor((Number(data?.total||0)-1)/30)*30);return cloudAdminLoad()}}
  catch(e){if(still()){cloudAdminError=e?.code==='42501'?'Administratora piekļuve nav pieejama.':'Neizdevās ielādēt datus. Mēģini vēlreiz.';if(e?.code==='42501'){cloudAdminAllowed=false;cloudAdminData=null}}}
  finally{if(still()){cloudAdminLoading=false;if(page===5){const drafts=preserve?cloudAdminDraftFields().map(({key,el})=>({key,value:el.value})):[],scroll=window.scrollY;render();if(preserve){cloudAdminRestoreDrafts(drafts);window.scrollTo(0,scroll)}}}}
 }
@@ -4703,11 +4768,12 @@ function cloudAdminPage(){
  let html='<div class="admin-header"><button type="button" onclick="go(4)">‹ Profils</button></div><h2>KlauKur administrēšana</h2><div class="admin-tabs" aria-label="Administrēšanas sadaļas">'+Object.entries(cloudAdminTabs).map(([key,label])=>'<button type="button" aria-pressed="'+(key===cloudAdminSection)+'" aria-busy="'+(key===cloudAdminSection&&cloudAdminLoading)+'" onclick="cloudAdminSwitch(\''+key+'\')">'+label+'</button>').join('')+'</div>';
  if(cloudAdminSection==='transactions')return html+financeHistoryForm();
  if(cloudAdminSection==='problems')html+=cloudAdminProblemNavigation()+cloudAdminComplaintLegend();
- if(!['overview','moderation','pulse','finance'].includes(cloudAdminSection)){let filters=cloudAdminFilters[cloudAdminSection]||[];if(cloudAdminSection==='problems'){const g=cloudAdminProblemGroup(),allowed=g==='active'?['active','open','reviewing']:g==='archive'?['archive','resolved','closed']:[];filters=filters.filter(([v])=>allowed.includes(v))}html+='<article class="admin-search"><form onsubmit="cloudAdminSubmit(event)"><input id="adminSearch" type="search" aria-label="Meklēt" placeholder="Meklēt…" maxlength="100" value="'+esc(cloudAdminSearch)+'"><button type="submit">Meklēt</button></form>'+(filters.length?'<select aria-label="Filtrs" onchange="cloudAdminFilterChange(this.value)">'+filters.map(([v,label])=>'<option value="'+esc(v)+'" '+(v===cloudAdminFilter?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select>':'')+'</article>'}
+ if(!['overview','moderation','pulse','finance','betaMode'].includes(cloudAdminSection)){let filters=cloudAdminFilters[cloudAdminSection]||[];if(cloudAdminSection==='problems'){const g=cloudAdminProblemGroup(),allowed=g==='active'?['active','open','reviewing']:g==='archive'?['archive','resolved','closed']:[];filters=filters.filter(([v])=>allowed.includes(v))}html+='<article class="admin-search"><form onsubmit="cloudAdminSubmit(event)"><input id="adminSearch" type="search" aria-label="Meklēt" placeholder="Meklēt…" maxlength="100" value="'+esc(cloudAdminSearch)+'"><button type="submit">Meklēt</button></form>'+(filters.length?'<select aria-label="Filtrs" onchange="cloudAdminFilterChange(this.value)">'+filters.map(([v,label])=>'<option value="'+esc(v)+'" '+(v===cloudAdminFilter?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select>':'')+'</article>'}
  if(cloudAdminSection==='errors')html+=diagnosticAdminOptions();
  if(cloudAdminLoading&&!cloudAdminData)return html+'<article class="admin-empty" role="status">Ielādē datus…</article>';
  if(cloudAdminError)html+='<article class="admin-empty admin-error" role="alert">'+esc(cloudAdminError)+' <button type="button" onclick="cloudAdminLoad(true)">Mēģināt vēlreiz</button></article>';
  if(!cloudAdminData)return html+'<article class="admin-empty">Dati vēl nav ielādēti.</article>';
+ if(cloudAdminSection==='betaMode')return html+betaModeAdminHTML(cloudAdminData);
  if(cloudAdminSection==='finance')return html+financeAdminPage(cloudAdminData);
  if(cloudAdminSection==='pulse')return html+pulseAdminPage(cloudAdminData);
  if(cloudAdminSection==='overview')return html+cloudAdminOverview(cloudAdminData);
@@ -4776,7 +4842,7 @@ function termsContinue(newAcceptance){
  render();if(pushSupported())pushPrepare();if(pushOpenKind)pushOpen(pushOpenKind);cloudCheckAdminAccess();moderationLoad();stripeCheckSandboxAccess();cloudLoadProducts();cloudLoadMarket();cloudLoadReservations();cloudLoadOwnSchedule();cloudChatLoad();cloudLoadReviews();cloudLoadWatches();cloudLoadProfile();
 }
 function cloudSetSession(session,event){
-  const next=session?.user||null,changed=next?.id!==cloudUser?.id;const wasReady=cloudReady;cloudReady=true;cloudUser=next;if(changed){diagnosticReset();moderationReset();betaTestReset();laukurPromptReset()}if(changed||!wasReady){pushAccountChanged();void brandPulseLoad();}
+  const next=session?.user||null,changed=next?.id!==cloudUser?.id;const wasReady=cloudReady;cloudReady=true;cloudUser=next;if(changed||!wasReady){betaReportAvailable=null;betaHeaderPaint();void betaModeRefresh()}if(changed){diagnosticReset();moderationReset();betaTestReset();laukurPromptReset()}if(changed||!wasReady){pushAccountChanged();void brandPulseLoad();}
   if(next||event==='PASSWORD_RECOVERY'){googleWelcomeDismiss();if($('guestAuthDialog').open)$('guestAuthDialog').close()}
   if(event==='PASSWORD_RECOVERY'){if(changed)termsReset();cloudRecovery=true;cloudMessage='Izveido jaunu paroli.';go(4);return;}
   if(changed){inboxResetAccount();profileFoldReset();livePickupReset();buyerPurchaseReset();laukurReceiptStopArrival(false);laukurReceiptClose();pickupArrivalSent.clear();termsReset();if(nearbyPanel==='product'){nearbyPanel='';nearbySelectedIndexes=[]}resetStripeSandbox();resetCloudAdmin();if(page===5)page=4;resetCloudWatches();resetCloudReviews();resetCloudChat();resetCloudMarket();resetCloudProducts();connectionAccountReset();laukurPerfSamples.clear();filterPreferenceRestore();lastWorkspaceMap=null;lastNearbyWorkspaceMap=null;cloudEpoch++;cloudProfile=null;cloudLoading=false;cloudRecovery=false;if(next){let oauthPending=false;try{oauthPending=sessionStorage.getItem('laukur-oauth-pending')==='1';sessionStorage.removeItem('laukur-oauth-pending')}catch(e){}const justSignedIn=oauthPending||(wasReady&&event==='SIGNED_IN');termsLock(true);if(justSignedIn)go(0);else render();termsStart(next.id,justSignedIn);return;}cloudMessage='';cloudMode='login';}
@@ -4784,7 +4850,7 @@ function cloudSetSession(session,event){
 }
 function cloudInit(){
   if(!cloudClient){cloudReady=true;cloudMessage='Neizdevās ielādēt konta sistēmu. Pārlādē lapu.';cloudRefresh();if(page!==4)render();return;}
-  cloudClient.auth.onAuthStateChange((event,session)=>{setTimeout(()=>cloudSetSession(session,event),0)});cloudCheckProviders();
+  cloudClient.auth.onAuthStateChange((event,session)=>{setTimeout(()=>cloudSetSession(session,event),0)});cloudCheckProviders();void betaModeRefresh();setInterval(()=>{if(!document.hidden)void betaModeRefresh()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)void betaModeRefresh()});
 }
 function cloudSetMode(mode){cloudMode=mode;cloudMessage='';cloudRefresh()}
 let profilePickupTimer=null,profilePickupSeq=0,profilePickupRows=[],profilePickupActive=-1,profilePickupStatus='';
@@ -5373,7 +5439,7 @@ function stripeLoadJs(){
 async function stripePaymentAction(id,action,amount){
  const order=cloudOrderById(id),uid=cloudUser?.id,v=stripeSandboxVersion,still=()=>cloudUser?.id===uid&&v===stripeSandboxVersion;
  if(!uid||!cloudClient||!stripeSandboxAllowed||!order||![order.buyer_id,order.seller_id].includes(uid)||stripeAuthorizationActions.get(id)?.busy)return;
- if(action==='prepare'&&(order.buyer_id!==uid||order.status!=='pending'||!Number.isSafeInteger(amount)||['authorized','captured','cancelled','expired','refunded'].includes(cloudPaymentTests.get(id)?.status)))return;
+ if(action==='prepare'&&((!betaSandboxNew()&&!cloudPaymentTests.has(id))||order.buyer_id!==uid||order.status!=='pending'||!Number.isSafeInteger(amount)||['authorized','captured','cancelled','expired','refunded'].includes(cloudPaymentTests.get(id)?.status)))return;
  if(!connectionWriteAllowed())return;
  stripeAuthorizationActions.set(id,{busy:true,message:action==='release'?'Atbrīvojam testa summu…':'Sagatavojam testa autorizāciju…'});cloudPaintOrders();
  const invoke=async()=>{if(!connectionReady())throw Error('Savienojums pārtrūka. Pārbaudi darījuma statusu.');const {data,error}=await cloudClient.functions.invoke('stripe-payment-authorize',{body:{action,reservationId:id,consent:action==='prepare',expectedAmountCents:amount}});if(error){let message='Stripe testa darbība neizdevās.';try{const e=await error.context?.json();if(typeof e?.error==='string')message=e.error}catch(e){}throw Error(message)}if(data?.testMode!==true)throw Error('Nederīga Stripe testa atbilde.');return data};
@@ -5483,6 +5549,7 @@ function stripeAuthorizationControls(order,p){
 // Check payment prerequisites once per reservation when Purchases is opened.
 // This read-only check never authorizes or reserves the customer's funds.
 function stripeSchedulePaymentChecks(){
+ if(!betaSandboxNew())return;
  if(page!==2||!cloudUser||!cloudClient||!connectionReady()||!stripeSandboxAllowed||!cloudOrdersReady||cloudOrdersError||cloudOrdersBusy||!cloudPaymentTestReady||stripePaymentCheckRun)return;
  const uid=cloudUser.id,v=stripeSandboxVersion,run={};stripePaymentCheckRun=run;
  const still=()=>stripePaymentCheckRun===run&&cloudUser?.id===uid&&v===stripeSandboxVersion&&page===2&&stripeSandboxAllowed&&connectionReady();
@@ -5495,6 +5562,7 @@ function stripeSchedulePaymentChecks(){
  }).finally(()=>{if(stripePaymentCheckRun===run)stripePaymentCheckRun=null});
 }
 function stripePaymentCheckHTML(order){
+ if(!betaSandboxNew()&&order.buyer_id===cloudUser?.id&&order.status==='pending'&&stripeSandboxAllowed&&!cloudPaymentTests.has(order.id))return '<small class="profile-note">Jauni testa maksājumi ir apturēti.</small>';
  if(!stripeSandboxAllowed||order.buyer_id!==cloudUser?.id||order.status!=='pending'||cloudPaymentTests.has(order.id))return '';
  const state=stripePaymentChecks.get(order.id);
  if(state?.unavailable)return '';
@@ -5735,6 +5803,7 @@ function cloudReserveTrip(){
 }
 async function cloudSubmitRequests(items,feedbackId=null){
  if(!cloudUser){guestLoginPrompt('Lai nosūtītu rezervācijas, pieraksties savā KlauKur kontā.');return}if(!cloudClient||cloudOrderAction||!items.length)return;
+ if(items.some(s=>db.products[s.i]?.testOffer)&&(!betaSandboxNew()||betaModeFlags?.demo_enabled===false)){cloudRequestFeedback('Jaunas testa rezervācijas ir apturētas.',true);return false}
  if(moderationMine?.suspended){cloudRequestFeedback('Jauni darījumi ir apturēti. Skati administrācijas paziņojumu.',true);return false}
  if(!connectionGuard()){cloudRequestFeedback(connectionBlockedText(),true);return false}
  cloudOrderFeedbackId=feedbackId;cloudOrderFeedbackError=false;
@@ -8072,12 +8141,13 @@ function betaTestClass(r){return r==='pass'?'good':r==='fail'?'bad':r==='partial
 function betaTestBadge(r){return '<span class="beta-test-status '+betaTestClass(r)+'">'+esc(betaTestResults[r]||'Nav pārbaudīts')+'</span>'}
 function betaTestProgress(tasks,latest){const list=tasks.filter(t=>t.id!=='X01'),done=list.filter(t=>latest.has(t.id));return {total:list.length,done:done.length,passed:done.filter(t=>latest.get(t.id)?.result==='pass').length}}
 function betaTestOpen(){
+ if(!betaHeaderAvailable())return;
  if(!cloudUser){guestLoginPrompt('Pieraksties, lai apskatītu testēšanas uzdevumus un iesniegtu atskaiti.');return}
  if(!cloudClient||document.querySelector('dialog[open]'))return;
  let d=$('betaTestDialog');if(!d){d=document.createElement('dialog');d.id='betaTestDialog';d.className='review-dialog cloud-cancel-dialog beta-test-dialog';d.setAttribute('aria-labelledby','betaTestTitle');document.body.appendChild(d);d.addEventListener('close',()=>{betaTestEpoch++;betaTestBusy=false;betaTestContext=null})}
  betaTestContext=diagnosticContext();betaTestNotice='';betaTestLoaded=false;betaTestGroupsOpen.clear();d.dataset.uid=cloudUser.id;d.innerHTML='<div class="beta-test-shell"><div class="beta-test-heading"><h2 id="betaTestTitle">Testētāja uzdevumi</h2><button type="button" class="beta-test-close" aria-label="Aizvērt" onclick="this.closest(\'dialog\').close()">×</button></div><div id="betaTestContent" class="beta-test-content"><p role="status">Ielādē uzdevumus…</p></div></div>';laukurShowModal(d);void betaTestLoad();
 }
-async function betaTestLoad(){const d=$('betaTestDialog'),uid=cloudUser?.id,epoch=++betaTestEpoch;if(!uid||!d?.open||d.dataset.uid!==uid)return;try{const [tasks,latest]=await Promise.all([cloudClient.from('laukur_beta_tasks').select('id,group_code,title,description,position').eq('active',true).order('position'),cloudClient.rpc('laukur_beta_my_latest')]);if(epoch!==betaTestEpoch||!d.open||cloudUser?.id!==uid)return;if(tasks.error||latest.error)throw tasks.error||latest.error;betaTestTasks=tasks.data||[];betaTestLatest=new Map((latest.data||[]).map(r=>[r.task_id,r]));betaTestLoaded=true;betaTestList()}catch{if(epoch===betaTestEpoch&&d.open&&cloudUser?.id===uid){const body=$('betaTestContent');if(body)body.innerHTML='<p role="alert">Uzdevumus neizdevās ielādēt.</p><button type="button" class="wide" onclick="betaTestLoad()">Mēģināt vēlreiz</button>'}}}
+async function betaTestLoad(){const d=$('betaTestDialog'),uid=cloudUser?.id,epoch=++betaTestEpoch;if(!uid||!d?.open||d.dataset.uid!==uid)return;try{const join=await cloudClient.rpc('klaukur_beta_join');if(join.error||join.data!==true)throw Error('beta closed');if(epoch!==betaTestEpoch||!d.open||cloudUser?.id!==uid)return;const [tasks,latest]=await Promise.all([cloudClient.from('laukur_beta_tasks').select('id,group_code,title,description,position').eq('active',true).order('position'),cloudClient.rpc('laukur_beta_my_latest')]);if(epoch!==betaTestEpoch||!d.open||cloudUser?.id!==uid)return;if(tasks.error||latest.error)throw tasks.error||latest.error;betaTestTasks=tasks.data||[];betaTestLatest=new Map((latest.data||[]).map(r=>[r.task_id,r]));betaTestLoaded=true;betaTestList()}catch{if(epoch===betaTestEpoch&&d.open&&cloudUser?.id===uid){const body=$('betaTestContent');if(body)body.innerHTML='<p role="alert">Uzdevumus neizdevās ielādēt.</p><button type="button" class="wide" onclick="betaTestLoad()">Mēģināt vēlreiz</button>'}}}
 function betaTestTaskComplete(id,latest=betaTestLatest){return id!=='X01'&&latest.has(id)}
 function betaTestCompletionMark(done,total){return total>0&&done===total?'<span class="beta-test-complete-mark" role="img" aria-label="Pabeigts" title="Pabeigts">✓</span>':''}
 function betaTestGroupChanged(el,key){if(el.open)betaTestGroupsOpen.add(key);else betaTestGroupsOpen.delete(key)}

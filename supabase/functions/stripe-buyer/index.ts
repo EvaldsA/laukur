@@ -25,6 +25,7 @@ Deno.serve(async(req)=>{
   if(!must(await db.from("stripe_sandbox_testers").select("user_id").eq("user_id",user.id).maybeSingle()))throw new SafeError("Stripe tests šim kontam nav pieejams.",403);
   const body=await req.json();
   if(!body||!["list","setup","remove","default"].includes(body.action))throw new SafeError("Neatļauta darbība.");
+  if(body.action==="setup"&&!must(await db.from("klaukur_beta_settings").select("sandbox_enabled").eq("id",true).single())?.sandbox_enabled)throw new SafeError("Jaunu testa karšu pievienošana ir apturēta.",403);
   if(body.action==="setup"&&(body.consent!==true||!uuid(body.requestId)))throw new SafeError("Nepieciešama piekrišana kartes saglabāšanai.");
   if(["remove","default"].includes(body.action)&&!pmId(body.paymentMethodId))throw new SafeError("Nederīgs maksājumu veids.");
   const key=Deno.env.get("STRIPE_SANDBOX_SECRET_KEY")||"",publishableKey=Deno.env.get("STRIPE_SANDBOX_PUBLISHABLE_KEY")||"";

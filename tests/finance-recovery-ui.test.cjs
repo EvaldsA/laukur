@@ -1,0 +1,13 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'..','finance-admin.js'),'utf8');
+const sandbox={esc:s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),cloudAdminPill:(s,c)=>'<span class="'+c+'">'+s+'</span>',cloudAdminDate:d=>d||'—',cloudAdminFilter:'all'};
+vm.createContext(sandbox);vm.runInContext(src,sandbox);
+const render=r=>sandbox.financeRecoveryHTML({recovery:r});
+const base={sandbox:true,as_of:'2026-01-01T10:00:00Z',last_run:'2026-01-01T09:59:30Z',last_status:'succeeded',scheduler_active:true,total:0,review:0,overdue:0,due:0,rows:[]};
+test('empty: healthy, no problems',()=>{assert.match(render(base),/Rinda tukša/);assert.match(render(base),/Nav neatrisinātu/);assert.doesNotMatch(render(base),/jāpārbauda/i)});
+test('failed or stale status never shown as healthy',()=>{assert.match(render({...base,last_run:'2026-01-01T09:00:00Z'}),/Pārbaudes statuss jāpārbauda/);assert.match(render({...base,scheduler_active:false}),/Pārbaudes statuss jāpārbauda/)});
+test('failed RPC not displayed as zero',()=>{assert.match(render(null),/nav pieejami/);assert.doesNotMatch(render(null),/Rinda tukša/)});
+test('active review row and exact transaction link',()=>{const r=render({...base,total:1,review:1,overdue:1,rows:[{kind:'refund',status:'review',review_only:true,transaction_number:'KK-2026-0001-0001',attempts:3,last_code:'refund_pending'}]});assert.match(r,/Atmaksa/);assert.match(r,/Jāpārskata/);assert.match(r,/data-number="KK-2026-0001-0001"/);assert.match(r,/Mēģinājumi: 3/)});
+test('unsafe strings escaped and never used as onclick code',()=>{const r=render({...base,total:1,rows:[{kind:'<script>',status:'<img>',transaction_number:'<img onerror=alert(1)>',last_code:'<img>'}]});assert.doesNotMatch(r,/<img|<script/);assert.match(r,/&lt;img/)});
+test('RPC failure limited to recovery section',async()=>{sandbox.cloudClient={rpc:(name)=>Promise.resolve(name==='klaukur_admin_recovery_dashboard'?{error:true}:{data:{sandbox:true}})};const r=await sandbox.financeAdminLoad();assert.equal(r.data.sandbox,true);assert.equal(r.data.recovery,null);assert.equal(r.data.reconciliation.sandbox,true)});

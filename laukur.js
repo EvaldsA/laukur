@@ -6065,10 +6065,17 @@ function activeDriveTargets(t){
  const rows=new Map(buyerTripOrders(t).map(o=>[o.id,o]));
  return (t?.plan?.stops||[]).filter(s=>routeNavigationPoint(s.point)&&s.reservation_ids?.some(id=>['pending','confirmed'].includes(rows.get(id)?.status))).map(s=>s.point);
 }
+// A direct pickup ends at its purchases, irrespective of how receipt was verified.
+function activeDriveDirectCompleted(t){
+ if(!t?.plan?.direct||!cloudOrdersReady||cloudOrdersError)return false;
+ const ids=buyerTripIds(t),rows=new Map(buyerTripOrders(t).map(o=>[o.id,o.status]));
+ return ids.length>0&&ids.every(id=>['received','rejected','cancelled'].includes(rows.get(id)))&&ids.some(id=>rows.get(id)==='received')&&!buyerReplacementOrders(t).length;
+}
 function activeDriveSyncStatuses(){
  const t=buyerTripById(buyerTripMapId),d=activeDrive;
  if(d){
   const own=buyerTripById(d.id);if(!own){activeDriveReset();return}
+  if(activeDriveDirectCompleted(own)){activeDriveFinish();return}
   const targets=JSON.stringify(activeDriveTargets(own));if(d.targetsKey!==null&&d.targetsKey!==targets)d.needsRoute=true;d.targetsKey=targets;
  }
  if(t&&mapRequest?.route?.tripId===t.id){

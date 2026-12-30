@@ -46,6 +46,7 @@ Deno.serve(async (req) => {
     if (!allowed) throw new SafeError("Testa maksājumi šim kontam nav pieejami.", 403);
     const request = await req.json();
     if (!request || !["status","account_session","dashboard"].includes(request.action)) throw new SafeError("Neatļauta darbība.");
+    if(request.action==="account_session"&&!must(await db.from("klaukur_beta_settings").select("sandbox_enabled").eq("id",true).single())?.sandbox_enabled)throw new SafeError("Jaunu testa kontu reģistrācija ir apturēta.",403);
     const config = settings();
     const initial = must(await db.from("stripe_sandbox_sellers").select("*").eq("user_id", user.id).maybeSingle());
     if (request.action === "status" && !config.configured) return json({ configured: false, transferStatus: initial?.transfer_status || "not_started", ready: false });

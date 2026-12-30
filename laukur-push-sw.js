@@ -25,16 +25,17 @@ self.addEventListener('push',e=>e.waitUntil(serial(async()=>{
  const s=await read(),kind=p.category,key=p.key;
  if(!s.enabled||s.deviceId!==p.deviceId||!Object.hasOwn(labels,kind)||typeof key!=='string'||(kind!=='test'&&!s.categories.includes(kind)))return;
  const prior=s.recent.find(v=>v.key===key);if(prior?.shown)return;
+ const match=kind==='arrival'&&p.variant==='pickup_code'?key.match(/^pickup-code:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i):null,codeRequestId=match?.[1]||null;
  const windows=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(isLocal);
  const bell=kind==='request'||kind==='arrival',visible=windows.some(c=>c.visibilityState==='visible'),local=bell&&visible;
  const silent=!!prior?.local||local||!s.backgroundSound||(bell&&s.sound[kind]===false);
- await self.registration.showNotification('KlauKur',{body:labels[kind],tag:'laukur-'+key,renotify:false,silent,data:{category:kind}});
+ await self.registration.showNotification('KlauKur',{body:codeRequestId?'Pircējs lūdz saņemšanas kodu':labels[kind],tag:'laukur-'+key,renotify:false,silent,data:{category:kind,codeRequestId}});
  if(prior)prior.shown=true;else s.recent.push({key,at:Date.now(),shown:true,background:bell&&!visible});
  await write(s);
  for(const c of windows)c.postMessage({type:'laukur-push-delivered',key,category:kind,background:bell&&!visible,deviceId:s.deviceId});
 })));
 self.addEventListener('notificationclick',e=>{
- e.notification.close();const kind=e.notification.data?.category;
+ e.notification.close();const kind=e.notification.data?.category,codeRequestId=e.notification.data?.codeRequestId||null;
  if(!Object.hasOwn(labels,kind))return;
- e.waitUntil((async()=>{const windows=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(isLocal);const c=windows.find(x=>x.visibilityState==='visible')||windows[0];if(c){await c.focus();c.postMessage({type:'laukur-push-open',category:kind})}else await self.clients.openWindow(new URL('./?push='+encodeURIComponent(kind),self.registration.scope).href)})());
+ e.waitUntil((async()=>{const windows=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).filter(isLocal);const c=windows.find(x=>x.visibilityState==='visible')||windows[0];if(c){await c.focus();c.postMessage({type:'laukur-push-open',category:kind,codeRequestId})}else{const u=new URL('./',self.registration.scope);u.searchParams.set('push',kind);if(codeRequestId)u.searchParams.set('code_request_id',codeRequestId);await self.clients.openWindow(u.href)}})());
 });

@@ -66,6 +66,7 @@ Deno.serve(async req=>{
    if(pi.status!=="canceled")await stripe.paymentIntents.cancel(pi.id,{}, {idempotencyKey:"laukur-test-release-"+payment.id});
    return reply({released:false,awaitingWebhook:true,testMode:true});
   }
+  if(!must(await db.from("klaukur_beta_settings").select("sandbox_enabled").eq("id",true).single())?.sandbox_enabled&&!must(await db.from("reservation_payment_tests").select("id").eq("reservation_id",order.id).maybeSingle()))throw new SafeError("Jauni testa maksājumi ir apturēti.",403);
   if(order.status!=="pending")throw new SafeError("Pārbaude pieejama tikai rezervācijai, kas gaida apstiprinājumu.",409);
   const amount=amountInCents(order.quantity,order.price_cents);
   if(body.consent!==true||body.expectedAmountCents!==amount)throw new SafeError("Apstiprini precīzu testa maksājuma summu.",409);

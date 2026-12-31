@@ -4830,7 +4830,7 @@ function cloudAdminPage(){
 }
 function cloudRefresh(){if(page===4&&detail<0&&publicSeller===null)render()}
 function cloudStatus(msg){cloudMessage=msg;const el=$('cloudStatus');if(el)el.textContent=msg;}
-function cloudError(err){const c=err?.code||'';if(c==='invalid_credentials')return 'Nepareizs e-pasts vai parole.';if(c==='email_not_confirmed')return 'Vispirms apstiprini e-pasta adresi.';if(c==='email_address_not_authorized')return 'Šī e-pasta adrese vēl nav atļauta testa projektā.';if(c==='over_email_send_rate_limit'||c==='over_request_rate_limit')return 'Pārāk daudz pieprasījumu. Mēģini vēlāk.';if(c==='weak_password')return 'Izvēlies drošāku paroli.';return 'Neizdevās. Pārbaudi interneta savienojumu vai mēģini vēlreiz.';}
+function cloudError(err){const c=err?.code||'';if(c==='captcha_cancelled')return 'Drošības pārbaude atcelta.';if(c==='captcha_failed')return 'Drošības pārbaude neizdevās. Mēģini vēlreiz.';if(c==='invalid_credentials')return 'Nepareizs e-pasts vai parole.';if(c==='email_not_confirmed')return 'Vispirms apstiprini e-pasta adresi.';if(c==='email_address_not_authorized')return 'Šī e-pasta adrese vēl nav atļauta testa projektā.';if(c==='over_email_send_rate_limit'||c==='over_request_rate_limit')return 'Pārāk daudz pieprasījumu. Mēģini vēlāk.';if(c==='weak_password')return 'Izvēlies drošāku paroli.';return 'Neizdevās. Pārbaudi interneta savienojumu vai mēģini vēlreiz.';}
 async function cloudLoadProfile(){
   if(!cloudUser||!cloudClient)return;
   const id=cloudUser.id,epoch=++cloudEpoch;cloudLoading=true;cloudProfile=null;cloudRefresh();
@@ -4968,9 +4968,11 @@ async function cloudAuthSubmit(e){
   const email=$('cloudEmail').value.trim(),password=$('cloudPassword')?.value,mode=cloudMode;cloudBusy=true;const btn=$('cloudSubmit');if(btn)btn.disabled=true;cloudStatus('Lūdzu, uzgaidi…');
   try{
     let result;
-    if(mode==='signup')result=await cloudClient.auth.signUp({email,password,options:{emailRedirectTo:LAUKUR_AUTH_URL}});
-    else if(mode==='reset')result=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:LAUKUR_AUTH_URL});
-    else result=await cloudClient.auth.signInWithPassword({email,password});
+    const captchaToken=await window.klaukurTurnstileToken?.(mode);
+    const captchaOptions=captchaToken?{captchaToken}:{};
+    if(mode==='signup')result=await cloudClient.auth.signUp({email,password,options:{emailRedirectTo:LAUKUR_AUTH_URL,...captchaOptions}});
+    else if(mode==='reset')result=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo:LAUKUR_AUTH_URL,...captchaOptions});
+    else result=await cloudClient.auth.signInWithPassword({email,password,...(captchaToken?{options:captchaOptions}:{})});
     if(result.error)throw result.error;
     if(mode==='reset')cloudStatus('Ja adrese ir reģistrēta, uz to tiks nosūtīta paroles atjaunošanas saite.');
     else if(mode==='signup'&&!result.data.session)cloudStatus('Pārbaudi savu e-pastu un apstiprini reģistrāciju. Pēc tam pieraksties.');

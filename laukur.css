@@ -1384,7 +1384,8 @@ body:has(#laukurStatusToast:not([hidden])) #laukurErrorToast{bottom:calc(var(--n
 .pickup-map-time.is-overdue{color:#bd3434}
 html[data-laukur-theme=dark] .pickup-timer-card{background:rgba(29,43,40,.92);color:#e3efe7;border-color:#415c50}
 html[data-laukur-theme=dark] .pickup-map-time.is-overdue{color:#ff8585}
-.saved-trip-map-backdrop .live-pickup-queue{top:var(--pickup-queue-top,110px);max-height:max(0px,min(44%,calc(100% - var(--pickup-queue-top,110px) - 70px)))}
+.live-pickup-queue[data-buyer="true"]{z-index:6;max-height:var(--pickup-queue-height,44%);min-height:0}
+.saved-trip-map-backdrop .live-pickup-queue{top:var(--pickup-queue-top,110px);max-height:var(--pickup-queue-height,44%)}
 .pickup-timer-preview{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%}
 @media(max-width:480px){.live-pickup-queue{max-width:min(var(--live-queue-max,170px),44vw)}.pickup-timer-card{padding:6px 8px}}
 

@@ -1,0 +1,22 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync(__dirname+'/../laukur.js','utf8');
+function fn(name,next){const a=src.indexOf('function '+name+'('),b=src.indexOf('\nfunction '+next+'(',a);assert(a>=0&&b>a); return src.slice(a,b)}
+const ctx=vm.createContext({Date,Map,Set,JSON,Boolean,Number,Math,cloudUser:{id:'buyer'},cloudTrip:new Map(),cloudOrdersReady:true,cloudOrdersError:false,cloudOrderAction:false,buyerTripRouteId:null,routeDirectPickup:null,routeData:{},stopDepartureManual:false,stopDeparture:'',cloudTripReservation:s=>s.reservation||null,cloudTripLocked:s=>!!s.reservationId||!!s.reservation,routeTripEntries:()=>[],connectionReady:()=>true,localDateTimeValue:d=>new Date(d).toISOString().slice(0,16)});
+vm.runInContext(fn('defaultDeparture','routeRefreshDeparture')+'\n'+fn('routeRefreshDeparture','routeReservationWithinLimit')+'\n'+fn('routeDiscardableEntries','routeCanDiscardDraft')+'\n'+src.slice(src.indexOf('function routeCanDiscardDraft('),src.indexOf('\nasync function routeDiscardDraft(')),ctx);
+assert.equal(ctx.routeRefreshDeparture(),true);
+assert(Date.parse(ctx.stopDeparture)>Date.now());
+const future=ctx.stopDeparture;assert.equal(ctx.routeRefreshDeparture(),false);assert.equal(ctx.stopDeparture,future);
+ctx.stopDeparture='2020-01-01T10:00';ctx.stopDepartureManual=true;assert.equal(ctx.routeRefreshDeparture(),false);assert.equal(ctx.stopDeparture,'2020-01-01T10:00');
+ctx.stopDepartureManual=false;ctx.buyerTripRouteId='saved';assert.equal(ctx.routeRefreshDeparture(),false);
+ctx.buyerTripRouteId=null;ctx.routeDirectPickup={pickupEta:'2026-12-31T12:00Z'};assert.equal(ctx.routeRefreshDeparture(),false);
+ctx.routeDirectPickup=null;ctx.routeTripEntries=()=>[['existing',{reservationId:'x'}]];assert.equal(ctx.routeRefreshDeparture(),false);
+ctx.routeTripEntries=()=>[];assert.equal(ctx.routeRefreshDeparture(),true);
+ctx.cloudTrip.set('draft',{i:0,amount:2});ctx.cloudTrip.set('booked',{reservationId:'r',reservation:{status:'confirmed'}});ctx.cloudTrip.set('uncertain',{reservationId:'u'});ctx.cloudTrip.set('linked',{reservation:{status:'pending'}});
+assert.deepEqual(Array.from(ctx.routeDiscardableEntries(),x=>x[0]),['draft']);assert.equal(ctx.routeCanDiscardDraft(),true);
+ctx.cloudOrdersError=true;assert.equal(ctx.routeCanDiscardDraft(),false);ctx.cloudOrdersError=false;
+ctx.cloudOrderAction=true;assert.equal(ctx.routeCanDiscardDraft(),false);ctx.cloudOrderAction=false;
+ctx.buyerTripRouteId='saved';assert.equal(ctx.routeCanDiscardDraft(),false);
+assert(src.includes('if(page===1&&n!==1&&!cloudTrip.size&&!cloudOrderAction)routeResetDraft()'));
+assert(src.includes('if(n===4&&routeOpenSteps.has(4))routeRefreshDeparture()'));
+assert(src.includes('Pārskati pieturas un vēlreiz apstiprini nosūtīšanu.'));
+console.log('PASS: automatic time, future and manual time, booked/direct route protection, draft-only removal and guards');

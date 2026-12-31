@@ -7032,16 +7032,17 @@ function pickupMapTimeText(target,now=Date.now()){
  if(now>=target)return new Intl.DateTimeFormat('lv-LV',{timeZone:'Europe/Riga',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(target);
  return pickupCountdownText(target,now);
 }
-function pickupMapTimerHTML(name,eta,now=Date.now()){
+function pickupMapTimerHTML(name,eta,now=Date.now(),pending=false){
  const target=Date.parse(eta);if(!Number.isFinite(target))return '';
  const late=now>=target;
- return '<div class="pickup-timer-card"><span class="pickup-timer-name">'+esc(name)+'</span><strong class="pickup-map-time'+(late?' is-overdue':'')+'" data-pickup-map-countdown="'+target+'" title="'+(late?'Plānotais ierašanās laiks ir sasniegts':'Laiks līdz plānotajai ierašanās reizei')+'">'+esc(pickupMapTimeText(target,now))+'</strong></div>';
+ return '<div class="pickup-timer-card"'+(pending?' data-pickup-pending="true"':'')+'><span class="pickup-timer-name">'+esc(name)+(pending?' <span class="pickup-timer-pending" role="img" aria-label="Gaida rezervācijas apstiprinājumu" title="Gaida rezervācijas apstiprinājumu">⏳</span>':'')+'</span><strong class="pickup-map-time'+(late?' is-overdue':'')+'" data-pickup-map-countdown="'+target+'" title="'+(late?'Plānotais ierašanās laiks ir sasniegts':'Laiks līdz plānotajai ierašanās reizei')+'">'+esc(pickupMapTimeText(target,now))+'</strong></div>';
 }
 function pickupBuyerTimer(){
  const uid=cloudUser?.id;if(!uid)return null;
- const orders=cloudOrders.filter(o=>o.buyer_id===uid&&o.status==='confirmed'&&Number.isFinite(Date.parse(o.pickup_eta))).sort((a,b)=>Date.parse(a.pickup_eta)-Date.parse(b.pickup_eta));
+ // A submitted reservation already has a planned arrival even before approval. Only buyers see this provisional timer.
+ const orders=cloudOrders.filter(o=>o.buyer_id===uid&&['pending','confirmed'].includes(o.status)&&Number.isFinite(Date.parse(o.pickup_eta))).sort((a,b)=>Date.parse(a.pickup_eta)-Date.parse(b.pickup_eta)||Number(b.status==='confirmed')-Number(a.status==='confirmed'));
  const id=page===2?buyerTripMapId:page===1&&buyerTripRouteId?buyerTripRouteId:activeDrive?.uid===uid?activeDrive.id:null;
- const timer=(o,stop)=>o?{name:stop?.point_name||stop?.seller||o.seller_name||'Pārdošanas vieta',eta:o.pickup_eta}:null;
+ const timer=(o,stop)=>o?{name:stop?.point_name||stop?.seller||o.seller_name||'Pārdošanas vieta',eta:o.pickup_eta,pending:o.status==='pending'}:null;
  if(id){
   const trip=buyerTripById(id);
   if(!trip)return page===2||page===1&&buyerTripRouteId?null:timer(orders[0]);
@@ -7092,8 +7093,8 @@ function pickupPaintCountdowns(){
 }
 function livePickupQueueHTML(buyer=pickupBuyerTimer()){
  if(!cloudUser)return '';const seen=new Set(),rows=[],now=Date.now();
- if(buyer)rows.push(pickupMapTimerHTML(buyer.name,buyer.eta,now));
- // On the active journey map show only the next confirmed pickup, not unrelated seller orders.
+ if(buyer)rows.push(pickupMapTimerHTML(buyer.name,buyer.eta,now,buyer.pending));
+ // On the active journey map show only the next planned pickup, not unrelated seller orders.
  if(page!==2&&livePickupViewVisible('queue')){
   for(const o of livePickupSellerOrders()){
    const key=JSON.stringify([o.buyer_id,Date.parse(o.pickup_eta),o.latitude,o.longitude]);if(seen.has(key))continue;seen.add(key);

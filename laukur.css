@@ -1356,3 +1356,8 @@ nav .profile-seller-dot[hidden]{display:none}
 .profile-header-schedule .cloud-mode-icon{font-size:20px;min-height:21px}
 .profile-header-schedule .cloud-mode-label{font-size:10px;min-height:21px;overflow-wrap:anywhere}
 .profile-account-fold .cloud-schedule-quick{margin:0 0 12px}
+
+/* Recurring red errors; normal success messages keep their existing soft styling. */
+#laukurErrorToast{position:fixed;z-index:1021;left:12px;bottom:calc(var(--nav-height,70px) + 24px);max-width:calc(100vw - 24px);padding:8px 12px;border:1px solid #b93838;border-radius:9px;background:#a52f36;color:#fff;box-shadow:0 2px 8px #0003;font-size:13px;pointer-events:none}
+#laukurErrorToast[hidden]{display:none}
+body:has(#laukurStatusToast:not([hidden])) #laukurErrorToast{bottom:calc(var(--nav-height,70px) + 70px)}

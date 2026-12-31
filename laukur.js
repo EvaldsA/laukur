@@ -6634,7 +6634,7 @@ async function buyerTripDelete(){
   buyerTripsEpoch++;buyerTripsLoading=false;buyerTrips=buyerTrips.filter(x=>x.id!==id);buyerTripExpanded.delete(id);buyerTripCollapsed.delete(id);if(activeDrive?.id===id)activeDriveReset();
   if(buyerTripMapId===id)buyerTripMapId=null;
   cloudOrdersEpoch++;cloudOrdersBusy=false;await cloudLoadReservations(true);
-  if(!still())return;d?.close();render();buyerTripLoad(true);cloudLoadProducts();cloudLoadMarket();
+  if(!still())return;d?.close();goMapFromNav();buyerTripLoad(true);cloudLoadProducts();cloudLoadMarket();
  }catch(e){if(still()&&feedback){feedback.textContent=e?.message||'Neizdevās atcelt braucienu. Mēģini vēlreiz.';cloudLoadReservations(true)}}
  finally{buyerTripDeleting.delete(id);if(still())cloudOrderAction=false;d?.querySelectorAll('button').forEach(b=>b.disabled=false)}
 }

@@ -5352,11 +5352,28 @@ function cloudQuickRemaining(o,now=cloudApprovalNow()){
  const created=Date.parse(o.created_at);
  return Number.isFinite(created)&&created<=now+2000?Math.max(0,Math.min(60000,created+60000-now)):0;
 }
-function cloudSellerCanApprove(o,p=cloudPaymentTests.get(o.id)){
- if(!o||o.is_demo||o.status!=='pending'||o.seller_id!==cloudUser?.id||!connectionReady())return false;
+function cloudApprovalBlockMessage(o,p=cloudPaymentTests.get(o?.id)){
+ if(!o||o.status!=='pending')return '';
+ if(p?.release_requested_at)return 'Rezervācijas anulēšana jau ir uzsākta.';
  const now=cloudApprovalNow(),deadline=cloudApprovalDeadline(o,p);
- if(deadline!==null&&deadline<=now)return false;
- return !p||p.status==='authorized'&&!p.release_requested_at&&Date.parse(p.capture_before)>now&&(!o.pickup_eta||Date.parse(o.pickup_eta)<Date.parse(p.capture_before));
+ if(deadline!==null&&deadline<=now)return 'Rezervācijas apstiprināšanas termiņš ir beidzies.';
+ if(p&&(p.status!=='authorized'||!(Date.parse(p.capture_before)>now)))return 'Maksājuma autorizācija vairs nav pieejama.';
+ if(p&&o.pickup_eta&&!(Date.parse(o.pickup_eta)<Date.parse(p.capture_before)))return 'Saņemšanas laiks pārsniedz maksājuma autorizācijas termiņu.';
+ return '';
+}
+function cloudSellerCanApprove(o,p=cloudPaymentTests.get(o?.id)){
+ if(!o||o.is_demo||o.status!=='pending'||o.seller_id!==cloudUser?.id||!connectionReady())return false;
+ return !cloudApprovalBlockMessage(o,p);
+}
+function cloudReservationStatusError(e){
+ const msg=e?.message||'';
+ if(msg.includes('reservation release in progress'))return 'Rezervācijas anulēšana jau ir uzsākta.';
+ if(msg.includes('reservation approval expired'))return 'Rezervācijas apstiprināšanas termiņš ir beidzies.';
+ if(msg.includes('sandbox payment authorization required'))return 'Maksājuma autorizācija vairs nav pieejama.';
+ if(msg.includes('pickup exceeds payment authorization'))return 'Saņemšanas laiks pārsniedz maksājuma autorizācijas termiņu.';
+ if(msg.includes('product unavailable'))return 'Nepietiek pieejamā daudzuma vai produkts vairs nav aktīvs.';
+ if(msg==='changed')return 'Rezervācijas statuss jau ir mainījies. Atjauno rezervācijas.';
+ return 'Statusu neizdevās mainīt. Atjauno rezervācijas.';
 }
 function resetCloudQuick(){
  cloudQuickId=null;cloudQuickDrag=null;cloudQuickCheckBusy=false;cloudQuickDismissed.clear();const box=$('quickRequest');if(box){box.hidden=true;box.innerHTML=''}
@@ -7122,7 +7139,7 @@ async function cloudChangeStatus(id,status,reason=null,expectedStatus=null,picku
  if(status==='received'&&!pickupVerified){laukurReceiptOpen(id);return}
  if(!cloudUser){guestLoginPrompt('Lai apstrādātu rezervāciju, pieraksties savā KlauKur kontā.');return}if(cloudOrderAction||!connectionWriteAllowed())return;
  const old=cloudOrderById(id);if(!old)return;
- if(status==='confirmed'&&!cloudSellerCanApprove(old)){cloudPaintOrders();return}
+ if(status==='confirmed'&&!cloudSellerCanApprove(old)){const msg=cloudApprovalBlockMessage(old);if(msg)laukurAlert(msg,{anchor:laukurPromptAnchor()});cloudPaintOrders();cloudLoadReservations();return}
  if(status==='cancelled'){if(!cloudCanCancel(old)||expectedStatus!==old.status)return}
  const user=cloudUser.id,epoch=cloudAuthGeneration,anchor=laukurPromptAnchor();
  if(status!=='cancelled'&&!(status==='received'&&pickupVerified)&&!(status==='confirmed'&&old.status==='pending'&&old.seller_id===cloudUser.id)&&!await laukurConfirm(status==='received'?'Vai produkts tiešām ir saņemts? Rezervācija tiks saglabāta vēsturē.':'Mainīt rezervāciju uz “'+cloudStatusLabels[status]+'”?',{title:'Rezervācijas statuss',anchor}))return;
@@ -7134,7 +7151,7 @@ async function cloudChangeStatus(id,status,reason=null,expectedStatus=null,picku
   if(error)throw error;if(!data)throw Error('changed');
   if(cloudUser?.id!==user||cloudAuthGeneration!==epoch)return;
   cloudOrdersEpoch++;cloudOrdersBusy=false;cloudOrders=cloudOrders.map(o=>o.id===id?data:o);cloudPruneTrip();if(status==='received'){buyerPurchaseGroupOpen.add('unrated');if(!cloudReviewReady)buyerPurchaseGroupOpen.add('history')}cloudPaintOrders();if(page===0||page===1)cloudRefreshSelection();cloudLoadReservations();cloudLoadProducts();cloudLoadMarket();if(status==='received'&&data.buyer_id===user)cloudOpenReview(id);
- }catch(e){if(cloudUser?.id===user&&cloudAuthGeneration===epoch){connectionRequireSync(connectionTransportError(e));diagnosticLog('reservation','status',diagnosticCode(e));laukurAlert(e?.message?.includes('pickup exceeds payment authorization')?'Saņemšanas laiks pārsniedz maksājuma autorizācijas termiņu.':e?.message?.includes('product unavailable')?'Nepietiek pieejamā daudzuma vai produkts vairs nav aktīvs.':'Statusu neizdevās mainīt. Atjauno rezervācijas.',{anchor});cloudLoadReservations()}}
+ }catch(e){if(cloudUser?.id===user&&cloudAuthGeneration===epoch){connectionRequireSync(connectionTransportError(e));diagnosticLog('reservation','status',diagnosticCode(e));laukurAlert(cloudReservationStatusError(e),{anchor});cloudLoadReservations()}}
  finally{if(cloudUser?.id===user&&cloudAuthGeneration===epoch){cloudOrderAction=false;if(page===0||page===1)cloudRefreshSelection()}}
 }
 function cloudNoticeRows(){return cloudOrders.filter(o=>o.seller_id===cloudUser?.id&&(['pending','received'].includes(o.status)||o.status==='cancelled'&&o.cancelled_by!=='seller')||o.buyer_id===cloudUser?.id&&(['confirmed','rejected'].includes(o.status)||o.status==='cancelled'&&['seller','system'].includes(o.cancelled_by)))}

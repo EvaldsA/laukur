@@ -6994,20 +6994,20 @@ function livePickupSetVisibility(view,on){
 function livePickupQueueSide(){return livePickupPrefRead('queue-side','left')==='right'?'right':'left'}
 function livePickupSetQueueSide(side){if(!['left','right'].includes(side))return;livePickupPrefWrite('queue-side',side);livePickupPaintQueue()}
 function livePickupQueueSideHTML(){const side=livePickupQueueSide();return '<label class="map-settings-queue-side" for="livePickupQueueSide"><span>Laika atskaites novietojums</span><select id="livePickupQueueSide" onchange="livePickupSetQueueSide(this.value)"><option value="left" '+(side==='left'?'selected':'')+'>Kreisajā pusē</option><option value="right" '+(side==='right'?'selected':'')+'>Labajā pusē</option></select></label>'}
-function livePickupSize(kind){const n=Number(livePickupPrefRead(kind+'-size','100'));return Number.isFinite(n)&&n>=80&&n<=150?n:100}
+function livePickupSize(kind){if(kind!=='text')return 100;const n=Number(livePickupPrefRead(kind+'-size','100'));return Number.isFinite(n)&&n>=80&&n<=150?n:100}
 function livePickupSetSize(kind,value){
- if(!['car','text'].includes(kind))return;const n=Number(value);if(!Number.isFinite(n))return;
+ if(kind!=='text')return;const n=Number(value);if(!Number.isFinite(n))return;
  livePickupPrefWrite(kind+'-size',Math.max(80,Math.min(150,Math.round(n/10)*10)));
  const label=$('livePickupSizeValue-'+kind);if(label)label.textContent=livePickupSize(kind)+'%';
  const preview=$('livePickupSizePreview');if(preview)preview.style.cssText=livePickupQueueStyle();
- if(kind==='car')livePickupDraw();else livePickupPaintQueue();
+ livePickupPaintQueue();
 }
 function livePickupSizeControl(kind,label){
  const size=livePickupSize(kind);return '<label class="map-settings-size" for="livePickupSize-'+kind+'"><span>'+label+' <b id="livePickupSizeValue-'+kind+'">'+size+'%</b></span><input id="livePickupSize-'+kind+'" type="range" min="80" max="150" step="10" value="'+size+'" oninput="livePickupSetSize(\''+kind+'\',this.value)"></label>';
 }
-function livePickupSellerSettings(){return cloudUser?'<div class="live-pickup-map-settings"><label class="map-settings-toggle"><input type="checkbox" '+(livePickupViewVisible('map')?'checked':'')+' onchange="livePickupSetVisibility(\'map\',this.checked)"><span>Rādīt pircēju auto kartē<small>Tikai pircēji, kas kopīgo GPS.</small></span></label><div class="live-pickup-queue-setting"><label class="map-settings-toggle"><input type="checkbox" '+(livePickupViewVisible('queue')?'checked':'')+' onchange="livePickupSetVisibility(\'queue\',this.checked)"><span>Rādīt pircēju ierašanās laikus</span></label>'+livePickupSizePreviewHTML()+'</div>'+livePickupQueueSideHTML()+livePickupSizeControl('car','Auto izmērs')+livePickupSizeControl('text','Teksta izmērs')+'</div>':''}
-function livePickupSizePreviewHTML(){return '<div class="live-pickup-size-preview" id="livePickupSizePreview" aria-label="Auto un teksta izmēra paraugs" style="'+livePickupQueueStyle()+'"><div class="pickup-timer-preview"><span class="live-queue-car" style="--live-car:#1376d2">'+livePickupCarSVG()+'</span><div class="pickup-timer-card"><span class="pickup-timer-name">Jānis Bērziņš</span><strong class="pickup-map-time">00:12:34</strong></div></div></div>'}
-function livePickupQueueStyle(){return '--live-queue-icon:'+Math.round(36*livePickupSize('car')/100)+'px;--live-queue-time:'+Math.round(13*livePickupSize('text')/100)+'px;--live-queue-detail:'+Math.round(10*livePickupSize('text')/100)+'px;--live-queue-max:'+Math.round(170*livePickupSize('text')/100)+'px'}
+function livePickupSellerSettings(){return cloudUser?'<div class="live-pickup-map-settings"><label class="map-settings-toggle"><input type="checkbox" '+(livePickupViewVisible('map')?'checked':'')+' onchange="livePickupSetVisibility(\'map\',this.checked)"><span>Rādīt pircēju auto kartē<small>Tikai pircēji, kas kopīgo GPS.</small></span></label><div class="live-pickup-queue-setting"><label class="map-settings-toggle"><input type="checkbox" '+(livePickupViewVisible('queue')?'checked':'')+' onchange="livePickupSetVisibility(\'queue\',this.checked)"><span>Rādīt pircēju ierašanās laikus</span></label>'+livePickupSizePreviewHTML()+'</div>'+livePickupQueueSideHTML()+livePickupSizeControl('text','Teksta izmērs')+'</div>':''}
+function livePickupSizePreviewHTML(){return '<div class="live-pickup-size-preview" id="livePickupSizePreview" aria-label="Teksta izmēra paraugs" style="'+livePickupQueueStyle()+'"><div class="pickup-timer-preview"><div class="pickup-timer-card"><span class="pickup-timer-name">Jānis Bērziņš</span><strong class="pickup-map-time">00:12:34</strong></div></div></div>'}
+function livePickupQueueStyle(){return '--live-queue-time:'+Math.round(13*livePickupSize('text')/100)+'px;--live-queue-detail:'+Math.round(10*livePickupSize('text')/100)+'px;--live-queue-max:'+Math.round(170*livePickupSize('text')/100)+'px'}
 function livePickupSellerOrders(){return cloudUser?cloudOrders.filter(o=>o.seller_id===cloudUser.id&&o.status==='confirmed'&&Number.isFinite(Date.parse(o.pickup_eta))).sort((a,b)=>Date.parse(a.pickup_eta)-Date.parse(b.pickup_eta)):[]}
 function livePickupColor(key){if(!livePickupColors.has(key))livePickupColors.set(key,livePickupPalette[livePickupColors.size%livePickupPalette.length]);return livePickupColors.get(key)}
 function livePickupFresh(row){return row&&livePickupOwner===cloudUser?.id&&Date.now()-Date.parse(row.updated_at)<90000}
@@ -7100,7 +7100,7 @@ function livePickupDraw(){
  const color=livePickupColor(o.buyer_id),line=Array.isArray(r.route_line)?r.route_line.filter(livePickupPoint).slice(0,500):[];
  if(line.length>1){L.polyline(line,{color:'#fff',weight:8,opacity:.85,interactive:false}).addTo(livePickupLayer);L.polyline(line,{color,weight:5,opacity:.95,interactive:false}).addTo(livePickupLayer)}
  const heading=r.heading==null?null:Number(r.heading),arrow=Number.isFinite(heading)?'<span class="live-pickup-direction" style="transform:rotate('+heading+'deg)">▲</span>':'';
- const dimension=Math.round(36*livePickupSize('car')/100);
+ const dimension=36;
  const icon=L.divIcon({className:'live-pickup-car-icon',html:'<div class="live-pickup-car" style="--live-car:'+color+';--live-map-icon:'+dimension+'px">'+arrow+livePickupCarSVG()+'</div>',iconSize:[dimension,dimension],iconAnchor:[dimension/2,dimension/2]});
  const label=String(o.buyer_name||'Pircējs');L.marker(point,{icon,title:label,zIndexOffset:2000}).addTo(livePickupLayer).bindPopup('<b>'+esc(label)+'</b><br>'+esc(o.product_name)+(line.length>1?'<br>Atlikušais plānotais maršruts':'<br>GPS atrašanās vieta'));
  }

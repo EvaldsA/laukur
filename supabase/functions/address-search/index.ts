@@ -56,6 +56,22 @@ Deno.serve(async (req: Request) => {
       const terms = tokens.map((token:string) => token+":*").join(" & ");
       Object.assign(params,{q:JSON.stringify({STD:terms}),plain:"false",language:"simple"});
     } else return json({error:"query"},400);
+    // Shared per-user budget, enforced by the database across Edge instances.
+    // Charge only validated requests, before contacting the external address register.
+    const rateKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!rateKey) return json({error:"address_service_unavailable"},503);
+    const rate = await fetch(Deno.env.get("SUPABASE_URL")+"/rest/v1/rpc/laukur_address_rate_allow", {
+      method:"POST",
+      headers:{apikey:rateKey,Authorization:"Bearer "+rateKey,"Content-Type":"application/json"},
+      body:JSON.stringify({p_actor:user.id}),
+      signal:AbortSignal.timeout(5000)
+    });
+    if (!rate.ok) return json({error:"address_service_unavailable"},503);
+    const allowed = await rate.json();
+    if (allowed === false) return new Response(JSON.stringify({error:"rate_limit"}), {
+      status:429, headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store","Retry-After":"300"}
+    });
+    if (allowed !== true) return json({error:"address_service_unavailable"},503);
     url.search = new URLSearchParams(params).toString();
     const response = await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(9000)});
     if(!response.ok) return json({error:"address_service_unavailable"},503);

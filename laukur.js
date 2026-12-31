@@ -1192,7 +1192,7 @@ function workspaceBackgroundMap(nearbyOnly=false){
 }
 function workspacePanelKey(){return [page,detail,publicSeller===null?'':typeof publicSeller==='object'?publicSeller.sellerId:publicSeller,page===3?sellPanel:''].join('|')}
 function workspacePanelHTML(h,key){
- if(page===2&&buyerTripMapId&&buyerTripMapRoute(buyerTripById(buyerTripMapId)))return '<div class="nearby-stage workspace-backdrop saved-trip-map-backdrop">'+workspaceBackgroundMap()+activeDriveMapTools(buyerTripMapId)+'</div>'+activeDrivePanel(buyerTripById(buyerTripMapId));
+ if(page===2&&buyerTripMapId&&buyerTripMapRoute(buyerTripById(buyerTripMapId)))return '<div class="nearby-stage workspace-backdrop saved-trip-map-backdrop">'+workspaceBackgroundMap()+activeDriveMapTools(buyerTripMapId)+livePickupQueue()+'</div>'+activeDrivePanel(buyerTripById(buyerTripMapId));
  const label=page===2?uiText('nav.purchases'):page===3?uiText('nav.sell'):uiText('nav.profile');
  return '<div class="nearby-stage workspace-backdrop" inert aria-hidden="true">'+workspaceBackgroundMap()+'</div><section class="workspace-panel" aria-label="'+esc(label)+'" data-workspace-key="'+esc(key)+'"><div class="workspace-panel-head">'+nearbyTool(page===3&&sellPanel==='edit'?'close':'minimize',page===3&&sellPanel==='edit'?'Atpakaļ uz karti':'Minimizēt paneli','goMapFromNav()')+'</div><div class="workspace-panel-body" id="workspacePanelBody">'+h+'</div></section>';
 }
@@ -2988,7 +2988,7 @@ function routeFlowFooter(n,d){
 }
 function routePage(){
  syncAutomaticStops();const d=routeDashboard(),n=routeCurrentStep();
- return '<div class="nearby-stage route-fullscreen'+(d.ready?' route-ready':'')+'" id="routeFullscreen"><div id="routeMapArea" '+(d.ready?'':'inert aria-hidden="true"')+'>'+(d.ready?map(routeMapItems(d),true):workspaceBackgroundMap(true))+'</div><div class="nearby-mode">'+marketTabs()+'</div><div class="route-control-dock"><div id="routeTopSummary">'+routeTopSummary(d)+'</div><div id="routePanelTools">'+routePanelTools(d,n)+'</div><section class="nearby-sheet route-flow-sheet" id="routeFlowSheet" data-step="'+n+'" '+(n?'':'hidden')+' aria-label="Maršruta plānošana"><div class="nearby-sheet-head"><h2 id="routeFlowTitle">'+esc(routeStepTitles[n]||'')+'</h2>'+'<div class="route-flow-head-actions" id="routeFlowHeadActions">'+routeFlowHeadActions(n,d)+'</div></div><div class="nearby-sheet-body" id="routeFlowBody" '+(n===5&&routeAlternativeCollapsed?'hidden inert aria-hidden="true"':'')+'>'+routeFlowContent(n,d)+'</div><div class="route-flow-footer" id="routeFlowFooter">'+routeFlowFooter(n,d)+'</div></section></div>'+livePickupBanner()+'<small class="route-map-message" id="mapTileStatus" role="status"></small></div>';
+ return '<div class="nearby-stage route-fullscreen'+(d.ready?' route-ready':'')+'" id="routeFullscreen"><div id="routeMapArea" '+(d.ready?'':'inert aria-hidden="true"')+'>'+(d.ready?map(routeMapItems(d),true):workspaceBackgroundMap(true))+'</div><div class="nearby-mode">'+marketTabs()+'</div><div class="route-control-dock"><div id="routeTopSummary">'+routeTopSummary(d)+'</div><div id="routePanelTools">'+routePanelTools(d,n)+'</div><section class="nearby-sheet route-flow-sheet" id="routeFlowSheet" data-step="'+n+'" '+(n?'':'hidden')+' aria-label="Maršruta plānošana"><div class="nearby-sheet-head"><h2 id="routeFlowTitle">'+esc(routeStepTitles[n]||'')+'</h2>'+'<div class="route-flow-head-actions" id="routeFlowHeadActions">'+routeFlowHeadActions(n,d)+'</div></div><div class="nearby-sheet-body" id="routeFlowBody" '+(n===5&&routeAlternativeCollapsed?'hidden inert aria-hidden="true"':'')+'>'+routeFlowContent(n,d)+'</div><div class="route-flow-footer" id="routeFlowFooter">'+routeFlowFooter(n,d)+'</div></section></div>'+livePickupBanner()+livePickupQueue()+'<small class="route-map-message" id="mapTileStatus" role="status"></small></div>';
 }
 function routeToggleStep(n){
  if(routeCurrentStep()===2&&[3,4,6].includes(n)&&routeData)routeRecentRemember();
@@ -6991,6 +6991,9 @@ function livePickupSetVisibility(view,on){
  if(!['map','queue'].includes(view))return;livePickupPrefWrite(view+'-visible',on?'on':'off');livePickupLastPoll=0;
  if(!livePickupSellerVisible())livePickupRows=[];livePickupDraw();if(livePickupSellerVisible())livePickupPoll(true);
 }
+function livePickupQueueSide(){return livePickupPrefRead('queue-side','left')==='right'?'right':'left'}
+function livePickupSetQueueSide(side){if(!['left','right'].includes(side))return;livePickupPrefWrite('queue-side',side);livePickupPaintQueue()}
+function livePickupQueueSideHTML(){const side=livePickupQueueSide();return '<label class="map-settings-queue-side" for="livePickupQueueSide"><span>Laika atskaites novietojums</span><select id="livePickupQueueSide" onchange="livePickupSetQueueSide(this.value)"><option value="left" '+(side==='left'?'selected':'')+'>Kreisajā pusē</option><option value="right" '+(side==='right'?'selected':'')+'>Labajā pusē</option></select></label>'}
 function livePickupSize(kind){const n=Number(livePickupPrefRead(kind+'-size','100'));return Number.isFinite(n)&&n>=80&&n<=150?n:100}
 function livePickupSetSize(kind,value){
  if(!['car','text'].includes(kind))return;const n=Number(value);if(!Number.isFinite(n))return;
@@ -7002,9 +7005,9 @@ function livePickupSetSize(kind,value){
 function livePickupSizeControl(kind,label){
  const size=livePickupSize(kind);return '<label class="map-settings-size" for="livePickupSize-'+kind+'"><span>'+label+' <b id="livePickupSizeValue-'+kind+'">'+size+'%</b></span><input id="livePickupSize-'+kind+'" type="range" min="80" max="150" step="10" value="'+size+'" oninput="livePickupSetSize(\''+kind+'\',this.value)"></label>';
 }
-function livePickupSellerSettings(){return cloudUser?'<div class="live-pickup-map-settings"><label class="map-settings-toggle"><input type="checkbox" '+(livePickupViewVisible('map')?'checked':'')+' onchange="livePickupSetVisibility(\'map\',this.checked)"><span>Rādīt pircēju auto kartē<small>Tikai pircēji, kas kopīgo GPS.</small></span></label><div class="live-pickup-queue-setting"><label class="map-settings-toggle"><input type="checkbox" '+(livePickupViewVisible('queue')?'checked':'')+' onchange="livePickupSetVisibility(\'queue\',this.checked)"><span>Rādīt pircēju ierašanās laikus</span></label>'+livePickupSizePreviewHTML()+'</div>'+livePickupSizeControl('car','Auto izmērs')+livePickupSizeControl('text','Teksta izmērs')+'</div>':''}
-function livePickupSizePreviewHTML(){return '<div class="live-pickup-size-preview" id="livePickupSizePreview" aria-label="Auto un teksta izmēra paraugs" style="'+livePickupQueueStyle()+'"><div class="live-queue-row is-near" style="--live-car:#1376d2"><span class="live-queue-car">'+livePickupCarSVG()+'</span><span class="live-queue-label"><b>00:12:34</b></span></div></div>'}
-function livePickupQueueStyle(){return '--live-queue-icon:'+Math.round(36*livePickupSize('car')/100)+'px;--live-queue-time:'+Math.round(13*livePickupSize('text')/100)+'px;--live-queue-detail:'+Math.round(10*livePickupSize('text')/100)+'px;--live-queue-max:'+Math.round(160*Math.max(livePickupSize('car'),livePickupSize('text'))/100)+'px'}
+function livePickupSellerSettings(){return cloudUser?'<div class="live-pickup-map-settings"><label class="map-settings-toggle"><input type="checkbox" '+(livePickupViewVisible('map')?'checked':'')+' onchange="livePickupSetVisibility(\'map\',this.checked)"><span>Rādīt pircēju auto kartē<small>Tikai pircēji, kas kopīgo GPS.</small></span></label><div class="live-pickup-queue-setting"><label class="map-settings-toggle"><input type="checkbox" '+(livePickupViewVisible('queue')?'checked':'')+' onchange="livePickupSetVisibility(\'queue\',this.checked)"><span>Rādīt pircēju ierašanās laikus</span></label>'+livePickupSizePreviewHTML()+'</div>'+livePickupQueueSideHTML()+livePickupSizeControl('car','Auto izmērs')+livePickupSizeControl('text','Teksta izmērs')+'</div>':''}
+function livePickupSizePreviewHTML(){return '<div class="live-pickup-size-preview" id="livePickupSizePreview" aria-label="Auto un teksta izmēra paraugs" style="'+livePickupQueueStyle()+'"><div class="pickup-timer-preview"><span class="live-queue-car" style="--live-car:#1376d2">'+livePickupCarSVG()+'</span><div class="pickup-timer-card"><span class="pickup-timer-name">Jānis Bērziņš</span><strong class="pickup-map-time">00:12:34</strong></div></div></div>'}
+function livePickupQueueStyle(){return '--live-queue-icon:'+Math.round(36*livePickupSize('car')/100)+'px;--live-queue-time:'+Math.round(13*livePickupSize('text')/100)+'px;--live-queue-detail:'+Math.round(10*livePickupSize('text')/100)+'px;--live-queue-max:'+Math.round(170*livePickupSize('text')/100)+'px'}
 function livePickupSellerOrders(){return cloudUser?cloudOrders.filter(o=>o.seller_id===cloudUser.id&&o.status==='confirmed'&&Number.isFinite(Date.parse(o.pickup_eta))).sort((a,b)=>Date.parse(a.pickup_eta)-Date.parse(b.pickup_eta)):[]}
 function livePickupColor(key){if(!livePickupColors.has(key))livePickupColors.set(key,livePickupPalette[livePickupColors.size%livePickupPalette.length]);return livePickupColors.get(key)}
 function livePickupFresh(row){return row&&livePickupOwner===cloudUser?.id&&Date.now()-Date.parse(row.updated_at)<90000}
@@ -7024,21 +7027,59 @@ function pickupOrderTimeHTML(o){
  if(o.status==='confirmed')return '<small>Laiks līdz ierašanās brīdim: '+pickupCountdownHTML(o.pickup_eta)+'</small>';
  return '<small>Plānotā ierašanās: '+esc(new Date(o.pickup_eta).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'}))+'</small>';
 }
+function pickupMapTimeText(target,now=Date.now()){
+ if(!Number.isFinite(target))return '';
+ if(now>=target)return new Intl.DateTimeFormat('lv-LV',{timeZone:'Europe/Riga',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(target);
+ return pickupCountdownText(target,now);
+}
+function pickupMapTimerHTML(name,eta,now=Date.now()){
+ const target=Date.parse(eta);if(!Number.isFinite(target))return '';
+ const late=now>=target;
+ return '<div class="pickup-timer-card"><span class="pickup-timer-name">'+esc(name)+'</span><strong class="pickup-map-time'+(late?' is-overdue':'')+'" data-pickup-map-countdown="'+target+'" title="'+(late?'Plānotais ierašanās laiks ir sasniegts':'Laiks līdz plānotajai ierašanās reizei')+'">'+esc(pickupMapTimeText(target,now))+'</strong></div>';
+}
+function pickupBuyerTimer(){
+ const uid=cloudUser?.id;if(!uid)return null;
+ const orders=cloudOrders.filter(o=>o.buyer_id===uid&&o.status==='confirmed'&&Number.isFinite(Date.parse(o.pickup_eta))).sort((a,b)=>Date.parse(a.pickup_eta)-Date.parse(b.pickup_eta));
+ const id=page===2?buyerTripMapId:activeDrive?.uid===uid?activeDrive.id:null;
+ if(id){
+  const trip=buyerTripById(id);if(!trip)return null;
+  for(const stop of trip.plan?.stops||[]){
+   const o=orders.find(o=>(stop.reservation_ids||[]).includes(o.id));if(o)return {name:stop.point_name||stop.seller||o.seller_name||'Pārdošanas vieta',eta:o.pickup_eta};
+  }
+  return null;
+ }
+ const o=orders[0];return o?{name:o.seller_name||'Pārdošanas vieta',eta:o.pickup_eta}:null;
+}
+function pickupPositionQueue(host){
+ const stage=host?.closest('.saved-trip-map-backdrop');if(!stage)return;
+ const panel=document.querySelector('.active-drive-panel');if(!panel)return;
+ const top=Math.max(16,Math.ceil(panel.getBoundingClientRect().bottom-stage.getBoundingClientRect().top+8));
+ const value=top+'px';if(host.style.getPropertyValue('--pickup-queue-top')!==value)host.style.setProperty('--pickup-queue-top',value);
+}
 function pickupPaintCountdowns(){
  if(document.hidden)return;
  const now=Date.now();for(const el of document.querySelectorAll('[data-pickup-countdown]')){const text=pickupCountdownText(Number(el.dataset.pickupCountdown),now);if(el.textContent!==text)el.textContent=text}
+ for(const el of document.querySelectorAll('[data-pickup-map-countdown]')){
+  const target=Number(el.dataset.pickupMapCountdown),late=now>=target,text=pickupMapTimeText(target,now);
+  if(el.textContent!==text)el.textContent=text;el.classList.toggle('is-overdue',late);
+  const title=late?'Plānotais ierašanās laiks ir sasniegts':'Laiks līdz plānotajai ierašanās reizei';if(el.title!==title)el.title=title;
+ }
+ pickupPositionQueue($('livePickupQueue'));
 }
 function livePickupQueueHTML(){
- if(!livePickupViewVisible('queue'))return '';const seen=new Set(),rows=[],orders=livePickupSellerOrders();
- for(const o of orders){
-  const key=o.buyer_id+'|'+Date.parse(o.pickup_eta);if(seen.has(key))continue;seen.add(key);
-  const near=livePickupWindow(o),color=livePickupColor(o.buyer_id);
-  rows.push('<div class="live-queue-row'+(near?' is-near':'')+'" style="--live-car:'+color+'"><span class="live-queue-car">'+livePickupCarSVG()+'</span><span class="live-queue-label"><b>'+pickupCountdownHTML(o.pickup_eta)+'</b><small>'+esc(o.buyer_name||'Pircējs')+'</small></span></div>');
+ if(!cloudUser)return '';const seen=new Set(),rows=[],now=Date.now(),buyer=pickupBuyerTimer();
+ if(buyer)rows.push(pickupMapTimerHTML(buyer.name,buyer.eta,now));
+ // On the active journey map show only the next confirmed pickup, not unrelated seller orders.
+ if(page!==2&&livePickupViewVisible('queue')){
+  for(const o of livePickupSellerOrders()){
+   const key=JSON.stringify([o.buyer_id,Date.parse(o.pickup_eta),o.latitude,o.longitude]);if(seen.has(key))continue;seen.add(key);
+   rows.push(pickupMapTimerHTML(o.buyer_name||'Klients',o.pickup_eta,now));
+  }
  }
  return rows.join('');
 }
-function livePickupQueue(){const html=livePickupQueueHTML();return '<div class="live-pickup-queue" id="livePickupQueue" style="'+livePickupQueueStyle()+'" aria-label="Plānotā klientu ierašanās" '+(html?'':'hidden')+'>'+html+'</div>'}
-function livePickupPaintQueue(){const host=$('livePickupQueue');if(!host)return;host.style.cssText=livePickupQueueStyle();const html=livePickupQueueHTML();if(host.innerHTML!==html)host.innerHTML=html;host.hidden=!html}
+function livePickupQueue(){const html=livePickupQueueHTML();return '<div class="live-pickup-queue" id="livePickupQueue" data-side="'+livePickupQueueSide()+'" style="'+livePickupQueueStyle()+'" aria-label="Plānotie saņemšanas laiki" '+(html?'':'hidden')+'>'+html+'</div>'}
+function livePickupPaintQueue(){const host=$('livePickupQueue');if(!host)return;host.style.cssText=livePickupQueueStyle();host.dataset.side=livePickupQueueSide();const html=livePickupQueueHTML();if(host.innerHTML!==html){const scroll=host.scrollTop;host.innerHTML=html;host.scrollTop=scroll}host.hidden=!html;pickupPositionQueue(host)}
 async function livePickupPoll(force=false){
  livePickupPaintQueue();if(!cloudUser||!cloudClient||document.hidden||page!==0||!livePickupSellerVisible()||livePickupPollBusy)return;
  const uid=cloudUser.id,now=Date.now();if(!force&&now-livePickupLastPoll<9500)return;

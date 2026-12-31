@@ -1396,3 +1396,6 @@ html[data-laukur-theme=dark] .pickup-map-time.is-overdue{color:#ff8585}
 .nearby-stage:has(.nearby-tools-top) .live-pickup-queue[data-side="right"]{right:calc(var(--map-edge-right,10px) + var(--map-side-size,46px) + 8px)}
 .map-settings-queue-side{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 0;border-bottom:1px solid var(--app-night-line,#dce5d8);font-size:13px;font-weight:650}
 .map-settings-queue-side select{width:auto;min-width:132px;max-width:100%;margin:0;padding:7px 10px;font-size:13px;min-height:36px;border-radius:9px}
+
+/* Reciprocal pickup: live seller position is visually distinct from the fixed shop pin. */
+.reciprocal-seller-icon{background:transparent;border:0}.reciprocal-seller-dot{display:grid;place-items:center;width:40px;height:40px;border:3px solid white;border-radius:50%;background:#167f54;color:white;font:800 11px system-ui;box-shadow:0 0 0 4px #167f5444,0 2px 6px #0005}

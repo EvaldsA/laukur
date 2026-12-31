@@ -6909,7 +6909,7 @@ let livePickupRows=[],livePickupLayer=null,livePickupOwner='',livePickupBusy=fal
 const livePickupPalette=['#1376d2','#ad3ec4','#d26916','#168552','#ca435e','#007c91','#8157c5','#a17616'];
 function livePickupNotExpired(o,now=Date.now()){const eta=Date.parse(o?.pickup_eta);return Number.isFinite(eta)&&now<=eta+1800000}
 function livePickupWindow(o,now=Date.now()){const eta=Date.parse(o?.pickup_eta);return Number.isFinite(eta)&&now>=eta-1800000&&now<=eta+1800000}
-function livePickupEligible(o){return !!(o&&o.buyer_id===cloudUser?.id&&o.status==='confirmed'&&!o.is_demo&&o.latitude!=null&&o.longitude!=null&&livePickupNotExpired(o))}
+function livePickupEligible(o){return !!(o&&o.buyer_id===cloudUser?.id&&o.status==='confirmed'&&!o.is_demo&&o.latitude!=null&&o.longitude!=null&&livePickupNotExpired(o)&&pickupDepartureStarted(o))}
 function livePickupPoint(p){return Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180}
 function livePickupDistance(a,b){const r=Math.PI/180;return 12742000*Math.asin(Math.sqrt(Math.min(1,Math.sin((a[0]-b[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((a[1]-b[1])*r/2)**2)))}
 function livePickupClip(line,point,target){
@@ -7179,7 +7179,7 @@ function livePickupSizePreviewHTML(){return '<div class="live-pickup-size-previe
 function livePickupQueueStyle(){return '--live-queue-time:'+Math.round(13*livePickupSize('text')/100)+'px;--live-queue-detail:'+Math.round(10*livePickupSize('text')/100)+'px;--live-queue-max:'+Math.round(170*livePickupSize('text')/100)+'px'}
 function livePickupSellerOrders(){return cloudUser?cloudOrders.filter(o=>o.seller_id===cloudUser.id&&o.status==='confirmed'&&Number.isFinite(Date.parse(o.pickup_eta))).sort((a,b)=>Date.parse(a.pickup_eta)-Date.parse(b.pickup_eta)):[]}
 function livePickupColor(key){if(!livePickupColors.has(key))livePickupColors.set(key,livePickupPalette[livePickupColors.size%livePickupPalette.length]);return livePickupColors.get(key)}
-function livePickupFresh(row){return row&&livePickupOwner===cloudUser?.id&&Date.now()-Date.parse(row.updated_at)<90000}
+function livePickupFresh(row){return row&&livePickupOwner===cloudUser?.id&&Date.now()-Date.parse(row.updated_at)<45000}
 function livePickupCarSVG(){return '<svg viewBox="0 0 40 24" fill="none" aria-hidden="true"><path d="M2.5 13.2 5 10.5l4.8-.9 4.3-5.3h11.3l6.3 5.2 4.4 1.4 1.9 2.4v4.8h-4a5 5 0 0 0-9.6 0H15a5 5 0 0 0-9.6 0H2.5Z" fill="currentColor" stroke="var(--live-car-outline,#ffffff)" stroke-width="1.1" stroke-linejoin="round"/><path d="m11.9 9.6 3.3-4h5.1v4zm10 0v-4h3.1l4.9 4Z" fill="#ffffff" opacity=".8"/><path d="M22 11.6h2.7M34.3 12.5l2.2.7" stroke="#fff" stroke-width="1" stroke-linecap="round"/><circle cx="10.2" cy="18.2" r="3.6" fill="#29343b" stroke="#fff" stroke-width=".8"/><circle cx="29.2" cy="18.2" r="3.6" fill="#29343b" stroke="#fff" stroke-width=".8"/><circle cx="10.2" cy="18.2" r="1.25" fill="#dbe1e3"/><circle cx="29.2" cy="18.2" r="1.25" fill="#dbe1e3"/></svg>'}
 // Both parties count down to the same stored pickup time, independently of GPS.
 function pickupCountdownText(eta,now=Date.now()){

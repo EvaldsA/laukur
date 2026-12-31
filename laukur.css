@@ -1343,19 +1343,16 @@ nav .profile-seller-dot[hidden]{display:none}
 #laukurStatusToast{position:fixed;z-index:1020;left:12px;bottom:calc(var(--nav-height,70px) + 24px);max-width:calc(100vw - 24px);padding:8px 12px;border-radius:9px;background:#213e30;color:#fff;box-shadow:0 2px 8px #0003;font-size:13px;pointer-events:none}
 #laukurStatusToast[hidden]{display:none}
 
-/* Account availability controls live beside the name when expanded, never inside the disclosure button. */
-.profile-account-header{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-right:24px;min-width:0}
+/* Center availability controls below account information; compact status remains in the collapsed header. */
+.profile-account-header{position:relative;display:flex;align-items:center;gap:8px;padding-right:24px;min-width:0}
 .profile-account-fold .profile-account-header .profile-fold-head{position:static;flex:1 1 180px;width:auto;min-width:0;gap:9px}
 .profile-account-header .profile-fold-chevron{position:absolute;right:2px;top:17px}
 .profile-account-compact{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .profile-account-fold.is-open .profile-account-compact{display:none}
-.profile-header-schedule{flex:1 1 252px;min-width:min(100%,232px);max-width:330px}
-.profile-header-schedule[hidden]{display:none}
-.profile-header-schedule .cloud-schedule-icons{gap:5px;max-width:none}
-.profile-header-schedule .cloud-mode-button{min-height:53px;padding:4px 2px;border-radius:9px}
-.profile-header-schedule .cloud-mode-icon{font-size:20px;min-height:21px}
-.profile-header-schedule .cloud-mode-label{font-size:10px;min-height:21px;overflow-wrap:anywhere}
-.profile-account-fold .cloud-schedule-quick{margin:0 0 12px}
+.profile-account-fold .cloud-schedule-quick{margin:8px 0 12px}
+.profile-account-fold .cloud-schedule-icons{width:100%;max-width:370px;margin:0 auto 8px;gap:7px}
+.profile-account-fold .cloud-mode-button{min-height:64px}
+@media(max-width:360px){.profile-account-fold .cloud-schedule-icons{gap:5px}.profile-account-fold .cloud-mode-button{padding-inline:2px}}
 
 /* Recurring red errors; normal success messages keep their existing soft styling. */
 #laukurErrorToast{position:fixed;z-index:1021;left:12px;bottom:calc(var(--nav-height,70px) + 24px);max-width:calc(100vw - 24px);padding:8px 12px;border:1px solid #b93838;border-radius:9px;background:#a52f36;color:#fff;box-shadow:0 2px 8px #0003;font-size:13px;pointer-events:none}

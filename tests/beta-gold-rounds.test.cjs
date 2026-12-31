@@ -18,10 +18,16 @@ assert.equal(ctx.betaTestCanHide({active:true,id:'B07'},{approved_pass:5,approve
 assert.equal(ctx.betaTestCanHide({active:false,id:'B07'},{approved_pass:5,approved_other:0,pending:0}),false);
 console.log('PASS: explanation required, current round payload, lifetime 99/100 and earned state, hide threshold and blockers');
 
-assert.match(ctx.betaTestRequirements({id:'B08',difficulty:2,participants_required:2},true),/2 · Vidējs.*2 lietotāji.*Sadarbība bez pārvietošanās/);
-assert.match(ctx.betaTestRequirements({id:'B09',difficulty:3,participants_required:3},true),/3 · Grūts.*3 lietotāji.*Nepieciešama pārvietošanās/);
+assert.match(ctx.betaTestRequirements({id:'B08',difficulty:2,participants_required:2},true),/🌶️🌶️<\/span>&nbsp;Vidējs.*2 lietotāji.*Sadarbība bez pārvietošanās/);
+assert.match(ctx.betaTestRequirements({id:'B09',difficulty:3,participants_required:3},true),/🌶️🌶️🌶️<\/span>&nbsp;Grūts.*3 lietotāji.*Nepieciešama pārvietošanās/);
 assert.equal(ctx.betaTestRequirements({id:'X01',difficulty:null,participants_required:null}), '');
 ctx.betaTestSetDifficulty(3);assert.match(host.innerHTML,/B09 · Pārvietojas/);assert.doesNotMatch(host.innerHTML,/B07 · GPS/);
 ctx.betaTestSetDifficulty(2);assert.match(host.innerHTML,/B08 · Abpusēja GPS/);assert.doesNotMatch(host.innerHTML,/B09 · Pārvietojas/);assert.doesNotMatch(host.innerHTML,/B07 · GPS/);
 ctx.betaTestSetDifficulty(1);ctx.betaTestSetSolo(true);assert.match(host.innerHTML,/B07 · GPS/);assert.doesNotMatch(host.innerHTML,/B08 · Abpusēja GPS/);
 console.log('PASS: independent movement and team labels, free-form exclusion, effort and solo filters');
+
+assert.match(ctx.betaTestRequirements({id:'B07',difficulty:1,participants_required:1}),/🌶️<\/span>&nbsp;Viegls/);
+const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+assert.match(html, /id="betaTestHeader"[^>]*><svg[^>]*>[\s\S]*?fill:#ed6655/);
+assert.match(ctx.betaTestDifficultyControls(),/🌶️🌶️🌶️ Grūts/);
+console.log('PASS: pepper header and all three difficulty labels');

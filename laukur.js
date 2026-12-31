@@ -6906,6 +6906,41 @@ window.addEventListener('pagehide',()=>laukurReceiptStopArrival(false));
 // Explicit, reservation-scoped, foreground-only live pickup sharing.
 const livePickupTable='laukur_live_pickup_locations',livePickupConsent=new Map(),livePickupColors=new Map();
 let livePickupRows=[],livePickupLayer=null,livePickupOwner='',livePickupBusy=false,livePickupPollBusy=false,livePickupGeneration=0,livePickupLastPoll=0,livePickupLastSend=0,livePickupMessage='';
+// A consent lease is created once for the current foreground share, not on every GPS update.
+const gpsConsentLeases={buyer:new Map(),seller:new Map()};
+async function gpsConsentDrop(party,leases,uid){
+ if(!leases.length||!cloudClient||cloudUser?.id!==uid)return;
+ const table=party==='buyer'?livePickupTable:reciprocalPickupTable;
+ try{await cloudClient.from('laukur_gps_consents').delete().eq('party',party).in('lease_id',leases)}catch{}
+ if(cloudUser?.id===uid)try{await cloudClient.from(table).delete().in('lease_id',leases)}catch{}
+}
+function gpsConsentRevoke(party,ids,uid=cloudUser?.id){
+ const map=gpsConsentLeases[party],tokens=[];
+ for(const id of ids){const c=map.get(id);if(c&&c.uid===uid){map.delete(id);tokens.push(c.token)}}
+ return gpsConsentDrop(party,tokens,uid);
+}
+async function gpsConsentEnsure(party,ids,uid,still){
+ const map=gpsConsentLeases[party],fresh=[];
+ for(const id of ids){
+  const old=map.get(id);
+  if(old?.uid===uid)continue;
+  const entry={uid,token:crypto.randomUUID(),ready:false};
+  map.set(id,entry);fresh.push([id,entry]);
+ }
+ if(fresh.length){
+  let error;
+  try{({error}=await cloudClient.from('laukur_gps_consents').upsert(fresh.map(([id,c])=>({reservation_id:id,party,lease_id:c.token})),{onConflict:'reservation_id,party'}))}catch(e){error=e}
+  const discard=[];
+  for(const [id,c] of fresh){
+   if(error||!still()||map.get(id)!==c){if(map.get(id)===c)map.delete(id);discard.push(c.token)}
+   else c.ready=true;
+  }
+  if(discard.length)await gpsConsentDrop(party,discard,uid);
+ }
+ if(!still())return new Map();
+ return new Map(ids.flatMap(id=>{const c=map.get(id);return c?.uid===uid&&c.ready?[[id,c.token]]:[]}));
+}
+function gpsConsentResetLocal(){gpsConsentLeases.buyer.clear();gpsConsentLeases.seller.clear()}
 const livePickupPalette=['#1376d2','#ad3ec4','#d26916','#168552','#ca435e','#007c91','#8157c5','#a17616'];
 function livePickupNotExpired(o,now=Date.now()){const eta=Date.parse(o?.pickup_eta);return Number.isFinite(eta)&&now<=eta+1800000}
 function livePickupWindow(o,now=Date.now()){const eta=Date.parse(o?.pickup_eta);return Number.isFinite(eta)&&now>=eta-1800000&&now<=eta+1800000}
@@ -6964,9 +6999,9 @@ function livePickupShareHTML(o){
 function livePickupStatusText(){if(!livePickupConsent.size)return '';return [...livePickupConsent.keys()].some(id=>livePickupWindow(cloudOrderById(id)))?(livePickupMessage||'GPS kopīgošana ieslēgta'):'GPS ieslēgsies 30 min pirms ierašanās'}
 function livePickupBanner(){return '<div class="live-pickup-banner" id="livePickupBanner" '+(livePickupConsent.size||reciprocalSent.size?'':'hidden')+'><span id="livePickupBannerText">'+esc(livePickupStatusText())+'</span><button id="livePickupBuyerStop" type="button" onclick="livePickupStopAll()" '+(livePickupConsent.size?'':'hidden')+'>Izslēgt</button><span id="reciprocalSellerStatus" '+(reciprocalSent.size?'':'hidden')+'>GPS tiek kopīgots ar pircējiem</span><button id="reciprocalSellerStop" type="button" onclick="reciprocalSellerSet(false)" '+(reciprocalSent.size?'':'hidden')+'>Izslēgt</button></div>'}
 function livePickupPaintStatus(){const host=$('livePickupBanner'),txt=$('livePickupBannerText');if(host)host.hidden=!livePickupConsent.size&&!reciprocalSent.size;if(txt)txt.textContent=livePickupStatusText();const buyerStop=$('livePickupBuyerStop'),sellerStatus=$('reciprocalSellerStatus'),sellerStop=$('reciprocalSellerStop');if(buyerStop)buyerStop.hidden=!livePickupConsent.size;if(sellerStatus)sellerStatus.hidden=!reciprocalSent.size;if(sellerStop)sellerStop.hidden=!reciprocalSent.size;const toggle=$('activeDriveShareToggle'),status=$('activeDriveShareStatus');if(toggle)toggle.checked=!!activeDrive?.sharePickup;if(status)status.textContent=activeDriveShareStatus()}
-async function livePickupDelete(ids){if(!ids.length||!cloudClient||!cloudUser)return;try{await cloudClient.from(livePickupTable).delete().in('reservation_id',ids)}catch(e){}}
+async function livePickupDelete(ids){return gpsConsentRevoke('buyer',ids)}
 function livePickupStopAll(repaint=true){if(activeDrive)activeDrive.sharePickup=false;const ids=[...livePickupConsent.keys()];livePickupConsent.clear();livePickupGeneration++;livePickupMessage='';livePickupDelete(ids);reciprocalPickupRows.clear();reciprocalRefresh();livePickupPaintStatus();if(repaint&&cloudUser){livePickupRememberSharing(false);cloudPaintOrders()}}
-function livePickupReset(){if(activeDrive)activeDrive.sharePickup=false;livePickupConsent.clear();livePickupGeneration++;reciprocalPickupClear();livePickupRows=[];livePickupColors.clear();livePickupOwner='';livePickupLastPoll=0;livePickupLastSend=0;livePickupMessage='';livePickupDraw();livePickupPaintStatus()}
+function livePickupReset(){if(activeDrive)activeDrive.sharePickup=false;livePickupConsent.clear();livePickupGeneration++;reciprocalPickupClear();gpsConsentResetLocal();livePickupRows=[];livePickupColors.clear();livePickupOwner='';livePickupLastPoll=0;livePickupLastSend=0;livePickupMessage='';livePickupDraw();livePickupPaintStatus()}
 async function livePickupToggleShare(id){
  if(livePickupConsent.has(id)){if(activeDrive?.sharePickup)activeDrive.shareExcluded.add(id);livePickupConsent.delete(id);livePickupGeneration++;livePickupDelete([id]);reciprocalPickupRows.delete(id);reciprocalRefresh();livePickupPaintStatus();cloudPaintOrders();return}
  const o=cloudOrderById(id);if(!livePickupEligible(o)||!navigator.geolocation)return;
@@ -6988,19 +7023,21 @@ async function livePickupTick(){
   const pos=driveFix?{coords:{latitude:d.point[0],longitude:d.point[1],accuracy:d.accuracy,heading:d.heading}}:await livePickupPosition(),point=[pos.coords.latitude,pos.coords.longitude];
   if(uid!==cloudUser?.id||generation!==livePickupGeneration||document.hidden||!livePickupPoint(point))return;
   if(pos.coords.accuracy>150){livePickupMessage='GPS signāls nav pietiekami precīzs';return}
+  const leases=await gpsConsentEnsure('buyer',ids,uid,()=>uid===cloudUser?.id&&generation===livePickupGeneration&&!document.hidden);
+  if(uid!==cloudUser?.id||generation!==livePickupGeneration||document.hidden)return;
   const batch=[];
   for(const id of ids){
-   const o=cloudOrderById(id),consent=livePickupConsent.get(id);if(!consent||!livePickupEligible(o)||!livePickupWindow(o))continue;
+   const o=cloudOrderById(id),consent=livePickupConsent.get(id);if(!consent||!leases.has(id)||!livePickupEligible(o)||!livePickupWindow(o))continue;
    if(consent.tripId&&(activeDrive!==d||!d.sharePickup||consent.tripId!==d.id||!d.point))continue;
    const target=[Number(o.latitude),Number(o.longitude)],line=livePickupClip(consent.tripId?d.line:consent.line,point,consent.tripId?(reciprocalPickupPoint(o)||target):target);
    let heading=Number.isFinite(pos.coords.heading)&&pos.coords.heading>=0&&pos.coords.heading<360?pos.coords.heading:null;
    if(heading===null&&consent.previous&&livePickupDistance(consent.previous,point)>12){const rad=Math.PI/180,dy=(point[0]-consent.previous[0])*rad,dx=(point[1]-consent.previous[1])*rad*Math.cos(point[0]*rad);heading=(Math.atan2(dx,dy)*180/Math.PI+360)%360}
-   consent.previous=point;batch.push({reservation_id:id,latitude:point[0],longitude:point[1],heading,route_line:line});
+   consent.previous=point;batch.push({reservation_id:id,lease_id:leases.get(id),latitude:point[0],longitude:point[1],heading,route_line:line});
    if(!pickupArrivalSent.has(id)&&pos.coords.accuracy<=75&&livePickupDistance(point,target)<=300)Promise.resolve(cloudClient.rpc('laukur_pickup_arrival',{p_reservation_id:id,p_lat:point[0],p_lng:point[1],p_accuracy:pos.coords.accuracy})).then(({data,error})=>{if(!error&&data===true&&cloudUser?.id===uid)pickupArrivalSent.add(id)}).catch(()=>{});
   }
   if(!batch.length)return;
   const {error}=await cloudClient.from(livePickupTable).upsert(batch,{onConflict:'reservation_id'});
-  if(generation!==livePickupGeneration||document.hidden||uid!==cloudUser?.id){if(uid===cloudUser?.id)livePickupDelete(batch.filter(r=>{const c=livePickupConsent.get(r.reservation_id);return !c||document.hidden||!livePickupWindow(cloudOrderById(r.reservation_id))||(c.tripId&&(activeDrive?.id!==c.tripId||!activeDrive.sharePickup||!activeDrive.point))}).map(r=>r.reservation_id));return}
+  if(generation!==livePickupGeneration||document.hidden||uid!==cloudUser?.id){if(uid===cloudUser?.id){const stale=batch.filter(r=>gpsConsentLeases.buyer.get(r.reservation_id)?.token!==r.lease_id);await gpsConsentDrop('buyer',stale.map(r=>r.lease_id),uid)}return}
   livePickupMessage=error?'GPS kopīgošana neizdevās. Mēģina vēlreiz.':'GPS atrašanās vieta tiek kopīgota';
  }catch(e){if(uid===cloudUser?.id&&generation===livePickupGeneration)livePickupMessage='GPS nav pieejams. Atļauj atrašanās vietu.'}
  finally{livePickupBusy=false;livePickupPaintStatus()}
@@ -7033,12 +7070,9 @@ async function reciprocalSellerSet(on){
  livePickupPrefWrite('seller-share',on?'on':'off');
  const e=$('reciprocalSellerShare');if(e)e.checked=on;if(!on)reciprocalPickupClear();else reciprocalPickupTick();
 }
-async function reciprocalDelete(ids,uid=cloudUser?.id){
- if(!ids.length||!cloudClient||!uid||cloudUser?.id!==uid)return;
- try{await cloudClient.from(reciprocalPickupTable).delete().in('reservation_id',ids)}catch{}
-}
+async function reciprocalDelete(ids,uid=cloudUser?.id){return gpsConsentRevoke('seller',ids,uid)}
 function reciprocalPickupClear(){
- reciprocalEpoch++;const ids=[...reciprocalSent];reciprocalSent.clear();reciprocalPickupRows.clear();if(reciprocalOwner===cloudUser?.id)reciprocalDelete(ids,reciprocalOwner);reciprocalOwner='';reciprocalRefresh();livePickupPaintStatus();
+ reciprocalEpoch++;const ids=[...gpsConsentLeases.seller.keys()];reciprocalSent.clear();reciprocalPickupRows.clear();if(reciprocalOwner===cloudUser?.id)reciprocalDelete(ids,reciprocalOwner);reciprocalOwner='';reciprocalRefresh();livePickupPaintStatus();
 }
 function reciprocalRefresh(){
  livePickupDraw();const d=activeDrive;
@@ -7070,14 +7104,16 @@ async function reciprocalSellerTick(){
    const {data,error}=await cloudClient.from(livePickupTable).select('reservation_id,latitude,longitude,updated_at').in('reservation_id',ids);
    if(!still())return;if(!error)live=(data||[]).filter(reciprocalFreshForFilter).map(r=>r.reservation_id);
   }
-  const gone=[...reciprocalSent].filter(id=>!live.includes(id));await reciprocalDelete(gone,uid);for(const id of gone)reciprocalSent.delete(id);
+  const gone=[...gpsConsentLeases.seller.keys()].filter(id=>!live.includes(id));await reciprocalDelete(gone,uid);for(const id of gone)reciprocalSent.delete(id);
   if(!live.length||!still())return;
   const pos=await livePickupPosition(),point=[pos.coords.latitude,pos.coords.longitude],accuracy=pos.coords.accuracy;
   if(!still()||!livePickupPoint(point)||!Number.isFinite(accuracy)||accuracy<0||accuracy>100||Date.now()-pos.timestamp>25000)return;
-  const valid=new Set(reciprocalSellerOrders().map(o=>o.id)),batch=live.filter(id=>valid.has(id)).map(reservation_id=>({reservation_id,latitude:point[0],longitude:point[1],accuracy}));
+  const valid=new Set(reciprocalSellerOrders().map(o=>o.id)),leases=await gpsConsentEnsure('seller',live.filter(id=>valid.has(id)),uid,still);
+  if(!still())return;
+  const batch=live.filter(id=>valid.has(id)&&leases.has(id)).map(reservation_id=>({reservation_id,lease_id:leases.get(reservation_id),latitude:point[0],longitude:point[1],accuracy}));
   if(!batch.length)return;
   const {error}=await cloudClient.from(reciprocalPickupTable).upsert(batch,{onConflict:'reservation_id'});
-  if(!still()){await reciprocalDelete(batch.map(r=>r.reservation_id),uid);return}
+  if(!still()){await gpsConsentDrop('seller',batch.filter(r=>gpsConsentLeases.seller.get(r.reservation_id)?.token!==r.lease_id).map(r=>r.lease_id),uid);return}
   if(!error)for(const r of batch)reciprocalSent.add(r.reservation_id);
  }catch{}finally{reciprocalSellerBusy=false;livePickupPaintStatus()}
 }

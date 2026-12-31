@@ -41,3 +41,33 @@
  window.addEventListener('pageshow',sync);
  sync();
 })();
+
+/* Desktop fullscreen: temporary, viewport-bounded movement from an explicit top grip. */
+(() => {
+ 'use strict';
+ const doc=document, media=matchMedia('(min-width: 700px) and (hover: hover) and (pointer: fine)');
+ const selector='dialog[open]:not(#laukurGuide):not(#productPhotoDialog), .workspace-panel, .nearby-sheet:not([hidden])';
+ const panels=new Map();let frame=0,drag=null;
+ const enabled=()=>!!(doc.fullscreenElement||doc.webkitFullscreenElement)&&media.matches;
+ function reset(el){el.style.removeProperty('--laukur-drag-x');el.style.removeProperty('--laukur-drag-y');el.removeAttribute('data-laukur-dragged')}
+ function move(el,x,y){const item=panels.get(el);if(!item)return;const r=el.getBoundingClientRect(),baseX=r.left-item.x,baseY=r.top-item.y;
+  const minX=8-baseX,maxX=Math.max(minX,innerWidth-r.width-8-baseX),minY=8-baseY,maxY=Math.max(minY,innerHeight-r.height-8-baseY);
+  item.x=Math.min(maxX,Math.max(minX,x));item.y=Math.min(maxY,Math.max(minY,y));
+  el.dataset.laukurDragged='';el.style.setProperty('--laukur-drag-x',item.x+'px');el.style.setProperty('--laukur-drag-y',item.y+'px');
+ }
+ function stop(){if(!drag)return;const {grip,id}=drag;drag=null;try{if(grip.hasPointerCapture(id))grip.releasePointerCapture(id)}catch{}}
+ function detach(el,item){if(drag?.el===el)stop();item.grip.remove();reset(el);panels.delete(el)}
+ function add(el){const grip=doc.createElement('button');grip.type='button';grip.className='laukur-fullscreen-grip';grip.setAttribute('aria-label','Pārvietot logu. Bulttaustiņi pārvieto, Home atjauno novietojumu.');grip.title='Pārvietot logu';grip.innerHTML='<span aria-hidden="true"></span>';
+  const head=el.matches('dialog')?el:el.querySelector('.workspace-panel-head,.nearby-sheet-head');if(!head)return;
+  head.prepend(grip);panels.set(el,{grip,x:0,y:0});
+  grip.addEventListener('pointerdown',e=>{if(!enabled()||e.pointerType!=='mouse'||e.button!==0)return;const item=panels.get(el);if(!item)return;e.preventDefault();stop();drag={el,grip,id:e.pointerId,x:e.clientX,y:e.clientY,startX:item.x,startY:item.y};grip.setPointerCapture(e.pointerId)});
+  grip.addEventListener('pointermove',e=>{if(!drag||drag.grip!==grip||drag.id!==e.pointerId)return;if(!enabled()){stop();return}move(el,drag.startX+e.clientX-drag.x,drag.startY+e.clientY-drag.y)});
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])grip.addEventListener(name,stop);
+  grip.addEventListener('keydown',e=>{if(!enabled())return;const item=panels.get(el);if(!item)return;const shifts={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]};if(e.key==='Home'){e.preventDefault();reset(el);item.x=item.y=0}else if(shifts[e.key]){e.preventDefault();move(el,item.x+shifts[e.key][0],item.y+shifts[e.key][1])}});
+ }
+ function sync(){frame=0;if(!enabled()){stop();for(const [el,item] of panels)detach(el,item);return}const current=new Set([...doc.querySelectorAll(selector)].filter(el=>el.getClientRects().length&&!el.closest('[hidden],[inert]')));for(const [el,item] of panels)if(!current.has(el)||!item.grip.isConnected)detach(el,item);for(const el of current)if(!panels.has(el))add(el)}
+ function soon(){if(!frame)frame=requestAnimationFrame(sync)}
+ function changed(){sync();if(enabled())for(const [el,item] of panels)if(item.x||item.y)move(el,item.x,item.y)}
+ new MutationObserver(soon).observe(doc.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden']});
+ doc.addEventListener('fullscreenchange',changed);doc.addEventListener('webkitfullscreenchange',changed);media.addEventListener?.('change',changed);window.addEventListener('resize',changed);window.addEventListener('pagehide',()=>{stop();for(const [el,item] of panels)detach(el,item)});sync();
+})();

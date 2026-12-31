@@ -1399,3 +1399,13 @@ html[data-laukur-theme=dark] .pickup-map-time.is-overdue{color:#ff8585}
 
 /* Reciprocal pickup: live seller position is visually distinct from the fixed shop pin. */
 .reciprocal-seller-icon{background:transparent;border:0}.reciprocal-seller-dot{display:grid;place-items:center;width:40px;height:40px;border:3px solid white;border-radius:50%;background:#167f54;color:white;font:800 11px system-ui;box-shadow:0 0 0 4px #167f5444,0 2px 6px #0005}
+
+/* Test effort and team requirements are separate from report results. */
+.beta-test-requirements{display:grid;justify-items:end;gap:4px;flex-shrink:0;font-size:12px;line-height:1.3}
+.beta-test-requirements.is-detail{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;margin:8px 0 12px;gap:6px}
+.beta-test-level{display:inline-flex;border-radius:20px;padding:3px 7px;font-size:12px;font-weight:650;white-space:nowrap}
+.beta-test-level.level-1{color:#245c3b;background:#d6edda}.beta-test-level.level-2{color:#704d0a;background:#f9e9bc}.beta-test-level.level-3{color:#8e3231;background:#f4d8d2}
+html[data-laukur-theme=dark] .beta-test-level.level-1{background:#244735;color:#c0efcb}html[data-laukur-theme=dark] .beta-test-level.level-2{background:#504524;color:#ffdfa0}html[data-laukur-theme=dark] .beta-test-level.level-3{background:#562f2c;color:#ffc7be}
+.beta-test-people,.beta-test-movement{font-size:11px;color:var(--app-night-muted,#526b55);white-space:nowrap}
+.beta-test-filters{display:grid;gap:5px;margin:6px 0 12px}.beta-test-filters select{width:100%}.beta-test-solo{display:flex;align-items:center;gap:7px;font-size:13px}
+@media(max-width:350px){.beta-test-task{gap:5px;padding-inline:8px}.beta-test-level{font-size:11px;padding-inline:5px}.beta-test-people{font-size:10px}}

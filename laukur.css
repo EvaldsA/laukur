@@ -1323,3 +1323,11 @@ html[data-laukur-theme=dark] .beta-test-status.good{background:#244735;color:#c0
 
 /* Standalone finance card below the profile card. */
 .profile-wallet-entry:empty{display:none}.profile-fold-card .profile-wallet-balance{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:5px 0;border:0;border-radius:8px;background:transparent;color:var(--app-night-text,#23432e);text-align:left;min-height:34px}.profile-wallet-label{display:grid;gap:3px;flex:1;min-width:0}.profile-wallet-label strong{font-size:15px;line-height:1.25;color:inherit}.profile-wallet-label small{font-size:11px;line-height:1.2;color:var(--app-night-muted,#526b55)}.profile-wallet-amount{font-size:19px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--app-night-green,#28613d);overflow-wrap:anywhere;min-width:0;text-align:right}.profile-wallet-chevron{font-size:18px;flex-shrink:0}.profile-wallet-entry .seller-income-test{margin:8px 0 0}.profile-wallet-entry .seller-income-test button{width:100%}.profile-wallet-entry .seller-income-test details{margin:0}.profile-wallet-balance:focus-visible{outline:2px solid var(--app-night-greenBorder,#28613d);outline-offset:3px}
+
+/* Route draft controls: keep the collapsed option sheet immediately under the summary. */
+body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step="5"]:has(.route-choice-toggle[aria-expanded="false"]):not([hidden]){align-self:start}
+#routeTopSummary .route-discard-draft{display:block;width:100%;margin-top:5px;text-align:right;font-size:12px;padding:5px 9px;min-height:34px}
+.stop-plan .route-discard-draft{display:block;width:100%;margin:7px 0}
+
+#cloudSeasonWatches .cloud-season-bell{display:inline-flex;align-items:center;justify-content:center;color:var(--app-night-green,#397442);width:24px;height:24px;flex:none}
+#cloudSeasonWatches .cloud-season-bell svg{width:22px;height:22px}

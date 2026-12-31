@@ -1342,3 +1342,17 @@ nav .profile-seller-dot[hidden]{display:none}
 .sale-point-auto-setting small{display:block;font-weight:400;margin-top:4px;line-height:1.4;color:var(--app-night-muted,#526b55)}
 #laukurStatusToast{position:fixed;z-index:1020;left:12px;bottom:calc(var(--nav-height,70px) + 24px);max-width:calc(100vw - 24px);padding:8px 12px;border-radius:9px;background:#213e30;color:#fff;box-shadow:0 2px 8px #0003;font-size:13px;pointer-events:none}
 #laukurStatusToast[hidden]{display:none}
+
+/* Account availability controls live beside the name when expanded, never inside the disclosure button. */
+.profile-account-header{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-right:24px;min-width:0}
+.profile-account-fold .profile-account-header .profile-fold-head{position:static;flex:1 1 180px;width:auto;min-width:0;gap:9px}
+.profile-account-header .profile-fold-chevron{position:absolute;right:2px;top:17px}
+.profile-account-compact{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.profile-account-fold.is-open .profile-account-compact{display:none}
+.profile-header-schedule{flex:1 1 252px;min-width:min(100%,232px);max-width:330px}
+.profile-header-schedule[hidden]{display:none}
+.profile-header-schedule .cloud-schedule-icons{gap:5px;max-width:none}
+.profile-header-schedule .cloud-mode-button{min-height:53px;padding:4px 2px;border-radius:9px}
+.profile-header-schedule .cloud-mode-icon{font-size:20px;min-height:21px}
+.profile-header-schedule .cloud-mode-label{font-size:10px;min-height:21px;overflow-wrap:anywhere}
+.profile-account-fold .cloud-schedule-quick{margin:0 0 12px}

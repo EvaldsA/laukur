@@ -6,6 +6,7 @@ on:
       - 'admin-mfa.js'
       - 'laukur.js'
       - 'tests/admin-mfa.test.cjs'
+      - 'tests/reservation-approval.test.cjs'
       - 'index.html'
       - 'tests/finance-recovery-ui.test.cjs'
       - '.github/workflows/finance-tests.yml'
@@ -15,6 +16,7 @@ on:
       - 'admin-mfa.js'
       - 'laukur.js'
       - 'tests/admin-mfa.test.cjs'
+      - 'tests/reservation-approval.test.cjs'
       - 'index.html'
       - 'tests/finance-recovery-ui.test.cjs'
       - '.github/workflows/finance-tests.yml'
@@ -33,4 +35,5 @@ jobs:
           persist-credentials: false
       - run: node --check finance-admin.js
       - run: node --check admin-mfa.js
-      - run: node --test tests/finance-recovery-ui.test.cjs tests/admin-mfa.test.cjs
+      - run: node --check laukur.js
+      - run: node --test tests/finance-recovery-ui.test.cjs tests/admin-mfa.test.cjs tests/reservation-approval.test.cjs

@@ -1342,3 +1342,10 @@ nav .profile-seller-dot[hidden]{display:none}
 .sale-point-auto-setting small{display:block;font-weight:400;margin-top:4px;line-height:1.4;color:var(--app-night-muted,#526b55)}
 #laukurStatusToast{position:fixed;z-index:1020;left:12px;bottom:calc(var(--nav-height,70px) + 24px);max-width:calc(100vw - 24px);padding:8px 12px;border-radius:9px;background:#213e30;color:#fff;box-shadow:0 2px 8px #0003;font-size:13px;pointer-events:none}
 #laukurStatusToast[hidden]{display:none}
+
+/* The drag offset composes with existing modal and panel animations. */
+[data-laukur-dragged]{translate:var(--laukur-drag-x,0px) var(--laukur-drag-y,0px)}
+button.laukur-fullscreen-grip{display:flex;align-items:center;justify-content:center;flex:0 0 42px;width:42px;height:24px;min-height:24px;padding:0;margin:0;border:0;border-radius:6px;background:transparent;color:inherit;cursor:grab;touch-action:none}
+button.laukur-fullscreen-grip:active{cursor:grabbing}
+button.laukur-fullscreen-grip span{width:24px;height:10px;border-top:2px solid currentColor;border-bottom:2px solid currentColor;opacity:.5;pointer-events:none}
+dialog>button.laukur-fullscreen-grip{margin:0 auto 4px;width:52px}

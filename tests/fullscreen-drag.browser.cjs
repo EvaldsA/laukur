@@ -1,0 +1,18 @@
+const {chromium}=require('playwright');
+const fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
+const html='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="laukur.css"><style>dialog{width:260px;min-height:180px}.workspace-panel{position:fixed;left:100px;top:80px;width:230px;height:200px;background:white}.workspace-panel-head{display:flex;align-items:center}</style><button id="fullscreenHeader"><svg><path id="fullscreenHeaderPath"/></svg>Full screen</button><button id="open" onclick="document.getElementById(\'d\').showModal()">Open</button><section class="workspace-panel"><div class="workspace-panel-head"><button id="original">Close</button></div><p>Panel</p></section><dialog id="d"><h2>Modal</h2><input id="field"><button onclick="this.closest(\'dialog\').close()">Close</button></dialog><script src="fullscreen.js"></script>';
+const server=http.createServer((req,res)=>{if(req.url==='/'){res.setHeader('content-type','text/html');res.end(html)}else if(['/fullscreen.js','/laukur.css'].includes(req.url)){res.setHeader('content-type',req.url.endsWith('.js')?'application/javascript':'text/css');res.end(fs.readFileSync(__dirname+'/..'+req.url))}else{res.statusCode=404;res.end()}});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});try{
+ const page=await browser.newPage({viewport:{width:1280,height:800}});await page.goto('http://127.0.0.1:'+server.address().port);
+ assert.equal(await page.locator('.laukur-fullscreen-grip').count(),0);
+ await page.locator('#fullscreenHeader').click();await page.waitForFunction(()=>!!document.fullscreenElement);
+ const grip=page.locator('.workspace-panel .laukur-fullscreen-grip');await grip.waitFor();
+ const panel=page.locator('.workspace-panel');const before=await panel.boundingBox(),g=await grip.boundingBox();await page.mouse.move(g.x+g.width/2,g.y+g.height/2);await page.mouse.down();await page.mouse.move(g.x+g.width/2+100,g.y+g.height/2+65,{steps:5});await page.mouse.up();
+ const after=await panel.boundingBox();assert(after.x>=before.x+85&&after.y>=before.y+50);
+ await grip.focus();await page.keyboard.press('Home');const reset=await panel.boundingBox();assert(Math.abs(reset.x-before.x)<2);
+ await page.evaluate(()=>document.getElementById('d').showModal());const dg=page.locator('#d .laukur-fullscreen-grip');await dg.waitFor();const da=await page.locator('#d').boundingBox();await dg.focus();await page.keyboard.press('ArrowRight');const db=await page.locator('#d').boundingBox();assert(db.x>=da.x+12);
+ await page.locator('#field').fill('Test input');assert.equal(await page.locator('#field').inputValue(),'Test input');await page.evaluate(()=>document.getElementById('d').close());
+ await page.evaluate(()=>document.exitFullscreen());await page.waitForFunction(()=>!document.fullscreenElement);await page.waitForFunction(()=>!document.querySelector('.laukur-fullscreen-grip'));assert.equal(await page.locator('[data-laukur-dragged]').count(),0);
+ const mobile=await browser.newPage({viewport:{width:390,height:740},hasTouch:true,isMobile:true});await mobile.goto('http://127.0.0.1:'+server.address().port);await mobile.locator('#fullscreenHeader').click();await mobile.waitForFunction(()=>!!document.fullscreenElement);assert.equal(await mobile.locator('.laukur-fullscreen-grip').count(),0);
+ console.log('PASS: desktop fullscreen pointer dragging, keyboard movement, form input, reset on fullscreen exit, no mobile grips');
+ }finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});

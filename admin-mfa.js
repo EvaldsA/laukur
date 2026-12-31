@@ -1,6 +1,21 @@
-/* KlauKur admin TOTP enrollment, stage 1. Server-side enforcement is deliberately separate. */
+/* KlauKur administrator MFA and access gate. */
 (function (root) {
   'use strict';
+  async function adminMfaAccess(client,currentUserId,uid) {
+    let member=false;
+    const same=()=>!!uid&&currentUserId()===uid;
+    const denied=()=>({member:same()&&member,allowed:false});
+    try {
+      if(!same())return denied();
+      const membership=await client.rpc('laukur_admin_membership');
+      if(!same()||membership.error||membership.data!==true)return denied();
+      member=true;
+      const aal=await client.auth.mfa.getAuthenticatorAssuranceLevel();
+      if(!same()||aal.error||aal.data?.currentLevel!=='aal2'||aal.data?.nextLevel!=='aal2')return denied();
+      const access=await client.rpc('laukur_admin_access');
+      return {member:same()&&member,allowed:same()&&!access.error&&access.data===true};
+    } catch {return denied();}
+  }
   function adminMfaService(client, currentUserId) {
     const unwrap = result => { if (result?.error) throw Error('mfa_request_failed'); return result?.data; };
     function same(uid) { if (!uid || currentUserId() !== uid) throw Error('session_changed'); }
@@ -9,7 +24,7 @@
       const user = unwrap(await client.auth.getUser())?.user;
       same(uid);
       if (user?.id !== uid) throw Error('session_changed');
-      const allowed = unwrap(await client.rpc('laukur_admin_access'));
+      const allowed = unwrap(await client.rpc('laukur_admin_membership'));
       same(uid);
       if (allowed !== true) throw Error('admin_required');
     }
@@ -55,8 +70,9 @@
     }
     return {read,enroll,verify,discard};
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = {adminMfaService};
+  if (typeof module !== 'undefined' && module.exports) module.exports = {adminMfaService,adminMfaAccess};
   if (!root || !root.document) return;
+  root.klaukurAdminMfaAccess=adminMfaAccess;
   let dialog = null, generation = 0;
   const el = (tag, text, attrs={}) => {
     const n = document.createElement(tag); if (text) n.textContent=text;
@@ -69,8 +85,8 @@
     if(d){ if(d.open) d.close(); d.replaceChildren(); d.remove(); }
   }
   root.klaukurAdminMfaClose = close;
-  root.klaukurAdminMfaOpen = async function () {
-    if (!cloudUser?.id || !cloudAdminAllowed || !cloudClient?.auth?.mfa) return;
+  root.klaukurAdminMfaOpen = async function (enterAdmin=false) {
+    if (!cloudUser?.id || !cloudAdminMember || !cloudClient?.auth?.mfa) return;
     close(); const run=++generation, uid=cloudUser.id;
     const service=adminMfaService(cloudClient,()=>cloudUser?.id);
     const active=()=>generation===run&&dialog?.open&&cloudUser?.id===uid;
@@ -95,7 +111,8 @@
       body.replaceChildren();
       const verified=state.verified.length;
       body.append(el('p',verified ? (state.aal==='aal2'&&state.next==='aal2'?'Autentifikators ir piesaistīts, šī sesija ir apstiprināta (MFA).':'Autentifikators piesaistīts. Apstiprini šīs sesijas kodu.') : 'Piesaisti autentifikācijas lietotni, lai aizsargātu administratora kontu.'));
-      body.append(el('p','Pašlaik piesaiste un pārbaude ir sagatavošanas posms; obligātā servera aizsardzība vēl nav ieslēgta.'));
+      body.append(el('p','Lai atvērtu administrēšanu, nepieciešama MFA pārbaude.'));
+      if(enterAdmin&&verified&&state.aal==='aal2'&&state.next==='aal2') body.append(button('Atvērt administrēšanu',()=>{close();void cloudAdminOpen();}));
       if(verified && state.aal!=='aal2'){
         const select=el('select','',{'aria-label':'Autentifikators'});state.verified.forEach((f,i)=>select.append(el('option','Autentifikators '+(i+1),{value:f.id})));
         body.append(select,button('Ievadīt kodu',()=>{const id=select.value;body.replaceChildren(el('p','Atver autentifikācijas lietotni.'),codeForm(id,paint),button('Atpakaļ',refresh))}));return;

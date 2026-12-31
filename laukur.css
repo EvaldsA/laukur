@@ -1331,3 +1331,14 @@ body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step
 
 #cloudSeasonWatches .cloud-season-bell{display:inline-flex;align-items:center;justify-content:center;color:var(--app-night-green,#397442);width:24px;height:24px;flex:none}
 #cloudSeasonWatches .cloud-season-bell svg{width:22px;height:22px}
+
+/* Seller presence is separate from the account availability mode. */
+nav .profile-seller-dot{position:absolute;top:0;right:-5px;width:11px;height:11px;border:2px solid white;border-radius:50%;background:#c74141;pointer-events:none}
+nav .profile-seller-dot[data-state="active"]{background:#35a75a}
+nav .profile-seller-dot[hidden]{display:none}
+.profile-status-label{font-size:11px;white-space:nowrap;color:var(--app-night-muted,#526b55)}
+.sale-point-auto-setting{display:flex;align-items:flex-start;gap:8px;margin:12px 0;font-size:13px;font-weight:600}
+.sale-point-auto-setting input{width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:#397442}
+.sale-point-auto-setting small{display:block;font-weight:400;margin-top:4px;line-height:1.4;color:var(--app-night-muted,#526b55)}
+#laukurStatusToast{position:fixed;z-index:1020;left:12px;bottom:calc(var(--nav-height,70px) + 24px);max-width:calc(100vw - 24px);padding:8px 12px;border-radius:9px;background:#213e30;color:#fff;box-shadow:0 2px 8px #0003;font-size:13px;pointer-events:none}
+#laukurStatusToast[hidden]{display:none}

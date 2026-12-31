@@ -26,4 +26,8 @@ assert.equal(ctx.livePickupQueueSide(),'left');assert.match(ctx.livePickupQueueS
 ctx.livePickupSetQueueSide('right');assert.equal(ctx.livePickupQueueSide(),'right');assert.match(ctx.livePickupQueueSideHTML(),/value="right" selected/);
 ctx.livePickupSetQueueSide('invalid');assert.equal(ctx.livePickupQueueSide(),'right');assert.equal(painted.length,1);
 assert.match(css,/\.live-pickup-queue\[data-side="right"\]\{left:auto;right:/);assert.match(src,/host\.dataset\.side=livePickupQueueSide\(\)/);
-console.log('PASS: shared ETA, seconds threshold, Riga time/DST, deduplicated and sorted sellers, next confirmed buyer stop, received/cancelled removal, red overdue transition, persistent left/right position');
+vm.runInContext(range('function livePickupSize(kind){','function livePickupSellerOrders(){'),ctx);
+assert.match(ctx.livePickupSellerSettings(),/Teksta izmērs/);assert.match(ctx.livePickupSellerSettings(),/Laika atskaites novietojums/);assert(!ctx.livePickupSellerSettings().includes('Auto izmērs'));assert(!ctx.livePickupSizePreviewHTML().includes('live-queue-car'));
+ctx.livePickupSetSize('car',150);assert.equal(ctx.livePickupSize('car'),100);assert(!prefs.has('car-size'));
+ctx.livePickupSetSize('text',140);assert.equal(ctx.livePickupSize('text'),140);assert.match(ctx.livePickupQueueStyle(),/--live-queue-time:18px/);assert.match(src,/const dimension=36;/);
+console.log('PASS: shared ETA, seconds threshold, Riga time/DST, deduplicated and sorted sellers, next confirmed buyer stop, received/cancelled removal, red overdue transition, persistent left/right position, text-only size setting');

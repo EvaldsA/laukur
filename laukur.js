@@ -505,14 +505,14 @@ window.addEventListener('resize',scheduleGuideLayout,{passive:true});window.addE
 const profileFoldState={account:false,sounds:false,settings:false};
 function profileFoldReset(){for(const key of Object.keys(profileFoldState))profileFoldState[key]=false}
 function profileFoldStart(key,heading,classes=''){
- const open=!!profileFoldState[key];return '<article class="profile-fold-card '+classes+(open?' is-open':'')+'" id="profileFold-'+key+'"><button type="button" class="profile-fold-head" aria-expanded="'+open+'" aria-controls="profileFoldBody-'+key+'" onclick="profileFoldToggle(\''+key+'\',this)">'+heading+'<span class="profile-fold-chevron" aria-hidden="true">⌄</span></button><div class="profile-fold-body" id="profileFoldBody-'+key+'" '+(open?'':'inert aria-hidden="true"')+'><div class="profile-fold-inner">';
+ const open=!!profileFoldState[key],account=key==='account';return '<article class="profile-fold-card '+classes+(open?' is-open':'')+'" id="profileFold-'+key+'">'+(account?'<div class="profile-account-header">':'')+'<button type="button" class="profile-fold-head" aria-expanded="'+open+'" aria-controls="profileFoldBody-'+key+'" onclick="profileFoldToggle(\''+key+'\',this)">'+heading+'<span class="profile-fold-chevron" aria-hidden="true">⌄</span></button>'+(account?'<div id="profileHeaderSchedule" class="profile-header-schedule" '+(open?'':'hidden')+'>'+cloudScheduleToolbar('choices')+'</div></div>':'')+'<div class="profile-fold-body" id="profileFoldBody-'+key+'" '+(open?'':'inert aria-hidden="true"')+'><div class="profile-fold-inner">';
 }
 function profileFoldEnd(){return '</div></div></article>'}
 function profileFoldToggle(key,button){
  if(!Object.prototype.hasOwnProperty.call(profileFoldState,key))return;
  const card=$('profileFold-'+key),body=$('profileFoldBody-'+key);if(!card||!body)return;
  const open=!profileFoldState[key];profileFoldState[key]=open;card.classList.toggle('is-open',open);button.setAttribute('aria-expanded',String(open));body.inert=!open;
- if(open)body.removeAttribute('aria-hidden');else body.setAttribute('aria-hidden','true');
+ if(open)body.removeAttribute('aria-hidden');else body.setAttribute('aria-hidden','true');if(key==='account'){const choices=$('profileHeaderSchedule');if(choices)choices.hidden=!open}
 }
 function profileAccountStatus(){
  if(!cloudOwnScheduleReady)return {icon:'…',state:'unknown',label:'Pieejamība nav ielādēta'};
@@ -531,7 +531,7 @@ function profileAccountHeading(){
  const p=cloudProfile,meta=cloudUser?.user_metadata||{},name=String(p?.display_name||meta.full_name||meta.name||'').trim().slice(0,200)||'Mans profils';
  const photo=p?(p.photo?.startsWith('data:image/jpeg;base64,')?p.photo:p.providerPhoto?cloudSafeAvatar(p.providerPhoto):''):cloudSafeAvatar(meta.avatar_url||meta.picture);
  const avatar=photo?'<img class="profile-mini-avatar" src="'+esc(photo)+'" alt="" referrerpolicy="no-referrer">':'<span class="profile-mini-avatar" aria-hidden="true">'+esc(name.slice(0,1).toUpperCase())+'</span>';
- return avatar+'<span class="profile-account-heading"><small>Mans KlauKur konts</small><strong>'+esc(name)+'</strong></span>'+profileAccountStatusHTML();
+ return avatar+'<span class="profile-account-heading"><small>Mans KlauKur konts</small><strong>'+esc(name)+'</strong></span><span class="profile-account-compact">'+profileAccountStatusHTML()+'</span>';
 }
 function profileSettingsFold(){return profileFoldStart('settings','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('gear')+'</span><span class="profile-fold-label">KlauKur iestatījumi</span>','profile-card profile-settings-fold')+mapThemeControl()+uiLanguageControl()+livePickupProfilePreferenceHTML()+diagnosticReportEntryHTML()+guideEntryHTML()+profileFoldEnd()}
 
@@ -4973,7 +4973,7 @@ function cloudAuthView(){
     const signup=cloudMode==='signup',reset=cloudMode==='reset';
     return '<article class="cloud-account"><h3>'+(signup?'Izveidot kontu':reset?'Atjaunot paroli':'Pierakstīties KlauKur')+'</h3><p class="profile-note">Tavs īstais konts un profils būs pieejams arī citā ierīcē.</p>'+(!reset?'<div id="cloudSocial">'+cloudSocialView()+'</div>':'')+'<form onsubmit="cloudAuthSubmit(event)"><label for="cloudEmail">E-pasta adrese</label><input id="cloudEmail" type="email" autocomplete="email" required placeholder="vards@epasts.lv">'+(!reset?'<label for="cloudPassword">Parole</label><input id="cloudPassword" type="password" '+(signup?'minlength="8"':'')+' autocomplete="'+(signup?'new-password':'current-password')+'" required placeholder="Parole">':'')+'<button id="cloudSubmit" class="wide" '+(cloudBusy?'disabled':'')+'>'+(signup?'Reģistrēties':reset?'Nosūtīt atjaunošanas saiti':'Pierakstīties')+'</button></form>'+status+'<div class="cloud-actions">'+(signup||reset?'<button type="button" onclick="cloudSetMode(\'login\')">Atpakaļ uz pierakstīšanos</button>':'<button type="button" onclick="cloudSetMode(\'signup\')">Izveidot kontu</button><button type="button" onclick="cloudSetMode(\'reset\')">Aizmirsu paroli</button>')+'</div><p class="cloud-legal-note"><a href="./terms.html">Lietošanas noteikumi – Beta 0.1</a></p></article>';
   }
-  const head=profileFoldStart('account',profileAccountHeading(),'cloud-account profile-account-fold')+'<div class="cloud-heading"><div><strong class="cloud-email">'+esc(cloudUser.email||'')+'</strong></div><button type="button" onclick="cloudLogout()" '+(cloudBusy?'disabled':'')+'>Izrakstīties</button></div><div id="cloudScheduleQuick" class="cloud-schedule-quick">'+cloudScheduleToolbar()+'</div>';
+  const head=profileFoldStart('account',profileAccountHeading(),'cloud-account profile-account-fold')+'<div class="cloud-heading"><div><strong class="cloud-email">'+esc(cloudUser.email||'')+'</strong></div><button type="button" onclick="cloudLogout()" '+(cloudBusy?'disabled':'')+'>Izrakstīties</button></div><div id="cloudScheduleQuick" class="cloud-schedule-quick">'+cloudScheduleToolbar('details')+'</div>';
   if(cloudLoading)return head+'<p>Notiek profila ielāde…</p>'+profileFoldEnd();
   if(!cloudProfile)return head+status+'<button type="button" onclick="cloudLoadProfile()">Mēģināt vēlreiz</button>'+profileFoldEnd();
   const p=cloudProfile,field=(key,label)=>'<label for="cloud_'+key+'">'+label+'</label><input id="cloud_'+key+'" maxlength="200" value="'+esc(p[key]||'')+'">';
@@ -7466,11 +7466,11 @@ function cloudQuickStatus(){
  if(cloudOwnSchedule.mode==='timed')return active?'🟢 '+scheduleDescription(cloudOwnSchedule):'⚪ Neaktīvs · laiks beidzies';
  return (active?'🟢 Aktīvs':'⚪ Neaktīvs')+' · '+scheduleDescription(cloudOwnSchedule);
 }
-function cloudScheduleToolbar(){
+function cloudScheduleToolbar(part='all'){
  const indefinitely=cloudOwnSchedule.mode==='active',online=cloudOwnSchedule.mode==='online'&&availabilityAt(cloudOwnSchedule,new Date())===true;
  const currentMode=cloudOwnSchedule.mode==='online'?(online?'active':'inactive'):cloudOwnSchedule.mode;
  const modes=[['active',indefinitely?'∞':'●',indefinitely?'Aktīvs bez termiņa':'Aktīvs',indefinitely?'Aktīvs bez termiņa. Pieskaries, lai būtu aktīvs tikai kamēr KlauKur atvērts.':online?'Aktīvs kamēr KlauKur atvērts. Pieskaries, lai aktivizētu bez termiņa.':'Aktivizēt bez termiņa'],['timed','◷','Uz laiku','Aktīvs uz izvēlēto ilgumu no aktivizēšanas brīža'],['schedule','▦','Grafiks','Aktīvs pēc nedēļas grafika'],['inactive','⏻','Neaktīvs','Neaktīvs']];
- let h='<div class="cloud-schedule-icons" role="group" aria-label="Pārdošanas pieejamība">'+modes.map(([mode,icon,label,desc])=>'<button type="button" class="cloud-mode-button '+mode+(cloudOwnScheduleReady&&currentMode===mode?' selected':'')+(cloudScheduleEditorOpen&&cloudScheduleDraft.mode===mode?' editing':'')+'" title="'+esc(desc)+'" aria-label="'+esc(desc)+'" aria-pressed="'+(cloudOwnScheduleReady&&currentMode===mode)+'" onclick="'+(mode==='active'?'cloudCycleActive()':'cloudSetScheduleMode(\''+mode+'\')')+'" '+(!cloudOwnScheduleReady||cloudScheduleBusy||cloudScheduleLoading?'disabled':'')+'><span aria-hidden="true" class="cloud-mode-icon">'+icon+'</span><span class="cloud-mode-label">'+label+'</span></button>').join('')+'</div><small id="cloudQuickScheduleStatus" class="cloud-mode-status">'+esc(cloudQuickStatus())+'</small>';
+ let h='<div class="cloud-schedule-icons" role="group" aria-label="Pārdošanas pieejamība">'+modes.map(([mode,icon,label,desc])=>'<button type="button" class="cloud-mode-button '+mode+(cloudOwnScheduleReady&&currentMode===mode?' selected':'')+(cloudScheduleEditorOpen&&cloudScheduleDraft.mode===mode?' editing':'')+'" title="'+esc(desc)+'" aria-label="'+esc(desc)+'" aria-pressed="'+(cloudOwnScheduleReady&&currentMode===mode)+'" onclick="'+(mode==='active'?'cloudCycleActive()':'cloudSetScheduleMode(\''+mode+'\')')+'" '+(!cloudOwnScheduleReady||cloudScheduleBusy||cloudScheduleLoading?'disabled':'')+'><span aria-hidden="true" class="cloud-mode-icon">'+icon+'</span><span class="cloud-mode-label">'+label+'</span></button>').join('')+'</div>';if(part==='choices')return h;if(part==='details')h='';h+='<small id="cloudQuickScheduleStatus" class="cloud-mode-status">'+esc(cloudQuickStatus())+'</small>';
  if(!cloudOwnScheduleReady&&!cloudScheduleLoading)h+='<button type="button" class="edit-repeat" onclick="cloudLoadOwnSchedule()">Ielādēt vēlreiz</button>';
  if(cloudScheduleEditorOpen)h+=cloudSchedulePanel();
  if(cloudScheduleMessage)h+='<small id="cloudScheduleStatus" class="cloud-status" role="status">'+esc(cloudScheduleMessage)+'</small>';else h+='<small id="cloudScheduleStatus" class="cloud-status" role="status"></small>';
@@ -7486,7 +7486,7 @@ function cloudSchedulePanel(){
  }
  return h+'<div class="cloud-schedule-editor-actions"><button type="button" class="route-step-secondary" onclick="cloudCancelSchedule()" '+(cloudScheduleBusy?'disabled':'')+'>Atcelt</button><button type="button" onclick="cloudSaveSchedule()" '+(cloudScheduleBusy?'disabled':'')+'>'+(cloudScheduleBusy?'Saglabājam…':a.mode==='timed'?'Aktivizēt':'Saglabāt grafiku')+'</button></div></div>';
 }
-function cloudPaintSchedule(){profilePaintAccountStatus();const panel=$('cloudScheduleQuick');if(panel)panel.innerHTML=cloudScheduleToolbar();const sell=$('cloudSellSchedule');if(sell)sell.innerHTML=sellAvailabilitySummary();cloudPaintProducts()}
+function cloudPaintSchedule(){profilePaintAccountStatus();const panel=$('cloudScheduleQuick'),header=$('profileHeaderSchedule');if(header)header.innerHTML=cloudScheduleToolbar('choices');if(panel)panel.innerHTML=cloudScheduleToolbar(header?'details':'all');const sell=$('cloudSellSchedule');if(sell)sell.innerHTML=sellAvailabilitySummary();cloudPaintProducts()}
 function cloudCancelSchedule(){if(cloudScheduleBusy)return;cloudScheduleEditorOpen=false;cloudScheduleDraft={...cloudOwnSchedule,days:[...cloudOwnSchedule.days]};cloudScheduleMessage='';cloudPaintSchedule()}
 function cloudPresenceStored(uid){
  if(cloudPresenceLocal?.uid===uid)return cloudPresenceLocal.session;

@@ -1375,3 +1375,20 @@ nav .profile-seller-dot[hidden]{display:none}
 #laukurErrorToast{position:fixed;z-index:1021;left:12px;bottom:calc(var(--nav-height,70px) + 24px);max-width:calc(100vw - 24px);padding:8px 12px;border:1px solid #b93838;border-radius:9px;background:#a52f36;color:#fff;box-shadow:0 2px 8px #0003;font-size:13px;pointer-events:none}
 #laukurErrorToast[hidden]{display:none}
 body:has(#laukurStatusToast:not([hidden])) #laukurErrorToast{bottom:calc(var(--nav-height,70px) + 70px)}
+
+/* Compact reciprocal pickup timers; no icon or additional text in map cards. */
+.live-pickup-queue{top:var(--pickup-queue-top,var(--map-side-top,78px));left:var(--map-edge-left,max(10px,env(safe-area-inset-left,0px)));right:auto;max-width:min(var(--live-queue-max,170px),calc(100% - 85px));max-height:44%;gap:5px;align-content:start;padding:2px;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+.pickup-timer-card{display:grid;gap:3px;min-width:0;width:max-content;max-width:100%;padding:7px 10px;background:rgba(255,255,255,.92);color:#23432e;border:1px solid var(--app-night-line,#dce5d8);border-radius:11px;box-shadow:0 2px 8px #0002}
+.pickup-timer-name{font-size:calc(var(--live-queue-detail,10px) + 2px);font-weight:600;line-height:1.2;overflow-wrap:anywhere;white-space:normal}
+.pickup-map-time{font-size:calc(var(--live-queue-time,13px) + 3px);line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:inherit}
+.pickup-map-time.is-overdue{color:#bd3434}
+html[data-laukur-theme=dark] .pickup-timer-card{background:rgba(29,43,40,.92);color:#e3efe7;border-color:#415c50}
+html[data-laukur-theme=dark] .pickup-map-time.is-overdue{color:#ff8585}
+.saved-trip-map-backdrop .live-pickup-queue{top:var(--pickup-queue-top,110px);max-height:max(0px,min(44%,calc(100% - var(--pickup-queue-top,110px) - 70px)))}
+.pickup-timer-preview{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%}
+@media(max-width:480px){.live-pickup-queue{max-width:min(var(--live-queue-max,170px),44vw)}.pickup-timer-card{padding:6px 8px}}
+
+.live-pickup-queue[data-side="right"]{left:auto;right:var(--map-edge-right,max(10px,env(safe-area-inset-right,0px)))}
+.nearby-stage:has(.nearby-tools-top) .live-pickup-queue[data-side="right"]{right:calc(var(--map-edge-right,10px) + var(--map-side-size,46px) + 8px)}
+.map-settings-queue-side{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 0;border-bottom:1px solid var(--app-night-line,#dce5d8);font-size:13px;font-weight:650}
+.map-settings-queue-side select{width:auto;min-width:132px;max-width:100%;margin:0;padding:7px 10px;font-size:13px;min-height:36px;border-radius:9px}

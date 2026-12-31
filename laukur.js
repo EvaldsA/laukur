@@ -5984,8 +5984,39 @@ async function cloudSubmitRequests(items,feedbackId=null){
 let buyerTrips=[],buyerTripsReady=false,buyerTripsLoading=false,buyerTripsError='',buyerTripsEpoch=0,buyerTripsLoadedAt=0,buyerTripMapId=null,buyerTripRouteId=null,buyerTripDeleteTarget=null;
 const buyerTripExpanded=new Set(),buyerTripCollapsed=new Set(),buyerTripDeleting=new Set();
 let buyerTripReplanDismissed=null,buyerTripReplanIntent=null;
+let pickupDepartureOwner=null,pickupDepartureIds=new Set(),pickupDepartureEpoch=0,pickupDepartureBusy=false,pickupDepartureLastPoll=0;
+function pickupDepartureReset(){pickupDepartureOwner=null;pickupDepartureIds.clear();pickupDepartureEpoch++;pickupDepartureBusy=false;pickupDepartureLastPoll=0}
+function pickupDepartureStarted(o){return !!o&&pickupDepartureOwner===cloudUser?.id&&pickupDepartureIds.has(o.id)}
+async function pickupDepartureLoad(force=false){
+ const uid=cloudUser?.id;if(!uid||!cloudClient||document.hidden||navigator.onLine===false||pickupDepartureBusy||(!force&&Date.now()-pickupDepartureLastPoll<9500))return;
+ if(pickupDepartureOwner!==uid)pickupDepartureReset();
+ const epoch=++pickupDepartureEpoch;pickupDepartureBusy=true;pickupDepartureLastPoll=Date.now();
+ try{
+  const ids=cloudOrders.filter(o=>['pending','confirmed'].includes(o.status)&&[o.buyer_id,o.seller_id].includes(uid)).map(o=>o.id),next=new Set();
+  for(let off=0;off<ids.length;off+=100){
+   const {data,error}=await cloudClient.from('reservation_departures').select('reservation_id').in('reservation_id',ids.slice(off,off+100));
+   if(epoch!==pickupDepartureEpoch||cloudUser?.id!==uid)return;if(error)throw error;
+   for(const row of data||[])next.add(row.reservation_id);
+  }
+  if(epoch!==pickupDepartureEpoch||cloudUser?.id!==uid)return;
+  const changed=pickupDepartureOwner!==uid||next.size!==pickupDepartureIds.size||[...next].some(id=>!pickupDepartureIds.has(id));
+  pickupDepartureOwner=uid;pickupDepartureIds=next;if(changed)cloudPaintOrders();
+ }catch(e){if(epoch===pickupDepartureEpoch&&cloudUser?.id===uid)diagnosticLog('reservation','departure_load',diagnosticCode(e))}
+ finally{if(epoch===pickupDepartureEpoch)pickupDepartureBusy=false}
+}
+async function pickupDepartureStart(id,uid){
+ if(!connectionWriteAllowed())return false;
+ const {data,error}=await cloudClient.rpc('laukur_start_buyer_trip',{p_trip_id:id});
+ if(cloudUser?.id!==uid)return false;
+ if(error||!Array.isArray(data)||!data.length){laukurAlert('Braucienu neizdevās sākt. Atjauno rezervācijas un mēģini vēlreiz.');return false}
+ pickupDepartureEpoch++;pickupDepartureBusy=false;pickupDepartureLastPoll=0;
+ if(pickupDepartureOwner!==uid)pickupDepartureIds.clear();
+ for(const o of cloudOrders)if(o.buyer_id===uid)pickupDepartureIds.delete(o.id);
+ pickupDepartureOwner=uid;for(const key of data)pickupDepartureIds.add(key);
+ return true;
+}
 function buyerTripReset(){
- buyerTripReplanDismissed=null;buyerTripReplanIntent=null;
+ pickupDepartureReset();buyerTripReplanDismissed=null;buyerTripReplanIntent=null;
  buyerReplacement?.controller?.abort();buyerReplacement=null;buyerReplacementDismissed.clear();buyerReplacementIds.clear();activeDriveReset();buyerTrips=[];buyerTripsReady=false;buyerTripsLoading=false;buyerTripsError='';buyerTripsEpoch++;buyerTripsLoadedAt=0;buyerTripMapId=null;buyerTripRouteId=null;buyerTripDeleteTarget=null;buyerTripExpanded.clear();buyerTripCollapsed.clear();buyerTripDeleting.clear();
  const dlg=$('buyerTripDeleteDialog');if(dlg?.open)dlg.close();
 }
@@ -6227,14 +6258,18 @@ function activeDriveExpandPanel(from,fade=true){
 }
 let activeDriveStarting=false;
 async function activeDriveStart(id,gps=true){
- if(activeDriveStarting)return;
+ if(activeDriveStarting||buyerTripDeleting.has(id))return;
  let t=buyerTripById(id);const route=buyerTripMapRoute(t);
  if(!t||!route||!cloudUser||!buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status)))return;
  if(activeDrive?.id===id){buyerTripFocusMap(id);return}
  const startBounds=activeDriveLaunchBounds(id),anchor=laukurPromptAnchor(),uid=cloudUser.id,epoch=cloudAuthGeneration,previousDrive=activeDrive;
- let sharePickup=false;
- if(gps){activeDriveStarting=true;try{sharePickup=await livePickupStartSharingPreference(anchor)}finally{activeDriveStarting=false}}
- if(cloudUser?.id!==uid||cloudAuthGeneration!==epoch||activeDrive!==previousDrive||!(t=buyerTripById(id))||!buyerTripMapRoute(t)||!buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status)))return;
+ let sharePickup=false;activeDriveStarting=true;
+ try{
+  if(gps)sharePickup=await livePickupStartSharingPreference(anchor);
+  if(cloudUser?.id!==uid||cloudAuthGeneration!==epoch||activeDrive!==previousDrive||!(t=buyerTripById(id))||!buyerTripMapRoute(t)||!buyerTripOrders(t).some(o=>['pending','confirmed'].includes(o.status)))return;
+  if(!await pickupDepartureStart(id,uid)||cloudUser?.id!==uid||cloudAuthGeneration!==epoch)return;
+ }catch(e){if(cloudUser?.id===uid){connectionRequireSync(connectionTransportError(e));laukurAlert('Braucienu neizdevās sākt. Mēģini vēlreiz.')}return}
+ finally{activeDriveStarting=false}
  activeDriveReset();
  activeDrive={id,uid:cloudUser.id,gps:!!gps,panelCollapsed:false,sharePickup,shareExcluded:new Set(),accuracy:null,line:t.plan.line,duration:Number(t.plan.duration)||0,distance:Number(t.plan.distance)||0,point:null,projection:null,heading:null,follow:!!gps,cameraMove:false,lastFix:0,off:0,lastRoute:0,controller:null,needsRoute:false,gpsMessage:gps?'Gaida GPS signālu…':'GPS izslēgts',routeMessage:'',signature:'',targetsKey:null};
  buyerTripFocusMap(id);activeDriveSyncStatuses();activeDriveResume();activeDriveExpandPanel(startBounds);
@@ -6242,6 +6277,13 @@ async function activeDriveStart(id,gps=true){
 function activeDriveFinish(){
  if(!activeDrive)return;const id=activeDrive.id;
  activeDriveReset();if(buyerTripMapId===id)render();else if(page===0||page===2)render();
+}
+function activeDriveRequestFinish(){
+ if(!activeDrive)return;
+ const t=buyerTripById(activeDrive.id);
+ if(!t)return;
+ if(cloudOrdersReady&&!cloudOrdersError&&buyerTripIds(t).every(id=>['received','rejected','cancelled'].includes(cloudOrderById(id)?.status))){activeDriveFinish();return}
+ buyerTripOpenDelete(t.id);
 }
 function activeDriveShortcut(){return activeDrive&&cloudUser?.id===activeDrive.uid?'<button type="button" class="active-drive-shortcut" onclick="activeDriveReturn()" aria-label="Atvērt aktīvo braucienu">🚗 <span>Aktīvs brauciens</span> ›</button>':''}
 function activeDriveReturn(){if(activeDrive&&cloudUser?.id===activeDrive.uid)buyerTripFocusMap(activeDrive.id)}
@@ -6273,7 +6315,7 @@ function activeDrivePanel(t){
  const replacement='<div id="buyerTripCancelledNotice">'+buyerTripReplanPrompt(t)+'</div><div id="buyerReplacementOffer" aria-live="polite"></div>';
  queueMicrotask(buyerReplacementRefresh);
  if(!on)return '<section class="saved-trip-map-panel active-drive-panel">'+activeDriveLaunchHTML(t.id,canStart)+replacement+'</section>';
- return '<section class="saved-trip-map-panel active-drive-panel is-active'+(collapsed?' is-collapsed':'')+'" onclick="activeDrivePanelClick(event)"><div class="active-drive-panel-title"><button type="button" class="active-drive-title-toggle" aria-expanded="'+(!collapsed)+'" aria-controls="activeDrivePanelContent" onclick="activeDrivePanelToggle()"><span>🚗 Aktīvs brauciens</span><svg class="active-drive-title-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>'+activeDriveInfoIcon(t.id)+'</div><div id="activeDrivePanelContent" class="active-drive-panel-content" '+(collapsed?'hidden':'')+'><div id="activeDriveStatus" class="active-drive-status" role="status">'+esc(activeDriveStatusText())+'</div>'+activeDriveShareHTML()+'<div class="active-drive-actions"><button type="button" onclick="buyerTripOpenNavigation(buyerTripMapId)">Navigācija</button><button type="button" class="route-step-secondary" onclick="activeDriveFinish()">Beigt</button></div>'+replacement+'</div></section>';
+ return '<section class="saved-trip-map-panel active-drive-panel is-active'+(collapsed?' is-collapsed':'')+'" onclick="activeDrivePanelClick(event)"><div class="active-drive-panel-title"><button type="button" class="active-drive-title-toggle" aria-expanded="'+(!collapsed)+'" aria-controls="activeDrivePanelContent" onclick="activeDrivePanelToggle()"><span>🚗 Aktīvs brauciens</span><svg class="active-drive-title-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button>'+activeDriveInfoIcon(t.id)+'</div><div id="activeDrivePanelContent" class="active-drive-panel-content" '+(collapsed?'hidden':'')+'><div id="activeDriveStatus" class="active-drive-status" role="status">'+esc(activeDriveStatusText())+'</div>'+activeDriveShareHTML()+'<div class="active-drive-actions"><button type="button" onclick="buyerTripOpenNavigation(buyerTripMapId)">Navigācija</button><button type="button" class="route-step-secondary" onclick="activeDriveRequestFinish()">Beigt</button></div>'+replacement+'</div></section>';
 }
 function activeDriveStatusText(){
  const d=activeDrive;if(!d)return '';
@@ -6516,7 +6558,7 @@ async function buyerReplacementApprove(){
   if(!data?.length)throw Error('Rezervācijas rezultāts nav saņemts.');
   cloudOrdersEpoch++;cloudOrdersBusy=false;cloudOrders=mergeReservationUpdates(cloudOrders,data);
   const local=buyerTripById(t.id);if(local&&(local.revision||0)===a.revision){local.plan=built.plan;local.revision=a.revision+1;local.buyer_trip_reservations=[...local.buyer_trip_reservations,{reservation_id:id,replaces_reservation_id:a.order.id}]}
-  if(activeDrive?.id===t.id){const d=activeDrive;d.controller?.abort();d.line=built.plan.line;d.distance=built.plan.distance;d.duration=built.plan.duration;d.projection=d.point?activeDriveProjection(d.line,d.point):null;d.routeMessage='Aizvietotājs pievienots · gaida apstiprinājumu';d.targetsKey=null}
+  if(activeDrive?.id===t.id){try{await pickupDepartureStart(t.id,a.uid)}catch(e){diagnosticLog('reservation','departure_refresh',diagnosticCode(e))}if(cloudUser?.id!==a.uid)return;const d=activeDrive;if(d?.id===t.id){d.controller?.abort();d.line=built.plan.line;d.distance=built.plan.distance;d.duration=built.plan.duration;d.projection=d.point?activeDriveProjection(d.line,d.point):null;d.routeMessage='Aizvietotājs pievienots · gaida apstiprinājumu';d.targetsKey=null}}
   buyerTripsEpoch++;buyerTripsLoading=false;a.busy=false;buyerReplacement=null;buyerReplacementIds.delete(key);
   buyerTripLoad(true);cloudPaintOrders();cloudLoadReservations();
  }catch(e){if(cloudUser?.id===a.uid){connectionRequireSync(connectionTransportError(e));a.message=e?.message?.includes('price changed')?'Cena ir mainījusies. Meklē piedāvājumu vēlreiz.':e?.message?.includes('trip changed')||e?.message?.includes('already sent')?'Brauciens mainīts. Atjauno to sadaļā Pirkumi.':e instanceof Error?e.message:'Nosūtīšanu nevarēja apstiprināt. Mēģini vēlreiz; rezervācija netiks dublēta.';buyerTripLoad(true);cloudLoadReservations()}}
@@ -6543,20 +6585,58 @@ function buyerTripDialog(id,label){
  let d=$(id);if(!d){d=document.createElement('dialog');d.id=id;d.className='review-dialog cloud-cancel-dialog';d.setAttribute('aria-label',label);document.body.appendChild(d)}return d;
 }
 function buyerTripOpenDelete(id){
- const t=buyerTripById(id);if(!t||buyerTripDeleting.has(id))return;
- const active=buyerTripOrders(t).filter(o=>['pending','confirmed'].includes(o.status)),d=buyerTripDialog('buyerTripDeleteDialog','Dzēst braucienu');buyerTripDeleteTarget=id;
- d.innerHTML='<div class="cloud-cancel-form"><h3>Dzēst braucienu?</h3><p>'+ (active.length?'Šim braucienam ir '+active.length+' aktīvas rezervācijas. Dzēšot braucienu, tās paliks sadaļā Aktīvās rezervācijas. Lai atceltu pirkumus un atbrīvotu rezervēto summu, atcel katru rezervāciju atsevišķi.':'Brauciena plāns tiks dzēsts. Rezervāciju un maksājumu vēsture saglabāsies.')+'</p><p id="buyerTripDeleteError" role="status"></p><div class="cloud-cancel-actions"><button type="button" class="reservation-cancel" onclick="this.closest(\'dialog\').close()">Paturēt</button><button type="button" class="cloud-cancel-confirm" onclick="buyerTripDelete()">Dzēst'+(active.length?' tikai braucienu':'')+'</button></div></div>';if(!d.open)laukurShowModal(d);
+ const t=buyerTripById(id);if(!t||buyerTripDeleting.has(id)||activeDriveStarting)return;
+ const active=buyerTripOrders(t).filter(o=>['pending','confirmed'].includes(o.status)),d=buyerTripDialog('buyerTripDeleteDialog','Atcelt braucienu');buyerTripDeleteTarget=id;
+ d.innerHTML='<div class="cloud-cancel-form"><h3>Atcelt braucienu?</h3><p>'+(active.length?'Tiks atceltas visas šī brauciena nesaņemtās aktīvās rezervācijas ('+active.length+'). Rezervētās summas tiks atbrīvotas, bet saņemtie pirkumi un maksājumu vēsture saglabāsies.':'Brauciena plāns tiks dzēsts. Rezervāciju un maksājumu vēsture saglabāsies.')+'</p><p id="buyerTripDeleteError" role="status"></p><div class="cloud-cancel-actions"><button type="button" class="reservation-cancel" onclick="this.closest(\'dialog\').close()">Paturēt</button><button type="button" class="cloud-cancel-confirm" onclick="buyerTripDelete()">Atcelt braucienu</button></div></div>';if(!d.open)laukurShowModal(d);
+}
+async function buyerTripReleasePayments(id,uid,still){
+ // Read authoritative links and payment state before any cancellation; do not rely on a stale UI cache.
+ const {data:links,error:linkError}=await cloudClient.from('buyer_trip_reservations').select('reservation_id').eq('trip_id',id);
+ if(linkError||!still())throw Error('Neizdevās pārbaudīt brauciena rezervācijas.');
+ const ids=(links||[]).map(l=>l.reservation_id);if(!ids.length)return;
+ const {data:orders,error:orderError}=await cloudClient.from('reservations').select(CLOUD_ORDER_COLS).in('id',ids).eq('buyer_id',uid);
+ if(orderError||!still()||orders?.length!==ids.length)throw Error('Neizdevās pārbaudīt visas rezervācijas.');
+ const active=orders.filter(o=>['pending','confirmed'].includes(o.status));if(!active.length)return;
+ const {data:payments,error:paymentError}=await cloudClient.from('reservation_payment_tests').select('reservation_id,status,test_mode,amount_cents,receipt_requested_at,release_requested_at').in('reservation_id',active.map(o=>o.id));
+ if(paymentError||!still())throw Error('Neizdevās pārbaudīt maksājumu statusu.');
+ const releases=(payments||[]).filter(p=>!['cancelled','expired','refunded'].includes(p.status));
+ if(releases.some(p=>!p.test_mode||p.receipt_requested_at||p.status==='captured'||stripeAuthorizationActions.get(p.reservation_id)?.busy))throw Error('Kāds maksājums vēl tiek apstrādāts. Brauciens nav dzēsts. Mēģini vēlāk.');
+ if(releases.length&&!stripeSandboxAllowed)throw Error('Maksājumu atbrīvošana pašlaik nav pieejama. Brauciens nav dzēsts.');
+ cloudOrders=mergeReservationUpdates(cloudOrders,orders);
+ for(const p of releases){
+  if(!still()||!connectionReady())throw Error('Savienojums pārtrūka. Mēģini vēlreiz.');
+  await stripePaymentAction(p.reservation_id,'release',p.amount_cents);
+ }
+ if(!still())throw Error('Sesija mainījusies.');
+ // The existing server payment guard is the final authority; wait for its recorded release.
 }
 async function buyerTripDelete(){
- const id=buyerTripDeleteTarget,t=buyerTripById(id),uid=cloudUser?.id,d=$('buyerTripDeleteDialog');if(!t||!uid||buyerTripDeleting.has(id))return;
- buyerTripDeleting.add(id);d?.querySelectorAll('button').forEach(b=>b.disabled=true);
+ const id=buyerTripDeleteTarget,t=buyerTripById(id),uid=cloudUser?.id,d=$('buyerTripDeleteDialog'),epoch=cloudAuthGeneration,still=()=>cloudUser?.id===uid&&cloudAuthGeneration===epoch;
+ if(!t||!uid||buyerTripDeleting.has(id)||cloudOrderAction||!connectionWriteAllowed())return;
+ buyerTripDeleting.add(id);cloudOrderAction=true;d?.querySelectorAll('button').forEach(b=>b.disabled=true);
+ const feedback=$('buyerTripDeleteError');if(feedback)feedback.textContent='Pārbauda rezervācijas un atbrīvo rezervētās summas…';
  try{
-  const {data,error}=await cloudClient.from('buyer_trips').delete().eq('id',id).eq('buyer_id',uid).select('id');if(error||data?.length!==1)throw Error('delete failed');
-  if(cloudUser?.id!==uid)return;buyerTripsEpoch++;buyerTripsLoading=false;buyerTrips=buyerTrips.filter(x=>x.id!==id);buyerTripExpanded.delete(id);buyerTripCollapsed.delete(id);if(activeDrive?.id===id)activeDriveReset();
-  if(buyerTripMapId===id){buyerTripMapId=null;render()}else buyerTripRefreshOrders();
-  d?.close();buyerTripLoad(true);
- }catch(e){if(cloudUser?.id===uid&&$('buyerTripDeleteError'))$('buyerTripDeleteError').textContent='Neizdevās dzēst braucienu. Mēģini vēlreiz.'}
- finally{buyerTripDeleting.delete(id);d?.querySelectorAll('button').forEach(b=>b.disabled=false)}
+  await buyerTripReleasePayments(id,uid,still);if(!still()||!connectionReady())throw Error('Savienojums pārtrūka. Mēģini vēlreiz.');
+  let cancellation=await cloudClient.rpc('laukur_cancel_buyer_trip',{p_trip_id:id});
+  // Signed webhooks may arrive a few seconds after the release request. Retry only this
+  // explicit, expected server guard; the transaction has rolled back on each refusal.
+  for(const delay of [1000,2000,3000,4000]){
+   if(!cancellation.error?.message?.includes('release sandbox payment first'))break;
+   if(feedback)feedback.textContent='Gaidām maksājumu atbrīvošanas apstiprinājumu…';
+   await new Promise(resolve=>setTimeout(resolve,delay));
+   if(!still()||!connectionReady())throw Error('Savienojums pārtrūka. Mēģini vēlreiz.');
+   cancellation=await cloudClient.rpc('laukur_cancel_buyer_trip',{p_trip_id:id});
+  }
+  if(cancellation.error)throw Error(cancellation.error.message?.includes('release sandbox payment first')?'Vēl gaidām maksājuma atbrīvošanas apstiprinājumu. Brauciens nav dzēsts. Pēc brīža mēģini vēlreiz.':'Braucienu neizdevās pilnībā atcelt. Atjauno un mēģini vēlreiz.');
+  if(!still())return;
+  pickupDepartureEpoch++;pickupDepartureBusy=false;pickupDepartureLastPoll=0;for(const key of buyerTripIds(t))pickupDepartureIds.delete(key);
+  if(buyerTripRouteId===id)buyerTripLeaveRoute();
+  buyerTripsEpoch++;buyerTripsLoading=false;buyerTrips=buyerTrips.filter(x=>x.id!==id);buyerTripExpanded.delete(id);buyerTripCollapsed.delete(id);if(activeDrive?.id===id)activeDriveReset();
+  if(buyerTripMapId===id)buyerTripMapId=null;
+  cloudOrdersEpoch++;cloudOrdersBusy=false;await cloudLoadReservations(true);
+  if(!still())return;d?.close();render();buyerTripLoad(true);cloudLoadProducts();cloudLoadMarket();
+ }catch(e){if(still()&&feedback){feedback.textContent=e?.message||'Neizdevās atcelt braucienu. Mēģini vēlreiz.';cloudLoadReservations(true)}}
+ finally{buyerTripDeleting.delete(id);if(still())cloudOrderAction=false;d?.querySelectorAll('button').forEach(b=>b.disabled=false)}
 }
 function buyerTripNavigationTargets(t,orders){
  const p=t?.plan;if(!p||!Array.isArray(p.stops))return [];
@@ -7024,7 +7104,7 @@ function pickupCountdownHTML(eta){
 }
 function pickupOrderTimeHTML(o){
  if(!o.pickup_eta||!Number.isFinite(Date.parse(o.pickup_eta)))return '';
- if(o.status==='confirmed')return '<small>Laiks līdz ierašanās brīdim: '+pickupCountdownHTML(o.pickup_eta)+'</small>';
+ if(o.status==='confirmed'&&pickupDepartureStarted(o))return '<small>Laiks līdz ierašanās brīdim: '+pickupCountdownHTML(o.pickup_eta)+'</small>';
  return '<small>Plānotā ierašanās: '+esc(new Date(o.pickup_eta).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'}))+'</small>';
 }
 function pickupMapTimeText(target,now=Date.now()){
@@ -7039,8 +7119,8 @@ function pickupMapTimerHTML(name,eta,now=Date.now(),pending=false){
 }
 function pickupBuyerTimer(){
  const uid=cloudUser?.id;if(!uid)return null;
- // A submitted reservation already has a planned arrival even before approval. Only buyers see this provisional timer.
- const orders=cloudOrders.filter(o=>o.buyer_id===uid&&['pending','confirmed'].includes(o.status)&&Number.isFinite(Date.parse(o.pickup_eta))).sort((a,b)=>Date.parse(a.pickup_eta)-Date.parse(b.pickup_eta)||Number(b.status==='confirmed')-Number(a.status==='confirmed'));
+ // Departure is explicitly recorded for both parties, independently of GPS and payment approval.
+ const orders=cloudOrders.filter(o=>o.buyer_id===uid&&['pending','confirmed'].includes(o.status)&&pickupDepartureStarted(o)&&Number.isFinite(Date.parse(o.pickup_eta))).sort((a,b)=>Date.parse(a.pickup_eta)-Date.parse(b.pickup_eta)||Number(b.status==='confirmed')-Number(a.status==='confirmed'));
  const id=page===2?buyerTripMapId:page===1&&buyerTripRouteId?buyerTripRouteId:activeDrive?.uid===uid?activeDrive.id:null;
  const timer=(o,stop)=>o?{name:stop?.point_name||stop?.seller||o.seller_name||'Pārdošanas vieta',eta:o.pickup_eta,pending:o.status==='pending'}:null;
  if(id){
@@ -7096,7 +7176,7 @@ function livePickupQueueHTML(buyer=pickupBuyerTimer()){
  if(buyer)rows.push(pickupMapTimerHTML(buyer.name,buyer.eta,now,buyer.pending));
  // On the active journey map show only the next planned pickup, not unrelated seller orders.
  if(page!==2&&livePickupViewVisible('queue')){
-  for(const o of livePickupSellerOrders()){
+  for(const o of livePickupSellerOrders().filter(pickupDepartureStarted)){
    const key=JSON.stringify([o.buyer_id,Date.parse(o.pickup_eta),o.latitude,o.longitude]);if(seen.has(key))continue;seen.add(key);
    rows.push(pickupMapTimerHTML(o.buyer_name||'Klients',o.pickup_eta,now));
   }
@@ -7106,7 +7186,7 @@ function livePickupQueueHTML(buyer=pickupBuyerTimer()){
 function livePickupQueue(){const buyer=pickupBuyerTimer(),html=livePickupQueueHTML(buyer);return '<div class="live-pickup-queue" id="livePickupQueue" data-buyer="'+!!buyer+'" data-side="'+livePickupQueueSide()+'" style="'+livePickupQueueStyle()+'" aria-label="Plānotie saņemšanas laiki" '+(html?'':'hidden')+'>'+html+'</div>'}
 function livePickupPaintQueue(){const host=$('livePickupQueue');if(!host)return;host.style.cssText=livePickupQueueStyle();host.dataset.side=livePickupQueueSide();const buyer=pickupBuyerTimer(),html=livePickupQueueHTML(buyer);host.dataset.buyer=String(!!buyer);if(host.innerHTML!==html){const scroll=host.scrollTop;host.innerHTML=html;host.scrollTop=scroll}host.hidden=!html;pickupPositionQueue(host)}
 async function livePickupPoll(force=false){
- livePickupPaintQueue();if(!cloudUser||!cloudClient||document.hidden||page!==0||!livePickupSellerVisible()||livePickupPollBusy)return;
+ pickupDepartureLoad(force);livePickupPaintQueue();if(!cloudUser||!cloudClient||document.hidden||page!==0||!livePickupSellerVisible()||livePickupPollBusy)return;
  const uid=cloudUser.id,now=Date.now();if(!force&&now-livePickupLastPoll<9500)return;
  const orders=livePickupSellerOrders().filter(o=>!o.is_demo&&livePickupWindow(o));livePickupLastPoll=now;
  if(!orders.length){livePickupRows=[];livePickupDraw();return}
@@ -7175,7 +7255,7 @@ function cloudBuyerOrderCard(o){
  const amount=p?paymentFinalAmount(p):Number(o.quantity)*Number(o.price_cents);
  const status=cloudStatusLabels[o.status]||o.status,kind=o.status==='pending'?'waiting':o.status==='confirmed'||o.status==='received'?'approved':'closed';
  const paymentStatus=buyerPaymentShort(p),correction=p&&correctionStatusText(p),report=cloudProblemReports.get(o.id);
- let h='<div class="reservation-product buyer-purchase-card" id="problem-order-'+id+'"><div class="buyer-purchase-top"><div class="buyer-purchase-name"><span class="buyer-purchase-icon" aria-hidden="true">'+esc(o.icon||'🧺')+'</span><div><b>'+esc(o.product_name)+'</b><small>'+esc(o.quantity)+' '+esc(o.unit)+(o.is_demo?' · Demo':'')+'</small></div></div><span class="reservation-status buyer-inline-status '+kind+(o.status==='pending'?' trip-status-pulse':'')+'">'+esc(status)+'</span><strong class="buyer-purchase-price">'+esc(cloudAdminMoney(amount))+'</strong></div><div class="buyer-purchase-status-row"><div class="buyer-purchase-statuses">'+(paymentStatus?'<span class="buyer-pay-state">'+esc(paymentStatus)+'</span>':'')+(o.status==='confirmed'&&Number.isFinite(Date.parse(o.pickup_eta))?'<span class="buyer-pay-state">Ierašanās: '+pickupCountdownHTML(o.pickup_eta)+'</span>':'')+(correction?'<span class="buyer-pay-state">'+esc(correction)+'</span>':'')+(report?'<span class="buyer-pay-state">Problēma: '+esc(cloudProblemLabels[report.status]||report.status)+'</span>':'')+'</div><button type="button" class="buyer-purchase-more" data-id="'+id+'" aria-controls="buyer-purchase-details-'+id+'" aria-expanded="'+open+'" aria-label="'+(open?'Aizvērt darījuma informāciju':'Vairāk darbību un informācijas')+'" title="Vairāk" onclick="buyerPurchaseToggle(this)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div>';
+ let h='<div class="reservation-product buyer-purchase-card" id="problem-order-'+id+'"><div class="buyer-purchase-top"><div class="buyer-purchase-name"><span class="buyer-purchase-icon" aria-hidden="true">'+esc(o.icon||'🧺')+'</span><div><b>'+esc(o.product_name)+'</b><small>'+esc(o.quantity)+' '+esc(o.unit)+(o.is_demo?' · Demo':'')+'</small></div></div><span class="reservation-status buyer-inline-status '+kind+(o.status==='pending'?' trip-status-pulse':'')+'">'+esc(status)+'</span><strong class="buyer-purchase-price">'+esc(cloudAdminMoney(amount))+'</strong></div><div class="buyer-purchase-status-row"><div class="buyer-purchase-statuses">'+(paymentStatus?'<span class="buyer-pay-state">'+esc(paymentStatus)+'</span>':'')+(o.status==='confirmed'&&Number.isFinite(Date.parse(o.pickup_eta))?'<span class="buyer-pay-state">Ierašanās: '+(pickupDepartureStarted(o)?pickupCountdownHTML(o.pickup_eta):esc(new Date(o.pickup_eta).toLocaleString('lv-LV',{timeZone:'Europe/Riga',dateStyle:'short',timeStyle:'short'})))+'</span>':'')+(correction?'<span class="buyer-pay-state">'+esc(correction)+'</span>':'')+(report?'<span class="buyer-pay-state">Problēma: '+esc(cloudProblemLabels[report.status]||report.status)+'</span>':'')+'</div><button type="button" class="buyer-purchase-more" data-id="'+id+'" aria-controls="buyer-purchase-details-'+id+'" aria-expanded="'+open+'" aria-label="'+(open?'Aizvērt darījuma informāciju':'Vairāk darbību un informācijas')+'" title="Vairāk" onclick="buyerPurchaseToggle(this)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div>';
  h+=transactionNumberHTML(o.transaction_number);
  const primary=buyerPurchasePrimary(o,p);
  if(primary)h+='<div class="buyer-purchase-next">'+primary+'</div>';

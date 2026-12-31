@@ -1343,16 +1343,25 @@ nav .profile-seller-dot[hidden]{display:none}
 #laukurStatusToast{position:fixed;z-index:1020;left:12px;bottom:calc(var(--nav-height,70px) + 24px);max-width:calc(100vw - 24px);padding:8px 12px;border-radius:9px;background:#213e30;color:#fff;box-shadow:0 2px 8px #0003;font-size:13px;pointer-events:none}
 #laukurStatusToast[hidden]{display:none}
 
-/* Center availability controls below account information; compact status remains in the collapsed header. */
+/* Right-aligned expandable availability selector below sign-out. */
 .profile-account-header{position:relative;display:flex;align-items:center;gap:8px;padding-right:24px;min-width:0}
 .profile-account-fold .profile-account-header .profile-fold-head{position:static;flex:1 1 180px;width:auto;min-width:0;gap:9px}
 .profile-account-header .profile-fold-chevron{position:absolute;right:2px;top:17px}
 .profile-account-compact{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .profile-account-fold.is-open .profile-account-compact{display:none}
 .profile-account-fold .cloud-schedule-quick{margin:8px 0 12px}
-.profile-account-fold .cloud-schedule-icons{width:100%;max-width:370px;margin:0 auto 8px;gap:7px}
-.profile-account-fold .cloud-mode-button{min-height:64px}
-@media(max-width:360px){.profile-account-fold .cloud-schedule-icons{gap:5px}.profile-account-fold .cloud-mode-button{padding-inline:2px}}
+.profile-availability-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-width:390px;width:100%;margin:0 0 8px auto;align-items:stretch}
+.profile-availability-options{grid-column:span 3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0;opacity:0;clip-path:inset(0 0 0 100%);transform:translateX(7px);visibility:hidden;pointer-events:none;transition:opacity .22s ease,clip-path .28s ease,transform .28s ease,visibility 0s linear .28s}
+.profile-availability-picker.is-open .profile-availability-options{opacity:1;clip-path:inset(-2px);transform:translateX(0);visibility:visible;pointer-events:auto;transition-delay:0s}
+.profile-availability-picker .cloud-mode-button{min-height:70px;width:100%;padding:5px 3px}
+.profile-availability-picker .cloud-mode-label{font-size:10px;overflow-wrap:anywhere;min-height:25px}
+.profile-availability-toggle{position:relative;grid-column:4}
+.profile-availability-toggle::after{content:"";position:absolute;top:7px;right:7px;width:5px;height:5px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(45deg);transition:transform .22s ease}
+.profile-availability-picker.is-open .profile-availability-toggle::after{transform:rotate(225deg)}
+.profile-availability-edit{display:block;margin:0 0 6px auto}
+.profile-availability-edit[hidden]{display:none}
+@media(max-width:360px){.profile-availability-picker,.profile-availability-options{gap:5px}.profile-availability-picker .cloud-mode-button{padding-inline:2px}.profile-availability-toggle::after{right:4px;top:5px}}
+@media(prefers-reduced-motion:reduce){.profile-availability-options,.profile-availability-toggle::after{transition:none}}
 
 /* Recurring red errors; normal success messages keep their existing soft styling. */
 #laukurErrorToast{position:fixed;z-index:1021;left:12px;bottom:calc(var(--nav-height,70px) + 24px);max-width:calc(100vw - 24px);padding:8px 12px;border:1px solid #b93838;border-radius:9px;background:#a52f36;color:#fff;box-shadow:0 2px 8px #0003;font-size:13px;pointer-events:none}

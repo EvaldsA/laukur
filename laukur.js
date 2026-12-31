@@ -8513,7 +8513,7 @@ setInterval(()=>{if(!document.hidden)moderationLoad()},30000);
 const betaTestGroups={A:'Pirkumi un darījumi',B:'Maršruti, navigācija un GPS',C:'Pārdošanas punkti un produkti',D:'Paziņojumi, saziņa un skaņas',E:'Stabilitāte un saskarne'};
 const betaTestResults={pass:'Viss izdevās',partial:'Izdevās ar grūtībām',fail:'Neizdevās',blocked:'Nav iespējams pārbaudīt'};
 const betaTestReview={new:'Jauns',reviewing:'Izskatīšanā',resolved:'Izskatīts'};
-const betaTestVersion='20261231-beta-difficulty',betaTestRulesVersion='2026-12-31-v1';
+const betaTestVersion='20261231-beta-team-difficulty',betaTestRulesVersion='2026-12-31-v1';
 let betaTestTasks=[],betaTestLatest=new Map(),betaTestGroupsOpen=new Set(),betaTestEpoch=0,betaTestContext=null,betaTestBusy=false,betaTestNotice='',betaTestLoaded=false,betaTestAdminTask='all',betaTestAdminHistory=false,betaTestDifficultyFilter=0,betaTestSoloOnly=false,betaTestAchievement={approved:0,pending:0,quality:null,gold:false};
 function betaTestReset(){betaTestEpoch++;betaTestTasks=[];betaTestLatest.clear();betaTestGroupsOpen.clear();betaTestContext=null;betaTestBusy=false;betaTestNotice='';betaTestLoaded=false;betaTestAdminTask='all';betaTestAdminHistory=false;betaTestDifficultyFilter=0;betaTestSoloOnly=false;betaTestAchievement={approved:0,pending:0,quality:null,gold:false};const d=$('betaTestDialog');if(d?.open)d.close()}
 function betaTestTask(id){return betaTestTasks.find(t=>t.id===id)}
@@ -8553,7 +8553,7 @@ function betaTestRequirements(t,detail=false){
  const level=Number(t?.difficulty),users=Number(t?.participants_required);
  if(!Object.hasOwn(betaTestDifficultyLabels,level)||!Number.isInteger(users)||users<1)return '';
  const people=users>1?'<span class="beta-test-people">👥 '+users+' lietotāji</span>':(detail?'<span class="beta-test-people">1 lietotājs</span>':'');
- const movement=detail?'<span class="beta-test-movement">'+(level===1?'Var pārbaudīt uz vietas':'Nepieciešama pārvietošanās')+'</span>':'';
+ const movement=detail?'<span class="beta-test-movement">'+(level===1?'Var pārbaudīt uz vietas':level===2&&users>1?'Sadarbība bez pārvietošanās':'Nepieciešama pārvietošanās')+'</span>':'';
  return '<span class="beta-test-requirements'+(detail?' is-detail':'')+'"><span class="beta-test-level level-'+level+'">'+level+' · '+betaTestDifficultyLabels[level]+'</span>'+people+movement+'</span>';
 }
 function betaTestTaskMatches(t,level=betaTestDifficultyFilter,solo=betaTestSoloOnly){return t.id!=='X01'&&(!level||Number(t.difficulty)===level)&&(!solo||Number(t.participants_required)===1)}

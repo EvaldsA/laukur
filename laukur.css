@@ -1234,7 +1234,7 @@ html[data-laukur-theme=dark] #brandPulseDialog button{background:#33764d!importa
 #routeFlowSheet .route-choice-confirm{font-size:13px;font-weight:700;min-height:44px;padding:7px 10px;white-space:nowrap}
 #routeFlowSheet :is(.route-choice-toggle,.route-filter-top){min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;font-size:21px;line-height:1;background:var(--app-night-control,#edf2e9);color:var(--app-night-text,#23432e);border-color:var(--app-night-line,#d4e0d1)}
 #routeFlowSheet[data-step="5"] #routeFlowBody[hidden]{display:none!important}
-#routeFlowSheet[data-step="5"]:has(#routeFlowBody[hidden]){align-self:end}
+#routeFlowSheet[data-step="5"]{align-self:start}
 #routeFlowSheet[data-step="2"] .route-filter-catalog{border:1px solid var(--app-night-line,#d4e0d1);border-radius:12px;padding:9px;min-width:0;background:var(--app-night-card,#fff)}
 #routeFlowSheet[data-step="2"] .route-catalog-content{max-height:none;overflow:visible;overscroll-behavior:auto;touch-action:auto}
 body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step="2"]{overflow:hidden}
@@ -1324,9 +1324,17 @@ html[data-laukur-theme=dark] .beta-test-status.good{background:#244735;color:#c0
 /* Standalone finance card below the profile card. */
 .profile-wallet-entry:empty{display:none}.profile-fold-card .profile-wallet-balance{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:5px 0;border:0;border-radius:8px;background:transparent;color:var(--app-night-text,#23432e);text-align:left;min-height:34px}.profile-wallet-label{display:grid;gap:3px;flex:1;min-width:0}.profile-wallet-label strong{font-size:15px;line-height:1.25;color:inherit}.profile-wallet-label small{font-size:11px;line-height:1.2;color:var(--app-night-muted,#526b55)}.profile-wallet-amount{font-size:19px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--app-night-green,#28613d);overflow-wrap:anywhere;min-width:0;text-align:right}.profile-wallet-chevron{font-size:18px;flex-shrink:0}.profile-wallet-entry .seller-income-test{margin:8px 0 0}.profile-wallet-entry .seller-income-test button{width:100%}.profile-wallet-entry .seller-income-test details{margin:0}.profile-wallet-balance:focus-visible{outline:2px solid var(--app-night-greenBorder,#28613d);outline-offset:3px}
 
-/* Route draft controls: keep the collapsed option sheet immediately under the summary. */
-body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step="5"]:has(.route-choice-toggle[aria-expanded="false"]):not([hidden]){align-self:start}
-#routeTopSummary .route-discard-draft{display:block;width:100%;margin-top:5px;text-align:right;font-size:12px;padding:5px 9px;min-height:34px}
+/* Route summary: one shared card and an option sheet anchored directly below. */
+#routeTopSummary .route-summary-card{gap:8px;align-items:center}
+#routeTopSummary .route-summary-info{flex:1;min-width:0}
+#routeTopSummary .route-summary-actions{display:flex;flex-direction:column;align-items:flex-end;flex:0 0 auto;gap:2px;max-width:48%}
+#routeTopSummary .route-summary-actions button{width:auto;min-width:0;margin:0;padding:4px 3px;min-height:28px;line-height:1.2;background:transparent;color:inherit;border:0;border-radius:6px;box-shadow:none;text-align:right;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+#routeTopSummary .route-summary-actions button:focus-visible{outline:2px solid var(--app-night-greenBorder,#5c9563);outline-offset:1px}
+#routeTopSummary .route-summary-actions .route-summary-discard{font-size:12px;color:var(--app-night-muted,#52675a)}
+#routeTopSummary .route-discard-short{display:none}
+@media(max-width:420px){#routeTopSummary .route-discard-long{display:none}#routeTopSummary .route-discard-short{display:inline}}
+body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step="5"]:not([hidden]){align-self:start;overflow:hidden}
+body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step="5"] .nearby-sheet-body{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .stop-plan .route-discard-draft{display:block;width:100%;margin:7px 0}
 
 #cloudSeasonWatches .cloud-season-bell{display:inline-flex;align-items:center;justify-content:center;color:var(--app-night-green,#397442);width:24px;height:24px;flex:none}

@@ -1,0 +1,18 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const root=fs.existsSync(path.join(__dirname,'laukur.js'))?__dirname:path.join(__dirname,'..');
+const src=fs.readFileSync(path.join(root,'laukur.js'),'utf8'),css=fs.readFileSync(path.join(root,'laukur.css'),'utf8');
+const range=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert(i>=0&&j>i);return src.slice(i,j)};
+const nodes={},animations=[],toggle={setAttribute(k,v){this[k]=v},textContent:'⌃'},body={hidden:false,inert:false,setAttribute(k,v){this[k]=v}},head={querySelector:()=>toggle,dataset:{}};
+const panel={getBoundingClientRect:()=>({height:body.hidden?64:350}),animate:(frames,options)=>{const a={frames,options,cancel(){this.cancelled=true}};animations.push(a);return a}};
+Object.assign(nodes,{routeFlowSheet:panel,routeFlowBody:body,routeFlowHeadActions:head});
+const ctx=vm.createContext({$:id=>nodes[id],from:'Sākumpunkts',to:'Galamērķis',routeData:{},routeAllOptions:[1,2],routePicking:()=>true,routeCanDiscardDraft:()=>true,routeOptionLabel:()=>'2 h 14 min · 142 km',routeStepSubtitle:()=>'Filtri',compactAddress:s=>s,esc:s=>s,testOffersEnabled:false,routeAlternativeCollapsed:false,panelMotionAllowed:()=>true,refreshRouteResults:()=>{throw Error('unexpected rerender')}});
+vm.runInContext(range('function routeDiscardButton(','function routeDraftStopCount(')+range('function routeTopSummary(d){','function routeReopenAlternatives(){')+range('let routeChoiceAnimation=null;','function routeFilterToTop(){'),ctx);
+const render=()=>ctx.routeTopSummary({ready:true});
+let h=render();assert.match(h,/^<div class="route-full-summary route-summary-card">/);assert.match(h,/<div class="route-summary-actions"><button[^>]*onclick="routeToggleStep\(1\)"[^>]*>Mainīt ›<\/button><button[^>]*onclick="routeDiscardDraft\(\)"/);assert.equal((h.match(/<button/g)||[]).length,2);assert.match(h,/Atmest brauciena plānu/);assert.match(h,/route-discard-short/);assert.equal(ctx.routeTopSummary({ready:false}),'');
+ctx.routeCanDiscardDraft=()=>false;assert.equal((render().match(/<button/g)||[]).length,1);ctx.routePicking=()=>false;assert.match(render(),/routeReopenAlternatives\(\)/);ctx.routePicking=()=>true;
+assert.match(css,/\.route-summary-actions\{[^}]*flex-direction:column/);assert.match(css,/#routeFlowSheet\[data-step="5"\]:not\(\[hidden\]\)\{align-self:start;overflow:hidden\}/);
+ctx.routeChoiceToggle();assert.equal(toggle['aria-expanded'],'false');assert.equal(body.inert,true);assert.equal(body.hidden,false);assert.equal(animations[0].frames[0].height,'350px');assert.equal(animations[0].frames[1].height,'64px');animations[0].onfinish();assert.equal(body.hidden,true);
+ctx.routeChoiceToggle();assert.equal(toggle['aria-expanded'],'true');assert.equal(body.hidden,false);assert.equal(body.inert,false);assert.equal(animations[1].frames[0].height,'64px');assert.equal(animations[1].frames[1].height,'350px');animations[1].onfinish();
+ctx.routeChoiceToggle();ctx.routeChoiceToggle();assert(animations[2].cancelled);assert.equal(body.hidden,false);animations[2].onfinish();assert.equal(body.hidden,false);
+ctx.panelMotionAllowed=()=>false;ctx.routeChoiceToggle();assert.equal(body.hidden,true);assert.equal(body.inert,true);
+console.log('PASS: shared summary card, independent guarded discard, pinned comparison sheet, upward collapse, re-open, rapid toggle and reduced motion');

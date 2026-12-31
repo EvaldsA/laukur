@@ -1192,7 +1192,7 @@ function workspaceBackgroundMap(nearbyOnly=false){
 }
 function workspacePanelKey(){return [page,detail,publicSeller===null?'':typeof publicSeller==='object'?publicSeller.sellerId:publicSeller,page===3?sellPanel:''].join('|')}
 function workspacePanelHTML(h,key){
- if(page===2&&buyerTripMapId&&buyerTripMapRoute(buyerTripById(buyerTripMapId)))return '<div class="nearby-stage workspace-backdrop saved-trip-map-backdrop">'+workspaceBackgroundMap()+activeDriveMapTools(buyerTripMapId)+livePickupQueue()+'</div>'+activeDrivePanel(buyerTripById(buyerTripMapId));
+ if(page===2&&buyerTripMapId&&buyerTripMapRoute(buyerTripById(buyerTripMapId)))return '<div class="nearby-stage workspace-backdrop saved-trip-map-backdrop">'+workspaceBackgroundMap()+activeDriveMapTools(buyerTripMapId)+activeDrivePanel(buyerTripById(buyerTripMapId))+livePickupQueue()+'</div>';
  const label=page===2?uiText('nav.purchases'):page===3?uiText('nav.sell'):uiText('nav.profile');
  return '<div class="nearby-stage workspace-backdrop" inert aria-hidden="true">'+workspaceBackgroundMap()+'</div><section class="workspace-panel" aria-label="'+esc(label)+'" data-workspace-key="'+esc(key)+'"><div class="workspace-panel-head">'+nearbyTool(page===3&&sellPanel==='edit'?'close':'minimize',page===3&&sellPanel==='edit'?'Atpakaļ uz karti':'Minimizēt paneli','goMapFromNav()')+'</div><div class="workspace-panel-body" id="workspacePanelBody">'+h+'</div></section>';
 }
@@ -6043,7 +6043,7 @@ async function buyerTripLoad(force=false){
   }
   buyerTrips=rows;buyerTripsReady=true;buyerTripsError='';buyerTripsLoadedAt=Date.now();if(activeDrive&&!buyerTripById(activeDrive.id))activeDriveReset();if(buyerTripMapId&&!buyerTripById(buyerTripMapId)){buyerTripMapId=null;if(page===2)render()}
  }catch(e){if(epoch===buyerTripsEpoch&&cloudUser?.id===uid)buyerTripsError='Braucienus neizdevās ielādēt. Pieskaries Pirkumi, lai mēģinātu vēlreiz.'}
- finally{if(epoch===buyerTripsEpoch&&cloudUser?.id===uid){buyerTripsLoading=false;buyerTripRefreshOrders();if(buyerTripMapId)activeDriveSyncStatuses()}}
+ finally{if(epoch===buyerTripsEpoch&&cloudUser?.id===uid){buyerTripsLoading=false;buyerTripRefreshOrders();if(buyerTripMapId)activeDriveSyncStatuses();livePickupPaintQueue()}}
 }
 function buyerTripSnapshot(selection,plan,payload){
  const newOrders=new Map(payload.map(o=>[o.product_id,o])),ids=[];
@@ -7040,21 +7040,45 @@ function pickupMapTimerHTML(name,eta,now=Date.now()){
 function pickupBuyerTimer(){
  const uid=cloudUser?.id;if(!uid)return null;
  const orders=cloudOrders.filter(o=>o.buyer_id===uid&&o.status==='confirmed'&&Number.isFinite(Date.parse(o.pickup_eta))).sort((a,b)=>Date.parse(a.pickup_eta)-Date.parse(b.pickup_eta));
- const id=page===2?buyerTripMapId:activeDrive?.uid===uid?activeDrive.id:null;
+ const id=page===2?buyerTripMapId:page===1&&buyerTripRouteId?buyerTripRouteId:activeDrive?.uid===uid?activeDrive.id:null;
+ const timer=(o,stop)=>o?{name:stop?.point_name||stop?.seller||o.seller_name||'Pārdošanas vieta',eta:o.pickup_eta}:null;
  if(id){
-  const trip=buyerTripById(id);if(!trip)return null;
+  const trip=buyerTripById(id);
+  if(!trip)return page===2||page===1&&buyerTripRouteId?null:timer(orders[0]);
   for(const stop of trip.plan?.stops||[]){
-   const o=orders.find(o=>(stop.reservation_ids||[]).includes(o.id));if(o)return {name:stop.point_name||stop.seller||o.seller_name||'Pārdošanas vieta',eta:o.pickup_eta};
+   const o=orders.find(o=>(stop.reservation_ids||[]).includes(o.id));if(o)return timer(o,stop);
   }
-  return null;
+  // The authoritative trip links also cover orders replaced since a plan was saved.
+  const linked=new Set(buyerTripIds(trip));const o=orders.find(o=>linked.has(o.id));
+  if(o)return timer(o);
+  if(page===2||page===1&&buyerTripRouteId)return null;
  }
- const o=orders[0];return o?{name:o.seller_name||'Pārdošanas vieta',eta:o.pickup_eta}:null;
+ return timer(orders[0]);
+}
+function pickupQueuePlacement(height,start,cardHeight,blocked){
+ const edge=8,limit=Math.max(edge,height-64),needed=Math.min(Math.max(56,cardHeight+4),Math.max(1,height-edge*2));
+ const last=Math.max(edge,limit-needed),first=Math.min(Math.max(edge,start),last);
+ let top=first;
+ for(const [a,b] of blocked.sort((x,y)=>x[0]-y[0])){
+  if(b<=top||a>=top+needed)continue;
+  top=b+8;
+ }
+ if(top>last)top=last;
+ return {top:Math.round(top),height:Math.round(Math.max(needed,Math.min(height*.44,limit-top)))};
 }
 function pickupPositionQueue(host){
- const stage=host?.closest('.saved-trip-map-backdrop');if(!stage)return;
- const panel=document.querySelector('.active-drive-panel');if(!panel)return;
- const top=Math.max(16,Math.ceil(panel.getBoundingClientRect().bottom-stage.getBoundingClientRect().top+8));
- const value=top+'px';if(host.style.getPropertyValue('--pickup-queue-top')!==value)host.style.setProperty('--pickup-queue-top',value);
+ if(!host||host.hidden||host.dataset.buyer!=='true')return;
+ const stage=host.closest('.nearby-stage');if(!stage)return;
+ const box=stage.getBoundingClientRect(),queue=host.getBoundingClientRect();if(!box.height||!queue.width)return;
+ const blocked=[];
+ for(const panel of stage.querySelectorAll('.active-drive-panel,#routeTopSummary,#routeFlowSheet,#routePanelTools,#nearbySheet,#nearbyPanelTools,.live-pickup-banner,.nearby-tools-top,.nearby-tools-bottom,.nearby-map-notices')){
+  const r=panel.getBoundingClientRect();
+  if(r.width&&r.height&&r.right>queue.left&&r.left<queue.right)blocked.push([r.top-box.top-8,r.bottom-box.top]);
+ }
+ const card=host.firstElementChild,placement=pickupQueuePlacement(box.height,stage.classList.contains('saved-trip-map-backdrop')?20:78,card?.offsetHeight||56,blocked);
+ for(const [key,n] of [['--pickup-queue-top',placement.top],['--pickup-queue-height',placement.height]]){
+  const value=n+'px';if(host.style.getPropertyValue(key)!==value)host.style.setProperty(key,value);
+ }
 }
 function pickupPaintCountdowns(){
  if(document.hidden)return;
@@ -7066,8 +7090,8 @@ function pickupPaintCountdowns(){
  }
  pickupPositionQueue($('livePickupQueue'));
 }
-function livePickupQueueHTML(){
- if(!cloudUser)return '';const seen=new Set(),rows=[],now=Date.now(),buyer=pickupBuyerTimer();
+function livePickupQueueHTML(buyer=pickupBuyerTimer()){
+ if(!cloudUser)return '';const seen=new Set(),rows=[],now=Date.now();
  if(buyer)rows.push(pickupMapTimerHTML(buyer.name,buyer.eta,now));
  // On the active journey map show only the next confirmed pickup, not unrelated seller orders.
  if(page!==2&&livePickupViewVisible('queue')){
@@ -7078,8 +7102,8 @@ function livePickupQueueHTML(){
  }
  return rows.join('');
 }
-function livePickupQueue(){const html=livePickupQueueHTML();return '<div class="live-pickup-queue" id="livePickupQueue" data-side="'+livePickupQueueSide()+'" style="'+livePickupQueueStyle()+'" aria-label="Plānotie saņemšanas laiki" '+(html?'':'hidden')+'>'+html+'</div>'}
-function livePickupPaintQueue(){const host=$('livePickupQueue');if(!host)return;host.style.cssText=livePickupQueueStyle();host.dataset.side=livePickupQueueSide();const html=livePickupQueueHTML();if(host.innerHTML!==html){const scroll=host.scrollTop;host.innerHTML=html;host.scrollTop=scroll}host.hidden=!html;pickupPositionQueue(host)}
+function livePickupQueue(){const buyer=pickupBuyerTimer(),html=livePickupQueueHTML(buyer);return '<div class="live-pickup-queue" id="livePickupQueue" data-buyer="'+!!buyer+'" data-side="'+livePickupQueueSide()+'" style="'+livePickupQueueStyle()+'" aria-label="Plānotie saņemšanas laiki" '+(html?'':'hidden')+'>'+html+'</div>'}
+function livePickupPaintQueue(){const host=$('livePickupQueue');if(!host)return;host.style.cssText=livePickupQueueStyle();host.dataset.side=livePickupQueueSide();const buyer=pickupBuyerTimer(),html=livePickupQueueHTML(buyer);host.dataset.buyer=String(!!buyer);if(host.innerHTML!==html){const scroll=host.scrollTop;host.innerHTML=html;host.scrollTop=scroll}host.hidden=!html;pickupPositionQueue(host)}
 async function livePickupPoll(force=false){
  livePickupPaintQueue();if(!cloudUser||!cloudClient||document.hidden||page!==0||!livePickupSellerVisible()||livePickupPollBusy)return;
  const uid=cloudUser.id,now=Date.now();if(!force&&now-livePickupLastPoll<9500)return;

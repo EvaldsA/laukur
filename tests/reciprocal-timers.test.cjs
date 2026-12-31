@@ -7,7 +7,7 @@ class Clock extends Date{static now(){return now}}
 const row=(id,data={})=>({id,seller_id:'me',buyer_id:'b1',buyer_name:'Anna Kalniņa',seller_name:'Saimniecība',latitude:56,longitude:24,pickup_eta:eta,status:'confirmed',...data});
 const orders=[row('a'),row('a2'),row('b',{buyer_id:'b2',buyer_name:'Jānis Bērziņš',pickup_eta:'2026-12-31T11:50:00Z'}),row('c',{buyer_id:'b3',status:'pending'}),row('d',{buyer_id:'b4',status:'received'}),row('e',{buyer_id:'b5',status:'cancelled'}),row('f',{buyer_id:'me',seller_id:'s1',seller_name:'Z/s Zaļais dārzs',pickup_eta:'2026-12-31T12:05:00Z'}),row('g',{buyer_id:'me',seller_id:'s2',seller_name:'Pārdevējs B',pickup_eta:'2026-12-31T12:10:00Z'}),row('foreign',{buyer_id:'other',seller_id:'other-seller'})];
 const classes=new Set(),el={dataset:{pickupMapCountdown:String(target)},textContent:'',classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k)}};
-const ctx=vm.createContext({Date:Clock,Intl,cloudUser:{id:'me'},cloudOrders:orders,page:0,activeDrive:null,buyerTripMapId:null,buyerTripById:()=>({plan:{stops:[{seller:'Mobilais punkts',reservation_ids:['g']},{seller:'Pirmais punkts',reservation_ids:['f']}]}}),livePickupViewVisible:()=>true,esc:x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;'),$:()=>null,document:{hidden:false,querySelectorAll:s=>s.includes('map-countdown')?[el]:[]}});
+const ctx=vm.createContext({Date:Clock,Intl,cloudUser:{id:'me'},cloudOrders:orders,page:0,activeDrive:null,buyerTripMapId:null,buyerTripRouteId:null,buyerTripIds:t=>(t.buyer_trip_reservations||[]).map(x=>x.reservation_id),buyerTripById:()=>({plan:{stops:[{seller:'Mobilais punkts',reservation_ids:['g']},{seller:'Pirmais punkts',reservation_ids:['f']}]}}),livePickupViewVisible:()=>true,esc:x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;'),$:()=>null,document:{hidden:false,querySelectorAll:s=>s.includes('map-countdown')?[el]:[]}});
 vm.runInContext(range('function livePickupSellerOrders(){','function livePickupColor(')+range('function pickupCountdownText(','function pickupCountdownHTML(')+range('function pickupMapTimeText(','function livePickupQueue(){'),ctx);
 assert.equal(ctx.pickupMapTimeText(target,target-1000),'00:00:01');
 assert.equal(ctx.pickupMapTimeText(target,target),'14:00');assert.equal(ctx.pickupMapTimeText(target,target+60000),'14:00');
@@ -17,9 +17,39 @@ let html=ctx.livePickupQueueHTML();assert.equal((html.match(/class="pickup-timer
 ctx.page=2;ctx.buyerTripMapId='trip';html=ctx.livePickupQueueHTML();assert.equal((html.match(/class="pickup-timer-card"/g)||[]).length,1);assert.match(html,/Mobilais punkts/);
 orders.find(o=>o.id==='g').status='received';assert.match(ctx.livePickupQueueHTML(),/Pirmais punkts/);
 orders.find(o=>o.id==='f').status='cancelled';assert.equal(ctx.livePickupQueueHTML(),'');
+const originalTrip=ctx.buyerTripById;
+const replacement=row('replacement',{buyer_id:'me',seller_id:'s3',seller_name:'Jaunais pārdevējs'});
+orders.push(replacement);
+ctx.buyerTripById=()=>({plan:{stops:[{reservation_ids:['f','g']}]},buyer_trip_reservations:[{reservation_id:'replacement'},{reservation_id:'foreign'}]});
+assert.match(ctx.livePickupQueueHTML(),/Jaunais pārdevējs/);
+ctx.page=1;ctx.buyerTripRouteId='trip';ctx.livePickupViewVisible=()=>false;
+assert.match(ctx.livePickupQueueHTML(),/Jaunais pārdevējs/);
+ctx.buyerTripById=()=>undefined;assert.equal(ctx.livePickupQueueHTML(),'');
+ctx.page=0;ctx.activeDrive={uid:'me',id:'stale'};assert.match(ctx.livePickupQueueHTML(),/Jaunais pārdevējs/);
+ctx.activeDrive=null;ctx.buyerTripRouteId=null;ctx.buyerTripById=originalTrip;ctx.livePickupViewVisible=()=>true;orders.pop();
+const short=ctx.pickupQueuePlacement(400,20,68,[[0,375]]);
+assert(short.height>=72);assert(short.top+short.height<=400);
+const normal=ctx.pickupQueuePlacement(650,20,60,[[0,160]]);
+assert(normal.top>=168);assert(normal.height>=64);
+const clear=ctx.pickupQueuePlacement(650,78,60,[]);
+assert.equal(clear.top,78);
+assert.match(css,/\.live-pickup-queue\[data-buyer="true"\]\{z-index:6/);
+assert.match(src,/activeDriveMapTools\(buyerTripMapId\)\+activeDrivePanel\(buyerTripById\(buyerTripMapId\)\)\+livePickupQueue\(\)/);
+assert.match(src,/buyerTripRefreshOrders\(\);if\(buyerTripMapId\)activeDriveSyncStatuses\(\);livePickupPaintQueue\(\)/);
+
 ctx.page=0;ctx.cloudUser=null;assert.equal(ctx.livePickupQueueHTML(),'');
 ctx.cloudUser={id:'me'};ctx.pickupPaintCountdowns();assert.equal(el.textContent,'00:00:01');assert(!classes.has('is-overdue'));now=target;ctx.pickupPaintCountdowns();assert.equal(el.textContent,'14:00');assert(classes.has('is-overdue'));
 assert.match(css,/\.pickup-map-time\.is-overdue\{color:#bd3434/);assert.match(css,/\.live-pickup-queue\{top:var\(--pickup-queue-top[^}]*left:var\(--map-edge-left[^}]*right:auto/);
+// Exercise the real map host update rather than only testing the generated card string.
+const values=new Map();
+const stage={getBoundingClientRect:()=>({top:0,height:400}),classList:{contains:()=>true},querySelectorAll:()=>[{getBoundingClientRect:()=>({top:0,bottom:390,left:0,right:400,width:400,height:390})}]};
+const host={dataset:{},style:{cssText:'',getPropertyValue:k=>values.get(k),setProperty:(k,v)=>values.set(k,v)},closest:()=>stage,getBoundingClientRect:()=>({left:10,right:170,width:160}),firstElementChild:{offsetHeight:64},scrollTop:0,innerHTML:'',hidden:true};
+ctx.$=()=>host;ctx.livePickupQueueSide=()=>'left';ctx.livePickupQueueStyle=()=>'';
+vm.runInContext(range('function livePickupQueue(){','async function livePickupPoll('),ctx);
+ctx.page=2;ctx.buyerTripMapId='trip';orders.find(o=>o.id==='f').status='confirmed';
+ctx.livePickupPaintQueue();assert.equal(host.hidden,false);assert.equal(host.dataset.buyer,'true');assert.match(host.innerHTML,/Pirmais punkts/);assert(parseInt(values.get('--pickup-queue-height'))>=68);
+orders.find(o=>o.id==='f').status='received';ctx.livePickupPaintQueue();assert.equal(host.hidden,true);
+ctx.$=()=>null;ctx.page=0;ctx.buyerTripMapId=null;
 const prefs=new Map(),painted=[];ctx.livePickupPrefRead=(k,f)=>prefs.get(k)??f;ctx.livePickupPrefWrite=(k,v)=>prefs.set(k,v);ctx.livePickupPaintQueue=()=>painted.push(true);
 vm.runInContext(range('function livePickupQueueSide(){','function livePickupSize(kind){'),ctx);
 assert.equal(ctx.livePickupQueueSide(),'left');assert.match(ctx.livePickupQueueSideHTML(),/value="left" selected/);

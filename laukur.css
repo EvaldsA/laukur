@@ -1381,8 +1381,11 @@ body:has(#laukurStatusToast:not([hidden])) #laukurErrorToast{bottom:calc(var(--n
 .pickup-timer-card{display:grid;gap:3px;min-width:0;width:max-content;max-width:100%;padding:7px 10px;background:rgba(255,255,255,.92);color:#23432e;border:1px solid var(--app-night-line,#dce5d8);border-radius:11px;box-shadow:0 2px 8px #0002}
 .pickup-timer-name{font-size:calc(var(--live-queue-detail,10px) + 2px);font-weight:600;line-height:1.2;overflow-wrap:anywhere;white-space:normal}
 .pickup-map-time{font-size:calc(var(--live-queue-time,13px) + 3px);line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:inherit}
+.pickup-timer-pending{font-size:.9em;white-space:nowrap;vertical-align:baseline}
+.pickup-timer-card[data-pickup-pending="true"] .pickup-map-time:not(.is-overdue){color:#89621b}
 .pickup-map-time.is-overdue{color:#bd3434}
 html[data-laukur-theme=dark] .pickup-timer-card{background:rgba(29,43,40,.92);color:#e3efe7;border-color:#415c50}
+html[data-laukur-theme=dark] .pickup-timer-card[data-pickup-pending="true"] .pickup-map-time:not(.is-overdue){color:#f4c778}
 html[data-laukur-theme=dark] .pickup-map-time.is-overdue{color:#ff8585}
 .live-pickup-queue[data-buyer="true"]{z-index:6;max-height:var(--pickup-queue-height,44%);min-height:0}
 .saved-trip-map-backdrop .live-pickup-queue{top:var(--pickup-queue-top,110px);max-height:var(--pickup-queue-height,44%)}

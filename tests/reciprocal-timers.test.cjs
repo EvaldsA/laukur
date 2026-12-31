@@ -7,7 +7,8 @@ class Clock extends Date{static now(){return now}}
 const row=(id,data={})=>({id,seller_id:'me',buyer_id:'b1',buyer_name:'Anna Kalniņa',seller_name:'Saimniecība',latitude:56,longitude:24,pickup_eta:eta,status:'confirmed',...data});
 const orders=[row('a'),row('a2'),row('b',{buyer_id:'b2',buyer_name:'Jānis Bērziņš',pickup_eta:'2026-12-31T11:50:00Z'}),row('c',{buyer_id:'b3',status:'pending'}),row('d',{buyer_id:'b4',status:'received'}),row('e',{buyer_id:'b5',status:'cancelled'}),row('f',{buyer_id:'me',seller_id:'s1',seller_name:'Z/s Zaļais dārzs',pickup_eta:'2026-12-31T12:05:00Z'}),row('g',{buyer_id:'me',seller_id:'s2',seller_name:'Pārdevējs B',pickup_eta:'2026-12-31T12:10:00Z'}),row('foreign',{buyer_id:'other',seller_id:'other-seller'})];
 const classes=new Set(),el={dataset:{pickupMapCountdown:String(target)},textContent:'',classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k)}};
-const ctx=vm.createContext({Date:Clock,Intl,cloudUser:{id:'me'},cloudOrders:orders,page:0,activeDrive:null,buyerTripMapId:null,buyerTripRouteId:null,buyerTripIds:t=>(t.buyer_trip_reservations||[]).map(x=>x.reservation_id),buyerTripById:()=>({plan:{stops:[{seller:'Mobilais punkts',reservation_ids:['g']},{seller:'Pirmais punkts',reservation_ids:['f']}]}}),livePickupViewVisible:()=>true,esc:x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;'),$:()=>null,document:{hidden:false,querySelectorAll:s=>s.includes('map-countdown')?[el]:[]}});
+const departureIds=new Set(orders.map(o=>o.id));
+const ctx=vm.createContext({pickupDepartureStarted:o=>departureIds.has(o.id),Date:Clock,Intl,cloudUser:{id:'me'},cloudOrders:orders,page:0,activeDrive:null,buyerTripMapId:null,buyerTripRouteId:null,buyerTripIds:t=>(t.buyer_trip_reservations||[]).map(x=>x.reservation_id),buyerTripById:()=>({plan:{stops:[{seller:'Mobilais punkts',reservation_ids:['g']},{seller:'Pirmais punkts',reservation_ids:['f']}]}}),livePickupViewVisible:()=>true,esc:x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;'),$:()=>null,document:{hidden:false,querySelectorAll:s=>s.includes('map-countdown')?[el]:[]}});
 vm.runInContext(range('function livePickupSellerOrders(){','function livePickupColor(')+range('function pickupCountdownText(','function pickupCountdownHTML(')+range('function pickupMapTimeText(','function livePickupQueue(){'),ctx);
 assert.equal(ctx.pickupMapTimeText(target,target-1000),'00:00:01');
 assert.equal(ctx.pickupMapTimeText(target,target),'14:00');assert.equal(ctx.pickupMapTimeText(target,target+60000),'14:00');
@@ -19,7 +20,7 @@ orders.find(o=>o.id==='g').status='received';assert.match(ctx.livePickupQueueHTM
 orders.find(o=>o.id==='f').status='cancelled';assert.equal(ctx.livePickupQueueHTML(),'');
 const originalTrip=ctx.buyerTripById;
 const replacement=row('replacement',{buyer_id:'me',seller_id:'s3',seller_name:'Jaunais pārdevējs'});
-orders.push(replacement);
+orders.push(replacement);departureIds.add(replacement.id);
 ctx.buyerTripById=()=>({plan:{stops:[{reservation_ids:['f','g']}]},buyer_trip_reservations:[{reservation_id:'replacement'},{reservation_id:'foreign'}]});
 assert.match(ctx.livePickupQueueHTML(),/Jaunais pārdevējs/);
 ctx.page=1;ctx.buyerTripRouteId='trip';ctx.livePickupViewVisible=()=>false;
@@ -47,13 +48,15 @@ const host={dataset:{},style:{cssText:'',getPropertyValue:k=>values.get(k),setPr
 ctx.$=()=>host;ctx.livePickupQueueSide=()=>'left';ctx.livePickupQueueStyle=()=>'';
 vm.runInContext(range('function livePickupQueue(){','async function livePickupPoll('),ctx);
 // Reproduce the live failure: demo reservation is submitted, ETA set, payment not yet authorized.
-ctx.page=2;ctx.buyerTripMapId='trip';const pendingOrder=orders.find(o=>o.id==='f');pendingOrder.status='pending';pendingOrder.is_demo=true;
-ctx.livePickupPaintQueue();assert.equal(host.hidden,false);assert.equal(host.dataset.buyer,'true');
+ctx.page=2;ctx.buyerTripMapId='trip';departureIds.clear();const pendingOrder=orders.find(o=>o.id==='f');pendingOrder.status='pending';pendingOrder.is_demo=true;
+ctx.livePickupPaintQueue();assert.equal(host.hidden,true);assert.equal(ctx.livePickupQueueHTML(),'');
+departureIds.add('f');ctx.livePickupPaintQueue();assert.equal(host.hidden,false);assert.equal(host.dataset.buyer,'true');
 assert.match(host.innerHTML,/Pirmais punkts/);assert.match(host.innerHTML,/data-pickup-pending="true"/);assert.match(host.innerHTML,/Gaida rezervācijas apstiprinājumu/);
 assert.match(host.innerHTML,/data-pickup-map-countdown/);
 ctx.page=0;ctx.livePickupViewVisible=()=>false;
 ctx.livePickupPaintQueue();assert.equal(host.hidden,false);assert.match(host.innerHTML,/Zaļais dārzs/);assert.match(host.innerHTML,/data-pickup-pending="true"/);
-ctx.livePickupViewVisible=()=>true;assert(!ctx.livePickupQueueHTML().includes('Pircējs'));assert.equal(ctx.livePickupSellerOrders().some(o=>o.status==='pending'),false);
+ctx.livePickupViewVisible=()=>true;assert(!ctx.livePickupQueueHTML().includes('Pircējs'));assert(!ctx.livePickupQueueHTML().includes('Anna Kalniņa'));
+departureIds.add('a');assert.match(ctx.livePickupQueueHTML(),/Anna Kalniņa/);departureIds.delete('a');
 ctx.page=2;pendingOrder.status='confirmed';
 ctx.livePickupPaintQueue();assert.equal(host.hidden,false);assert(!host.innerHTML.includes('data-pickup-pending'));
 assert.match(css,/data-pickup-pending="true"[^}]*color:#89621b/);
@@ -71,4 +74,4 @@ vm.runInContext(range('function livePickupSize(kind){','function livePickupSelle
 assert.match(ctx.livePickupSellerSettings(),/Teksta izmērs/);assert.match(ctx.livePickupSellerSettings(),/Laika atskaites novietojums/);assert(!ctx.livePickupSellerSettings().includes('Auto izmērs'));assert(!ctx.livePickupSizePreviewHTML().includes('live-queue-car'));
 ctx.livePickupSetSize('car',150);assert.equal(ctx.livePickupSize('car'),100);assert(!prefs.has('car-size'));
 ctx.livePickupSetSize('text',140);assert.equal(ctx.livePickupSize('text'),140);assert.match(ctx.livePickupQueueStyle(),/--live-queue-time:18px/);assert.match(src,/const dimension=36;/);
-console.log('PASS: shared ETA, seconds threshold, Riga time/DST, deduplicated and sorted sellers, pending demo buyer timer, approval transition, next buyer stop, received/cancelled removal, red overdue transition, persistent left/right position, text-only size setting');
+console.log('PASS: shared ETA, seconds threshold, Riga time/DST, deduplicated and sorted sellers, explicit departure before either timer, pending demo buyer timer, approval transition, next buyer stop, received/cancelled removal, red overdue transition, persistent left/right position, text-only size setting');

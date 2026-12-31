@@ -4513,7 +4513,7 @@ async function stripeCheckSandboxAccess(){
  catch(e){if(cloudUser?.id===uid&&v===stripeSandboxVersion){stripeSandboxAllowed=false;stripeSandboxSellerAllowed=false}}
  finally{if(cloudUser?.id===uid&&v===stripeSandboxVersion){stripeSandboxChecking=false;const el=$('stripeSandboxEntry');if(el)el.innerHTML=stripeSandboxEntryHTML();sandboxWalletPaint();sandboxWalletEnsure(true);if(page===2)cloudPaintOrders();walletWelcomeMaybe()}}
 }
-let cloudAdminAllowed=false,cloudAdminAccessLoading=false,cloudAdminVersion=0,cloudAdminRequest=0,cloudAdminSection='overview',cloudAdminSearch='',cloudAdminFilter='all',cloudAdminOffset=0,cloudAdminData=null,cloudAdminLoading=false,cloudAdminError='';
+let cloudAdminMember=false,cloudAdminAllowed=false,cloudAdminAccessLoading=null,cloudAdminVersion=0,cloudAdminRequest=0,cloudAdminSection='overview',cloudAdminSearch='',cloudAdminFilter='all',cloudAdminOffset=0,cloudAdminData=null,cloudAdminLoading=false,cloudAdminError='';
 let cloudAdminProblemPerson=null,cloudAdminProblemReturn=null,cloudAdminProblemOpen=new Set(),cloudAdminRefundActions=new Map();
 let pulseAdminDraft={id:null,kind:'fact',title:'',body:''},pulseAdminBusy=false,pulseAdminMessage='';
 function pulseAdminReset(){pulseAdminDraft={id:null,kind:'fact',title:'',body:''};pulseAdminBusy=false;pulseAdminMessage=''}
@@ -4615,16 +4615,34 @@ async function betaModeAdminSave(event){
 }
 const cloudAdminTabs={overview:'Pārskats',betaMode:'Beta režīms',finance:'Finanses',transactions:'Darījumi',moderation:'Moderēšana',users:'Lietotāji',products:'Produkti',reservations:'Rezervācijas',problems:'Problēmas',corrections:'Korekcijas',errors:'Sistēmas kļūdas',betaTests:'Testētāju atskaites',pulse:'KlauKur pulss'};
 const cloudAdminFilters={finance:[['all','Viss laiks'],['month','Šomēnes'],['30d','30 dienas'],['7d','7 dienas']],betaTests:[['all','Visi rezultāti'],['pass','Izdevās'],['partial','Ar grūtībām'],['fail','Neizdevās'],['blocked','Nav iespējams']],errors:[['all','Visi statusi'],['new','Jaunas'],['reviewing','Izskatīšanā'],['resolved','Novērstas']],corrections:[['rejected','Noraidītās'],['all','Visas korekcijas'],['approved','Apstiprinātās'],['pending','Gaida lēmumu'],['withdrawn','Atsauktās'],['superseded','Vairs nav aktuālas']],users:[['all','Visi lietotāji'],['seller','Ar produktiem'],['buyer','Bez produktiem'],['admin','Administratori']],products:[['all','Visi produkti'],['published','Publicēti'],['inactive','Deaktivizēti'],['expired','Beidzies termiņš'],['sold_out','Izpārdoti']],reservations:[['all','Visi statusi'],['pending','Gaida apstiprinājumu'],['confirmed','Apstiprinātas'],['received','Saņemtas'],['cancelled','Atceltas'],['rejected','Noraidītas']],problems:[['active','Visi aktīvie'],['archive','Visa vēsture'],['all','Visi statusi'],['open','Jauni'],['reviewing','Izskatīšanā'],['resolved','Atrisināti'],['closed','Slēgti']]};
-function resetCloudAdmin(){window.klaukurAdminMfaClose?.();pulseAdminReset();cloudAdminRefundActions.clear();cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminVersion++;cloudAdminRequest++;cloudAdminAllowed=false;cloudAdminAccessLoading=false;cloudAdminSection='overview';cloudAdminSearch='';cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminData=null;cloudAdminLoading=false;cloudAdminError=''}
-function cloudAdminEntryHTML(){return cloudUser&&cloudAdminAllowed?'<button type="button" onclick="cloudAdminOpen()"><span>⚙ KlauKur administrēšana</span><span aria-hidden="true">›</span></button><button type="button" style="margin-top:8px" onclick="window.klaukurAdminMfaOpen?.()"><span>Administratora drošība (MFA)</span><span aria-hidden="true">›</span></button>':''}
-async function cloudCheckAdminAccess(){
- if(!cloudUser||!cloudClient||cloudAdminAccessLoading)return;
- const uid=cloudUser.id,v=cloudAdminVersion;cloudAdminAccessLoading=true;
- try{const {data,error}=await cloudClient.rpc('laukur_admin_access');if(cloudUser?.id!==uid||v!==cloudAdminVersion)return;if(error)throw error;cloudAdminAllowed=data===true}
- catch(e){if(cloudUser?.id===uid&&v===cloudAdminVersion)cloudAdminAllowed=false}
- finally{if(cloudUser?.id===uid&&v===cloudAdminVersion){cloudAdminAccessLoading=false;const el=$('cloudAdminEntry');if(el)el.innerHTML=cloudAdminEntryHTML();if(page===5&&!cloudAdminAllowed){cloudAdminData=null;cloudAdminRequest++;render()}}}
+function resetCloudAdmin(){window.klaukurAdminMfaClose?.();pulseAdminReset();cloudAdminRefundActions.clear();cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminVersion++;cloudAdminRequest++;cloudAdminMember=false;cloudAdminAllowed=false;cloudAdminAccessLoading=null;cloudAdminSection='overview';cloudAdminSearch='';cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminData=null;cloudAdminLoading=false;cloudAdminError=''}
+function cloudAdminEntryHTML(){return cloudUser&&cloudAdminMember?'<button type="button" onclick="cloudAdminOpen()"><span>⚙ KlauKur administrēšana</span><span aria-hidden="true">›</span></button><button type="button" style="margin-top:8px" onclick="window.klaukurAdminMfaOpen?.()"><span>Administratora drošība (MFA)</span><span aria-hidden="true">›</span></button>':''}
+function cloudCheckAdminAccess(){
+ if(!cloudUser||!cloudClient)return Promise.resolve(false);
+ if(cloudAdminAccessLoading)return cloudAdminAccessLoading;
+ const uid=cloudUser.id,v=cloudAdminVersion;
+ const current=()=>cloudUser?.id===uid&&v===cloudAdminVersion;
+ cloudAdminAccessLoading=(async()=>{
+  try{
+   const result=await window.klaukurAdminMfaAccess(cloudClient,()=>current()?uid:null,uid);
+   if(!current())return false;
+   cloudAdminMember=result.member===true;cloudAdminAllowed=result.allowed===true;
+   return cloudAdminAllowed;
+  }catch(e){if(current()){cloudAdminMember=false;cloudAdminAllowed=false}return false}
+  finally{if(current()){cloudAdminAccessLoading=null;const el=$('cloudAdminEntry');if(el)el.innerHTML=cloudAdminEntryHTML();if(page===5&&!cloudAdminAllowed){cloudAdminData=null;cloudAdminRequest++;render()}}}
+ })();
+ return cloudAdminAccessLoading;
 }
-function cloudAdminOpen(){if(!cloudUser||!cloudAdminAllowed)return;cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminSection='overview';cloudAdminSearch='';cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminData=null;go(5);cloudAdminLoad();window.scrollTo(0,0)}
+async function cloudAdminOpen(){
+ if(!cloudUser)return;
+ const uid=cloudUser.id,v=cloudAdminVersion;
+ if(cloudAdminAccessLoading)await cloudAdminAccessLoading;
+ if(cloudUser?.id!==uid||v!==cloudAdminVersion)return;
+ await cloudCheckAdminAccess();
+ if(cloudUser?.id!==uid||v!==cloudAdminVersion||!cloudAdminMember)return;
+ if(!cloudAdminAllowed){window.klaukurAdminMfaOpen?.(true);return}
+ cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminSection='overview';cloudAdminSearch='';cloudAdminFilter='all';cloudAdminOffset=0;cloudAdminData=null;go(5);cloudAdminLoad();window.scrollTo(0,0)
+}
 function cloudAdminSwitch(section){if(!Object.hasOwn(cloudAdminTabs,section)||!cloudAdminAllowed)return;if(section===cloudAdminSection){if(!cloudAdminLoading&&!document.querySelector('.admin-problem-form button:disabled')&&![...cloudAdminRefundActions.values()].some(a=>a.busy))cloudAdminLoad(true);return}cloudAdminProblemOpen.clear();cloudAdminProblemPerson=null;cloudAdminProblemReturn=null;cloudAdminSection=section;diagnosticAdminCategory='all';betaTestAdminTask='all';cloudAdminSearch='';cloudAdminFilter=section==='problems'?'active':section==='corrections'?'rejected':'all';cloudAdminOffset=0;cloudAdminLoad()}
 function cloudAdminComplaintFilter(id,role,name){
  if(!cloudUser||!cloudAdminAllowed||!(/^[0-9a-f-]{36}$/i.test(id))||!['buyer','seller'].includes(role))return;
@@ -4790,7 +4808,7 @@ function cloudAdminRow(r){
  return '<article class="admin-row"><div class="admin-row-top"><strong>'+esc(title)+'</strong>'+pill+'</div>'+body+(['users','products'].includes(cloudAdminSection)?moderationButton(cloudAdminSection==='users'?'user':'product',r.id):'')+'</article>'
 }
 function cloudAdminPage(){
- if(!cloudUser||!cloudAdminAllowed)return '<button type="button" class="admin-secondary" onclick="go(4)">‹ Profils</button><article class="admin-empty">Administrēšanas panelis pieejams tikai administratoram.</article>';
+ if(!cloudUser||!cloudAdminAllowed)return '<button type="button" class="admin-secondary" onclick="go(4)">‹ Profils</button><article class="admin-empty">'+(cloudAdminMember?'Nepieciešama administratora MFA pārbaude. <button type="button" onclick="cloudAdminOpen()">Pārbaudīt piekļuvi</button>':'Administrēšanas panelis pieejams tikai administratoram.')+'</article>';
  let html='<div class="admin-header"><button type="button" onclick="go(4)">‹ Profils</button></div><h2>KlauKur administrēšana</h2><div class="admin-tabs" aria-label="Administrēšanas sadaļas">'+Object.entries(cloudAdminTabs).map(([key,label])=>'<button type="button" aria-pressed="'+(key===cloudAdminSection)+'" aria-busy="'+(key===cloudAdminSection&&cloudAdminLoading)+'" onclick="cloudAdminSwitch(\''+key+'\')">'+label+'</button>').join('')+'</div>';
  if(cloudAdminSection==='transactions')return html+financeHistoryForm();
  if(cloudAdminSection==='problems')html+=cloudAdminProblemNavigation()+cloudAdminComplaintLegend();
@@ -4872,7 +4890,7 @@ function cloudSetSession(session,event){
   if(next||event==='PASSWORD_RECOVERY'){googleWelcomeDismiss();if($('guestAuthDialog').open)$('guestAuthDialog').close()}
   if(event==='PASSWORD_RECOVERY'){if(changed)termsReset();cloudRecovery=true;cloudMessage='Izveido jaunu paroli.';go(4);return;}
   if(changed){inboxResetAccount();profileFoldReset();livePickupReset();buyerPurchaseReset();laukurReceiptStopArrival(false);laukurReceiptClose();pickupArrivalSent.clear();termsReset();if(nearbyPanel==='product'){nearbyPanel='';nearbySelectedIndexes=[]}resetStripeSandbox();resetCloudAdmin();if(page===5)page=4;resetCloudWatches();resetCloudReviews();resetCloudChat();resetCloudMarket();resetCloudProducts();connectionAccountReset();laukurPerfSamples.clear();filterPreferenceRestore();lastWorkspaceMap=null;lastNearbyWorkspaceMap=null;cloudEpoch++;cloudProfile=null;cloudLoading=false;cloudRecovery=false;if(next){let oauthPending=false;try{oauthPending=sessionStorage.getItem('laukur-oauth-pending')==='1';sessionStorage.removeItem('laukur-oauth-pending')}catch(e){}const justSignedIn=oauthPending||(wasReady&&event==='SIGNED_IN');termsLock(true);if(justSignedIn)go(0);else render();termsStart(next.id,justSignedIn);return;}cloudMessage='';cloudMode='login';}
-  if(changed||!wasReady){if(!next)cloudLoadMarket();cloudRefresh();if(page!==4)render();}googleWelcomeMaybe();
+  if(changed||!wasReady){if(!next)cloudLoadMarket();cloudRefresh();if(page!==4)render();}else if(next&&(event==='MFA_CHALLENGE_VERIFIED'||event==='TOKEN_REFRESHED')&&(cloudAdminMember||cloudAdminAllowed||page===4||page===5)){cloudAdminVersion++;cloudAdminAccessLoading=null;cloudAdminAllowed=false;cloudAdminData=null;cloudAdminRequest++;if(page===5)render();void cloudCheckAdminAccess().then(ok=>{if(ok&&page===5){render();cloudAdminLoad()}})}googleWelcomeMaybe();
 }
 function cloudInit(){
   if(!cloudClient){cloudReady=true;cloudMessage='Neizdevās ielādēt konta sistēmu. Pārlādē lapu.';cloudRefresh();if(page!==4)render();return;}

@@ -1,0 +1,22 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const path=require('node:path');
+const src=fs.readFileSync(fs.existsSync(path.join(__dirname,'laukur.js'))?path.join(__dirname,'laukur.js'):path.join(__dirname,'../laukur.js'),'utf8');
+const range=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert(i>=0&&j>i);return src.slice(i,j)};
+const memory=new Map(),calls=[],nodes={profileSellerDot:{hidden:true,dataset:{}}},button={setAttribute(k,v){this[k]=v}};
+const ctx=vm.createContext({Date,cloudUser:{id:'seller'},cloudOwnScheduleReady:true,cloudOwnSchedule:{mode:'active'},salePointsReady:true,salePointsError:false,salePoints:[{id:'p',selected:true,presence_until:null}],availabilityAt:a=>a.mode==='active',cloudQuickStatus:()=>'Aktīvs',profileLastPointUid:null,profileLastPointNotice:null,uiText:()=> 'Profils',$:id=>nodes[id],document:{hidden:false,querySelector:()=>button},laukurStatusToast:t=>calls.push(t),localStorage:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)},termsAccepted:()=>true,connectionReady:()=>true,salePointGpsBusy:false,salePointBusy:false,salePointAutoScanning:false,salePointAutoLast:0,cloudAuthGeneration:1,salePointPaint:()=>{},laukurErrorNotice:()=>{},salePointGpsSignal:null,salePointGps:async(...a)=>calls.push(a),salePointRemember:()=>{}});
+vm.runInContext(range('function profileAccountStatus(){','function profileAccountStatusHTML(){')+range('function profilePaintAccountStatus(){','function profileAccountHeading(){')+range('function salePointActive(p){','function salePointOrdered(){')+range('function salePointAutoKey(){','function salePointPosition(){')+range('async function salePointStopPresence(){','function salePointDialog('),ctx);
+(async()=>{
+assert(ctx.salePointActive(ctx.salePoints[0]));ctx.profilePaintAccountStatus();assert.equal(nodes.profileSellerDot.dataset.state,'active');
+ctx.cloudOwnSchedule.mode='inactive';ctx.profilePaintAccountStatus();assert.equal(nodes.profileSellerDot.dataset.state,'inactive');
+ctx.cloudOwnSchedule.mode='active';ctx.salePoints[0].selected=false;ctx.profilePaintAccountStatus();assert.equal(nodes.profileSellerDot.dataset.state,'inactive');
+ctx.salePoints[0].selected=true;ctx.profilePaintAccountStatus();assert.equal(nodes.profileSellerDot.dataset.state,'active');
+memory.set('laukur-point-auto:seller','1');assert.equal(ctx.salePointAutoEnabled(),false);await ctx.salePointAutoScan();assert.equal(calls.filter(Array.isArray).length,0);
+ctx.salePointAutoRemember(true);await ctx.salePointAutoScan();assert.deepEqual(calls.filter(Array.isArray)[0],['p','track',true]);
+await ctx.salePointAutoScan();assert.equal(calls.filter(Array.isArray).length,1);
+ctx.salePointAutoLast=0;ctx.document.hidden=true;await ctx.salePointAutoScan();assert.equal(calls.filter(Array.isArray).length,1);
+ctx.document.hidden=false;ctx.cloudOwnSchedule.mode='inactive';await ctx.salePointAutoScan();assert.equal(calls.filter(Array.isArray).length,1);
+ctx.cloudOwnSchedule.mode='active';ctx.salePointAutoRemember(false);await ctx.salePointAutoScan();assert.equal(calls.filter(Array.isArray).length,1);
+await ctx.salePointStopPresence();assert(ctx.salePointActive(ctx.salePoints[0]));assert.equal(calls.filter(Array.isArray).length,1);
+assert.match(src,/const needsGps=action==='move'\|\|action==='track'/);assert.match(src,/function cloudCycleActive\(\)\{[^}]*cloudSetScheduleMode\('active'\);/);
+console.log('PASS: selected + schedule independent of GPS, new opt-in, tracking throttle, closed-tab/inactive/opt-out guards, logout leaves shop open');
+})().catch(e=>{console.error(e);process.exit(1)});

@@ -14,5 +14,20 @@ vm.runInContext(range('async function buyerTripReleasePayments(','async function
  assert.match(src,/if\(activeDriveDirectCompleted\(own\)\)\{activeDriveFinish\(\);return\}/);
  assert.match(src,/await pickupDepartureStart\(id,uid\)/);
  assert.match(src,/laukur_cancel_buyer_trip/);assert.match(src,/release sandbox payment first/);
- console.log('PASS: release only active unpaid/authorized reservations, preserve received orders, block receipt-in-progress, manual finish path and explicit departure RPC');
+ // Execute the actual cancellation success/failure paths with a simulated navigation layer.
+ const navigation=[],feedback={textContent:''},dialog={close:()=>navigation.push('close'),querySelectorAll:()=>[]};
+ const t={id:'trip'},initial=()=>({buyerTripDeleteTarget:'trip',buyerTripById:()=>t,cloudUser:{id:'me'},cloudAuthGeneration:1,
+  $:id=>id==='buyerTripDeleteDialog'?dialog:feedback,buyerTripDeleting:new Set(),cloudOrderAction:false,connectionWriteAllowed:()=>true,connectionReady:()=>true,
+  buyerTripReleasePayments:async()=>{},pickupDepartureEpoch:0,pickupDepartureBusy:false,pickupDepartureLastPoll:0,pickupDepartureIds:new Set(['one']),
+  buyerTripIds:()=>['one'],buyerTripRouteId:null,buyerTripLeaveRoute:()=>{},buyerTripsEpoch:0,buyerTripsLoading:false,buyerTrips:[t],buyerTripExpanded:new Set(),buyerTripCollapsed:new Set(),
+  activeDrive:{id:'trip'},activeDriveReset:()=>{},buyerTripMapId:'trip',cloudOrdersEpoch:0,cloudOrdersBusy:false,cloudLoadReservations:async()=>{},goMapFromNav:()=>navigation.push('home'),
+  render:()=>navigation.push('render'),buyerTripLoad:()=>{},cloudLoadProducts:()=>{},cloudLoadMarket:()=>{}});
+ for(const error of [null,{message:'failed'}]){
+  navigation.length=0;const state=vm.createContext({...initial(),cloudClient:{rpc:async()=>({error})}});
+  vm.runInContext(range('async function buyerTripDelete(){','function buyerTripNavigationTargets'),state);
+  await state.buyerTripDelete();
+  assert.deepEqual(navigation,error?[]:['close','home']);
+  assert.equal(state.buyerTrips.length,error?1:0);
+ }
+ console.log('PASS: release guards, explicit departure, return to home map only after successful cancellation');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -8513,7 +8513,7 @@ setInterval(()=>{if(!document.hidden)moderationLoad()},30000);
 const betaTestGroups={A:'Pirkumi un darījumi',B:'Maršruti, navigācija un GPS',C:'Pārdošanas punkti un produkti',D:'Paziņojumi, saziņa un skaņas',E:'Stabilitāte un saskarne'};
 const betaTestResults={pass:'Viss izdevās',partial:'Izdevās ar grūtībām',fail:'Neizdevās',blocked:'Nav iespējams pārbaudīt'};
 const betaTestReview={new:'Jauns',reviewing:'Izskatīšanā',resolved:'Izskatīts'};
-const betaTestVersion='20261231-beta-peppers',betaTestRulesVersion='2026-12-31-v1';
+const betaTestVersion='20261231-beta-pepper-count',betaTestRulesVersion='2026-12-31-v1';
 let betaTestTasks=[],betaTestLatest=new Map(),betaTestGroupsOpen=new Set(),betaTestEpoch=0,betaTestContext=null,betaTestBusy=false,betaTestNotice='',betaTestLoaded=false,betaTestAdminTask='all',betaTestAdminHistory=false,betaTestDifficultyFilter=0,betaTestSoloOnly=false,betaTestAchievement={approved:0,pending:0,quality:null,gold:false};
 function betaTestReset(){betaTestEpoch++;betaTestTasks=[];betaTestLatest.clear();betaTestGroupsOpen.clear();betaTestContext=null;betaTestBusy=false;betaTestNotice='';betaTestLoaded=false;betaTestAdminTask='all';betaTestAdminHistory=false;betaTestDifficultyFilter=0;betaTestSoloOnly=false;betaTestAchievement={approved:0,pending:0,quality:null,gold:false};const d=$('betaTestDialog');if(d?.open)d.close()}
 function betaTestTask(id){return betaTestTasks.find(t=>t.id===id)}
@@ -8550,8 +8550,9 @@ function betaTestCompletionMark(done,total){return total>0&&done===total?'<span 
 function betaTestGroupChanged(el,key){if(el.open)betaTestGroupsOpen.add(key);else betaTestGroupsOpen.delete(key)}
 const betaTestDifficultyLabels={1:'Viegls',2:'Vidējs',3:'Grūts'};
 function betaTestPepper(level){
- const colors={1:'#41964e',2:'#d6a11c',3:'#e14f43'};
- return '<svg class="beta-test-pepper" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 7c-5.8-2.7-8.3 2-8.2 6.1.1 3.2-2.1 5.2-4.3 6.9 5.5 1.2 11.6-1.6 14.3-7.3 1-2 .4-4.5-1.8-5.7Z" fill="'+colors[level]+'"/><path d="M15 7c.5-2.2 2-3.6 4.5-3.7" fill="none" stroke="#719a57" stroke-width="2.2" stroke-linecap="round"/></svg>';
+ const colors={1:'#41964e',2:'#e58a26',3:'#e14f43'};
+ const pepper='<svg class="beta-test-pepper" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 7c-5.8-2.7-8.3 2-8.2 6.1.1 3.2-2.1 5.2-4.3 6.9 5.5 1.2 11.6-1.6 14.3-7.3 1-2 .4-4.5-1.8-5.7Z" fill="'+colors[level]+'"/><path d="M15 7c.5-2.2 2-3.6 4.5-3.7" fill="none" stroke="#719a57" stroke-width="2.2" stroke-linecap="round"/></svg>';
+ return '<span class="beta-test-peppers" aria-hidden="true">'+pepper.repeat(level)+'</span>';
 }
 function betaTestRequirements(t,detail=false){
  const level=Number(t?.difficulty),users=Number(t?.participants_required);

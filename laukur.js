@@ -4022,7 +4022,7 @@ async function salePointSearch(){const q=$('pointAddress')?.value.trim();if(!q||
 function salePointChooseAddress(i){const p=salePointSearchRows[i];if(!p)return;salePointSearchChoice=p;$('pointAddress').value=compactAddress(p.address);$('pointAddressResults').innerHTML='';salePointDialogStatus('Adrese izvēlēta.')}
 async function salePointCreateSave(e){e.preventDefault();const p=salePointSearchChoice,name=$('pointName').value.trim(),uid=cloudUser?.id,ep=salePointDialogEpoch;if(!p||!name||$('pointAddress').value!==compactAddress(p.address)){salePointDialogStatus('Izvēlies reģistrētu adresi un nosaukumu.');return}
  if(salePointBusy)return;salePointBusy=true;salePointDialogStatus('Pārbaudām adresi…');
- try{const {data,error}=await cloudClient.functions.invoke('address-search',{body:{mode:'verify',id:p.id}});if(ep!==salePointDialogEpoch||uid!==cloudUser?.id)return;if(error||!data?.location||data.location.address!==p.address||data.location.lat!==p.lat||data.location.lng!==p.lng)throw Error('address');salePointBusy=false;const id=await salePointWrite('laukur_point_create',{p_name:name,p_area:p.address,p_lat:p.lat,p_lng:p.lng},'Pārdošanas punkts saglabāts.');if(id&&cloudUser?.id===uid){firstUsePointCreated();salePointOpen.set(id,true);salePointPaint()}}
+ try{const {data,error}=await cloudClient.functions.invoke('address-search',{body:{mode:'verify',id:p.id}});if(ep!==salePointDialogEpoch||uid!==cloudUser?.id)return;if(error||!data?.location||data.location.address!==p.address||data.location.lat!==p.lat||data.location.lng!==p.lng)throw Error('address');salePointBusy=false;const id=await salePointWrite('laukur_point_create',{p_name:name,p_area:p.address,p_lat:p.lat,p_lng:p.lng},'Pārdošanas punkts saglabāts.');if(id&&cloudUser?.id===uid){firstUsePointCreated();salePointOpen.set(id,true);salePointPaint();simpleSellerPointCreated(id)}}
  catch{if(ep===salePointDialogEpoch)salePointDialogStatus('Adreses pārbaude neizdevās.')}finally{if(uid===cloudUser?.id)salePointBusy=false}
 }
 function salePointRename(id){const p=salePointFind(id);if(!p)return;salePointDialog('Pārdošanas punkta nosaukums','<form onsubmit="event.preventDefault();salePointWrite(\'laukur_point_rename\',{p_point:\''+esc(id)+'\',p_name:$(\'pointRename\').value.trim()},\'Nosaukums saglabāts.\')"><label for="pointRename">Nosaukums</label><input id="pointRename" maxlength="200" required value="'+esc(p.name)+'"><button type="submit" class="wide">Saglabāt</button></form>')}
@@ -4463,6 +4463,7 @@ function cloudSellPage(){
   const d=sellDraft||{name:'',qty:'',unit:'kg',price:'',place:cloudProfile?.pickup||'',date:'',category:'',description:'',iconOverride:''};
   let h=sellHeading()+moderationHost()+'<p class="profile-note" id="realSellerName">Īstais pārdevēja konts'+(cloudProfile?.farm||cloudProfile?.display_name?' · '+esc(cloudProfile.farm||cloudProfile.display_name):'')+'</p>';
   h+=sellMenu();
+  if(!sellPanel)h+=simpleSellerEntry();
   if(sellPanel==='requests')h+='<article><h3>Rezervācijas pieprasījumi</h3><div id="cloudIncoming">'+cloudOrdersView(true)+'</div></article>';
   if(sellPanel==='income')h+='<article class="seller-income-panel"><h3>Ienākumu pārskats</h3><div id="sellerIncomeReport">'+sellerIncomeHTML()+'</div></article>';
   if(sellPanel==='new')h+=sellWizardForm(d);
@@ -4567,12 +4568,12 @@ async function cloudPublishProduct(p){
   }catch(e){if(cloudUser?.id===sellerId&&generation===cloudAuthGeneration)cloudPublicationStatus(e?.message?.includes('seller profile name required')?'Vispirms saglabā savu vārdu vai saimniecības nosaukumu sadaļā Profils.':String(e?.message).includes('pickup')?'Saņemšanas adresi nevarēja pārbaudīt. Izvēlies to vēlreiz vai mēģini vēlāk.':String(e?.message).includes('photo')?'Foto neizdevās augšupielādēt. Pārbaudi savienojumu un mēģini vēlreiz.':'Neizdevās apstiprināt saglabāšanu. Pārbaudi interneta savienojumu un mēģini vēlreiz; tas pats pieprasījums netiks dublēts.');}
   finally{if(cloudUser?.id===sellerId&&generation===cloudAuthGeneration){cloudPublishing=false;productPhotoPaint();const current=$('cloudPublishButton');if(current){current.textContent=uiText('sell.publish')}}}
 }
-function resetCloudProducts(){salePointReset();productPhotoClear();closeProductPhoto();cloudProductBusyId='';cloudProductMessage='';cloudProductsHiddenOpen=false;cloudProductDisplaySignature='';cloudAuthGeneration++;cloudProductsEpoch++;cloudProducts=[];cloudProductsLoading=false;cloudProductsError=false;cloudProductsReady=false;cloudPublishing=false;cloudPublishMessage='';cloudPublishPending=null;sellDraft=null;sellPanel='';repeatDateRequired=false;pickupRequest++;pickupOpen=false;pickupGeoPending=false;pickupMessage='';pickupCityOpen=false;pickupCityActive=-1;}
+function resetCloudProducts(){simpleSellerAuthReset();salePointReset();productPhotoClear();closeProductPhoto();cloudProductBusyId='';cloudProductMessage='';cloudProductsHiddenOpen=false;cloudProductDisplaySignature='';cloudAuthGeneration++;cloudProductsEpoch++;cloudProducts=[];cloudProductsLoading=false;cloudProductsError=false;cloudProductsReady=false;cloudPublishing=false;cloudPublishMessage='';cloudPublishPending=null;sellDraft=null;sellPanel='';repeatDateRequired=false;pickupRequest++;pickupOpen=false;pickupGeoPending=false;pickupMessage='';pickupCityOpen=false;pickupCityActive=-1;}
 
 function sellPage(){
  if(!cloudReady)return '<h2>'+uiHTML('nav.sell')+'</h2><article>'+uiHTML('common.connecting')+'</article>';
  if(cloudUser)return cloudSellPage();
- return '<h2>'+uiHTML('nav.sell')+'</h2><article><p>'+uiHTML('sell.signIn')+'</p><button type="button" class="wide" onclick="guestAuthSignIn()">'+uiHTML('common.signIn')+'</button></article>';
+ return '<h2>'+uiHTML('nav.sell')+'</h2><article><p>'+uiHTML('sell.signIn')+'</p><button type="button" class="wide" onclick="guestAuthSignIn()">'+uiHTML('common.signIn')+'</button></article>'+simpleSellerEntry(true);
 }
 function rememberSellDraft(event){
   const previous=sellDraft||{},field=event?.target?.id;

@@ -29,7 +29,35 @@ function simpleSellerAuthReset(){if(simpleSellerState&&!simpleSellerState.demo){
 function simpleSellerSet(key,value){const s=simpleSellerState;if(simpleSellerBusy||!simpleSellerOwn(s)||s.request||!['name','description','pointId','unit','price','qty','expiry','date','schedule','start','end'].includes(key))return;s[key]=String(value);if(key==='expiry'||key==='schedule')simpleSellerPaint();simpleSellerStore(s)}
 function simpleSellerDay(day,on){const s=simpleSellerState;if(!simpleSellerOwn(s)||simpleSellerBusy||s.request||!Number.isInteger(day)||day<0||day>6)return;s.days=on?[...new Set([...s.days,day])]:s.days.filter(x=>x!==day);simpleSellerStore(s)}
 function simpleSellerPoint(s){return s.demo?{id:'demo-point',name:'Mana saimniecība',area:'Piemēra adrese',anchor_lat:56.9,anchor_lng:24.1}:salePointFind(s.pointId)}
-function simpleSellerScheduleLabel(s){return s.schedule==='keep'?'Saglabāt pašreizējo grafiku':s.schedule==='active'?'Aktīvs bez termiņa':s.schedule==='schedule'?'Pēc grafika · '+s.start+'–'+s.end:'Neaktīvs'}
+const simpleSellerSchedulePresets=Object.freeze([
+ {id:'weekdays',label:'Darbdienās 9.00–18.00',days:[1,2,3,4,5],start:'09:00',end:'18:00'},
+ {id:'weekend',label:'Brīvdienās 9.00–18.00',days:[6,0],start:'09:00',end:'18:00'},
+ {id:'daily',label:'Katru dienu 8.00–21.00',days:[1,2,3,4,5,6,0],start:'08:00',end:'21:00'}
+]);
+function simpleSellerSchedulePreset(s){
+ if(s.schedule!=='schedule')return s.schedule;
+ return simpleSellerSchedulePresets.find(p=>p.start===s.start&&p.end===s.end&&[...p.days].sort().join() === [...s.days].sort().join())?.id||'custom';
+}
+function simpleSellerChooseSchedule(id){
+ const s=simpleSellerState;if(simpleSellerBusy||!simpleSellerOwn(s)||s.request)return;
+ const p=simpleSellerSchedulePresets.find(x=>x.id===id);
+ if(p)Object.assign(s,{schedule:'schedule',days:[...p.days],start:p.start,end:p.end});
+ else if(['keep','active','inactive'].includes(id))s.schedule=id;
+ else return;
+ simpleSellerStore(s);simpleSellerPaint();
+ $('simpleSellerDialog')?.querySelector('input[name="simpleSeller-schedulePreset"]:checked')?.focus();
+}
+function simpleSellerScheduleLabel(s){
+ const id=simpleSellerSchedulePreset(s);
+ return simpleSellerSchedulePresets.find(p=>p.id===id)?.label||
+ (id==='keep'?'Saglabāt pašreizējo darba laiku':id==='active'?'Jebkurā laikā':id==='inactive'?'Pagaidām slēgts':'Iepriekš izvēlētais grafiks · '+s.start+'–'+s.end);
+}
+function simpleSellerScheduleChoices(s){
+ const selected=simpleSellerSchedulePreset(s);
+ const choices=[...simpleSellerSchedulePresets.map(({id,label})=>({id,label})),{id:'active',label:'Jebkurā laikā'},{id:'keep',label:'Saglabāt pašreizējo darba laiku'},{id:'inactive',label:'Pagaidām slēgts'}];
+ if(selected==='custom')choices.unshift({id:'custom',label:simpleSellerScheduleLabel(s)});
+ return choices.map(p=>'<label class="simple-seller-choice"><input type="radio" name="simpleSeller-schedulePreset" value="'+esc(p.id)+'" '+(p.id===selected?'checked':'')+' onchange="simpleSellerChooseSchedule(this.value)"><span>'+esc(p.label)+'</span></label>').join('');
+}
 function simpleSellerError(msg){const p=$('simpleSellerError');if(p)p.textContent=msg}
 function simpleSellerValidStep(s,step){
  if(step===0&&(!s.name.trim()||s.name.length>200||s.description.length>500))return 'Ievadi produkta nosaukumu.';
@@ -103,7 +131,7 @@ function simpleSellerPaint(){
  if(s.step===1){if(s.demo)h+='<div class="simple-seller-summary"><b>Mana saimniecība</b><p>Piemēra adrese</p></div>';else{h+='<p>Izvēlies reģistrētu adresi. GPS nav jālieto ikdienā.</p>'+(!salePointsReady?'<p>Pārdošanas punktus vēl ielādē.</p><button class="simple-seller-secondary wide" onclick="simpleSellerRefreshPoints()">Atjaunot sarakstu</button>':salePoints.map(q=>simpleSellerChoice('pointId',q.id,q.name+' · '+q.area,s.pointId)).join(''))+'<button type="button" class="simple-seller-secondary wide" onclick="simpleSellerCreatePoint()">＋ Izveidot pārdošanas punktu</button>'}}
  if(s.step===2)h+='<label for="simpleSeller-unit">Mērvienība</label><select id="simpleSeller-unit" onchange="simpleSellerSet(\'unit\',this.value)">'+['gab.','kg','litri'].map(u=>'<option '+(u===s.unit?'selected':'')+'>'+u+'</option>').join('')+'</select>'+simpleSellerField('price','Cena par vienību (€)',s.price,'number','min="0.01" step="0.01" inputmode="decimal"')+simpleSellerField('qty','Pieejamais daudzums',s.qty,'number','min="1" step="1" inputmode="numeric"');
  if(s.step===3)h+=simpleSellerChoice('expiry','unlimited','Līdz izpārdošanai',s.expiry)+simpleSellerChoice('expiry','date','Līdz noteiktam datumam',s.expiry)+(s.expiry==='date'?simpleSellerField('date','Pēdējā pārdošanas diena',s.date,'date'):'');
- if(s.step===4)h+='<p>Darba grafiks attiecas uz visu tavu veikalu.</p>'+simpleSellerChoice('schedule','keep','Saglabāt pašreizējo grafiku',s.schedule)+simpleSellerChoice('schedule','active','Aktīvs bez termiņa',s.schedule)+simpleSellerChoice('schedule','schedule','Pēc darba grafika',s.schedule)+simpleSellerChoice('schedule','inactive','Neaktīvs',s.schedule)+(s.schedule==='schedule'?'<div class="simple-seller-days">'+[1,2,3,4,5,6,0].map((x,i)=>'<label><input type="checkbox" '+(s.days.includes(x)?'checked':'')+' onchange="simpleSellerDay('+x+',this.checked)">'+['P','O','T','C','Pk','S','Sv'][i]+'</label>').join('')+'</div>'+simpleSellerField('start','No',s.start,'time')+simpleSellerField('end','Līdz',s.end,'time'):'')+'<p class="simple-seller-note">Veikals paliek atvērts pēc KlauKur aizvēršanas. Grafiku saglabāsim tikai pēc tava apstiprinājuma.</p>';
+ if(s.step===4)h+='<p>Izvēlies sev piemērotāko laiku.</p>'+simpleSellerScheduleChoices(s)+'<p class="simple-seller-note">Veikals paliek atvērts izvēlētajā laikā arī tad, kad KlauKur ir aizvērts. Grafiks attiecas uz visu tavu veikalu.</p>';
  if(s.step===5)h+='<p>Saņem ziņu, kad kāds vēlas iegādāties tavu produktu.</p>'+(s.demo?'<p>Fona paziņojumi būs pieejami reālajā kontā.</p>':'<button type="button" class="wide" onclick="simpleSellerPush()"'+(pushDevice?.owner===s.uid?' disabled':busy)+'>'+((pushDevice?.owner===s.uid)?'Paziņojumi piesaistīti šai ierīcei':'Ieslēgt paziņojumus ierīcē')+'</button><p class="simple-seller-note">'+esc(pushMessage||'Ja pārlūks jautā, atļauj paziņojumus.')+'</p>')+'<button type="button" class="simple-seller-secondary wide" onclick="simpleSellerPreview()">Izmēģināt SMS un nodošanas piemēru</button><p class="simple-seller-note">SMS sūtīšana vēl nav pieslēgta. Šobrīd izmanto lietotnes paziņojumus.</p>';
  if(s.step===6)h+='<div class="simple-seller-summary"><strong>💳 Bankas konts</strong><p>Identitātes un bankas konta pārbaude notiek Stripe drošajā vidē.</p></div>'+(s.demo?'<button class="wide" type="button" onclick="simpleSellerBank()">'+(s.bankDemo?'✓ Izmēģināts demonstrācijā':'Izmēģināt konta pievienošanu')+'</button>':stripeSandboxAllowed&&stripeSandboxSellerAllowed&&betaSandboxNew()?'<button class="wide" type="button" onclick="simpleSellerBank()">Atvērt Stripe testa pārdevēja kontu ↗</button>':'<p class="simple-seller-note">Šim kontam pašlaik nav pieejama testa pārdevēja piesaiste. Reāli maksājumi vēl nav aktivizēti.</p>')+'<p class="simple-seller-note">Vari turpināt vēlāk. Stripe konta statuss šeit netiek automātiski apstiprināts.</p>';
  if(s.step===7)h+='<div class="simple-seller-summary"><b>'+esc(s.name)+'</b><strong class="simple-seller-total">'+esc(s.price)+' € / '+esc(s.unit)+'</strong><p>'+esc(s.qty)+' '+esc(s.unit)+' · '+esc(p?.name||'Pārdošanas punkts')+'</p><p>'+esc(p?.area||'')+'</p><p>'+esc(s.expiry==='unlimited'?'Līdz izpārdošanai':s.date)+'</p><p>'+esc(simpleSellerScheduleLabel(s))+'</p></div><p class="simple-seller-note">'+(s.demo?'Demonstrācijā nekas netiks saglabāts.':'Produkts tiks saglabāts izvēlētajā punktā. Ja punkts jau ir aktīvs, produkts var kļūt redzams pircējiem uzreiz.')+'</p>'+(s.request?'<p>Neatbildēts pieprasījums: atkārtota nosūtīšana izmantos to pašu ID.</p>':'')+'<button type="button" class="wide" onclick="simpleSellerSave()"'+busy+'>'+(simpleSellerBusy?'Saglabājam…':s.request?'Pārbaudīt un mēģināt vēlreiz':s.demo?'Pabeigt demonstrāciju':'Saglabāt produktu')+'</button>';

@@ -1422,6 +1422,30 @@ body:has(dialog[open]) #firstUseBubble{visibility:hidden;pointer-events:none}bod
 .first-use-collapse:focus-visible,.first-use-restore:focus-visible{outline:2px solid var(--app-night-greenBorder,#28613d);outline-offset:2px}
 @media(max-width:370px){.first-use-chat{gap:5px;padding-inline:9px 6px}.first-use-actions{gap:3px}#firstUseBubble .first-use-action{width:34px;height:34px;min-width:34px}}
 @media(max-height:500px){.first-use-copy{max-height:58px}.first-use-chat{padding-block:5px}}
-.first-use-setting{display:flex;gap:8px;align-items:center;margin:10px 0}.first-use-setting input{width:auto;flex-shrink:0;margin:0}.first-use-replay{display:flex;flex-wrap:wrap;gap:6px}.first-use-replay button{width:auto}
+/* One theme palette shared by map bubbles, profile bubbles, modal tips and first-use questions. */
+html{--first-use-bg:#fff;--first-use-text:#23432e;--first-use-line:#d4e5cf;--first-use-muted:#526b55;--first-use-action:#28613d;--first-use-link:#28613d}
+html[data-laukur-theme=dark]{--first-use-bg:#243631;--first-use-text:#e3efe7;--first-use-line:#415c50;--first-use-muted:#aabfb2;--first-use-action:#33764d;--first-use-link:#a4deb2}
+.first-use-chat,.first-use-modal-chat,.first-use-restore{background:var(--first-use-bg);color:var(--first-use-text);border-color:var(--first-use-line)}
+.first-use-chat::before{border-left-color:var(--first-use-line);border-bottom-color:var(--first-use-line)}
+.first-use-collapse,#firstUseBubble .first-use-skip{color:var(--first-use-muted);border-color:var(--first-use-line)}
+#firstUseBubble .first-use-accept{background:var(--first-use-action);color:#fff}
+html #laukurPromptDialog.first-use-prompt{background:var(--first-use-bg);color:var(--first-use-text);border:1px solid var(--first-use-line)}
+#laukurPromptDialog.first-use-prompt .laukur-prompt-cancel{background:var(--first-use-bg);color:var(--first-use-text);border-color:var(--first-use-line)}
+#laukurPromptDialog.first-use-prompt .laukur-prompt-confirm{background:var(--first-use-action);color:#fff}
+#laukurGuide .guide-card{background:var(--first-use-bg);color:var(--first-use-text);border-color:var(--first-use-line)}
+#laukurGuide .guide-card p{color:var(--first-use-muted)}
+.first-use-help-fold{border-top:1px solid var(--app-night-line,#dce5d8);margin:8px 0 0;padding:0}
+.first-use-help-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 0;list-style:none;cursor:pointer;font-size:14px;font-weight:650;color:var(--first-use-text)}
+.first-use-help-fold>summary::-webkit-details-marker{display:none}
+.first-use-fold-chevron{font-size:20px;line-height:1;transition:transform .2s ease}
+.first-use-help-fold[open] .first-use-fold-chevron{transform:rotate(180deg)}
+.first-use-help-body{display:grid;gap:3px;padding:0 0 8px 8px}
+.first-use-setting{display:flex;gap:8px;align-items:center;margin:5px 0 8px}.first-use-setting input{width:auto;flex-shrink:0;margin:0}
+.first-use-replay{display:grid;gap:2px;margin:2px 0 7px}.first-use-replay small{color:var(--first-use-muted);font-size:12px}
+#firstUseSettings .first-use-text-link{display:block;width:fit-content;max-width:100%;margin:0;padding:5px 0;min-height:32px;border:0;border-radius:4px;background:transparent;box-shadow:none;color:var(--first-use-link);text-decoration:underline;text-underline-offset:3px;text-align:left;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+#firstUseSettings .first-use-text-link:disabled{opacity:.5;cursor:default;text-decoration:none}
+#firstUseSettings .first-use-text-link:focus-visible,.first-use-help-fold>summary:focus-visible{outline:2px solid var(--first-use-link);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.first-use-fold-chevron{transition:none}}
+
 
 #profileSellerAvailabilityPanel[hidden]{display:none!important}

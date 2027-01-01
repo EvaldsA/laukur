@@ -349,7 +349,8 @@ let demoProfileExpanded=false;
 const firstUseMeta={choice:'laukur_first_help_v1_choice',nearby:'laukur_first_help_v1_nearby',point:'laukur_first_help_v1_point',product:'laukur_first_help_v1_product',route:'laukur_first_help_v1_route',reservation:'laukur_first_help_v1_reservation',purchase:'laukur_first_help_v1_purchase',sellerStatus:'laukur_first_help_v1_seller_status',sellerGps:'laukur_first_help_v1_seller_gps'};
 const firstUseAllowed={choice:['on','off'],nearby:['started','skipped','done'],point:['started','skipped','done'],product:['started','skipped','done'],route:['started','skipped','done'],reservation:['started','skipped','done'],purchase:['started','skipped','done'],sellerStatus:['started','skipped','done'],sellerGps:['started','skipped','done']};
 const firstUsePending=new Map(),firstUseSaving=new Set();
-let firstUseReadyUid=null,firstUsePromptUid=null,firstUseTimer=null,firstUseCompactKey=null,firstUseReplayTopic=null;
+let firstUseReadyUid=null,firstUsePromptUid=null,firstUseTimer=null,firstUseCompactKey=null,firstUseReplayTopic=null,firstUseDevicePromptUid=null;
+const firstUseDeviceAnswers=new Map();
 function firstUsePendingState(uid){
  if(!firstUsePending.has(uid)){
   let raw={};try{raw=JSON.parse(localStorage.getItem('laukur-first-help-pending-v1:'+uid)||'{}')||{}}catch{}
@@ -386,18 +387,85 @@ async function firstUseFlush(uid=cloudUser?.id){
   }
  }catch{}finally{firstUseSaving.delete(uid);if(cloudUser?.id===uid)firstUsePaint()}
 }
-function firstUseReset(){firstUseCompactKey=null;firstUseReplayTopic=null;firstUseReadyUid=null;firstUsePromptUid=null;clearTimeout(firstUseTimer);firstUseTimer=null}
+function firstUseReset(){firstUseCompactKey=null;firstUseReplayTopic=null;firstUseDevicePromptUid=null;firstUseReadyUid=null;firstUsePromptUid=null;clearTimeout(firstUseTimer);firstUseTimer=null}
 function firstUseReady(uid){if(cloudUser?.id!==uid)return;firstUseReadyUid=uid;void firstUseFlush(uid);firstUseSchedule()}
+function firstUseDeviceChoice(uid){
+ if(!uid)return null;
+ try{const value=localStorage.getItem('laukur-first-device-v1:'+uid);if(['on','off'].includes(value))return value}catch{}
+ return firstUseDeviceAnswers.get(uid)||null;
+}
+function firstUseDeviceRemember(uid,value){
+ firstUseDeviceAnswers.set(uid,value);try{localStorage.setItem('laukur-first-device-v1:'+uid,value)}catch{}
+}
 function firstUseSchedule(){
- if(!cloudUser||firstUseReadyUid!==cloudUser.id||firstUseValue('choice')||firstUsePromptUid===cloudUser.id||firstUseTimer!==null)return;
+ if(!cloudUser||firstUseReadyUid!==cloudUser.id||firstUseTimer!==null)return;
+ const uid=cloudUser.id;
+ if(firstUseValue('choice')?(firstUseDeviceChoice(uid)||firstUseDevicePromptUid===uid):firstUsePromptUid===uid)return;
  firstUseTimer=setTimeout(()=>{firstUseTimer=null;void firstUseOffer()},350);
 }
 async function firstUseOffer(){
  const uid=cloudUser?.id;
- if(!uid||firstUseReadyUid!==uid||!termsAccepted()||firstUseValue('choice')||firstUsePromptUid===uid||document.hidden||page!==0||detail>=0||publicSeller!==null||activeDrive||cloudOrderAction||cloudRecovery||document.querySelector('dialog[open]')||laukurPromptActive||laukurPromptCooling)return;
+ if(!uid||firstUseReadyUid!==uid||!termsAccepted()||document.hidden||page!==0||detail>=0||publicSeller!==null||activeDrive||activeDriveStarting||cloudOrderAction||cloudRecovery||document.querySelector('dialog[open]')||laukurPromptActive||laukurPromptCooling)return;
+ if(firstUseValue('choice')){if(!firstUseDeviceChoice(uid)&&firstUseDevicePromptUid!==uid)await firstUseDeviceOffer();return}
+ if(firstUsePromptUid===uid)return;
  firstUsePromptUid=uid;
  const accepted=await laukurConfirm('Droši iepazīsti KlauKur! Ja vēlies, pirmajā reizē palīdzēšu tev iziet cauri svarīgākajām darbībām.',{title:'Iepazīsim KlauKur kopā?',confirmLabel:'Jā, palīdzi!',cancelLabel:'Nē, paldies'});
- if(cloudUser?.id===uid&&firstUseReadyUid===uid&&termsAccepted()&&!firstUseValue('choice'))firstUseSet('choice',accepted?'on':'off');
+ if(cloudUser?.id===uid&&firstUseReadyUid===uid&&termsAccepted()&&!firstUseValue('choice')){firstUseSet('choice',accepted?'on':'off');firstUseSchedule()}
+}
+async function firstUseDeviceOffer(manual=false){
+ const uid=cloudUser?.id,epoch=cloudAuthGeneration;if(!uid||!termsAccepted()||cloudRecovery||activeDrive||activeDriveStarting||(!manual&&(firstUseDeviceChoice(uid)||firstUseDevicePromptUid===uid)))return;
+ firstUseDevicePromptUid=uid;let activation=null;
+ const accepted=await laukurConfirm('Saņem visus KlauKur paziņojumus, skaņas un vibrāciju, ja ierīce to atbalsta. GPS palīdzēs atrast produktus un plānot ceļu.\n\nApstiprināta brauciena laikā pircējs un pārdevējs varēs savstarpēji redzēt GPS atrašanās vietu un ceļu 30 min pirms līdz 30 min pēc ierašanās, kamēr KlauKur ir atvērts. Publiski redzamā aktīvā pārdošanas punkta atrašanās vieta var automātiski atjaunoties, ja nav neizpildītu rezervāciju.\n\nVisus iestatījumus vari mainīt vēlāk. Pārlūks var prasīt atļaujas.',{title:'Ieslēgt paziņojumus un GPS?',confirmLabel:'Jā, ieslēgt',cancelLabel:'Nē, paldies',onConfirm:()=>{if(cloudUser?.id===uid&&cloudAuthGeneration===epoch&&termsAccepted()){firstUseDeviceRemember(uid,'on');activation=firstUseActivateDeviceSettings(uid,epoch)}}});
+ if(cloudUser?.id!==uid||cloudAuthGeneration!==epoch||!termsAccepted())return;
+ if(!accepted){if(!manual||!firstUseDeviceChoice(uid))firstUseDeviceRemember(uid,'off');return}
+ if(activation)await activation;
+}
+function firstUseDeviceGPSPermission(){
+ return new Promise(resolve=>{
+  if(!navigator.geolocation){resolve(false);return}
+  try{navigator.geolocation.getCurrentPosition(pos=>resolve(Number.isFinite(pos?.coords?.latitude)&&Number.isFinite(pos?.coords?.longitude)),()=>resolve(false),{enableHighAccuracy:false,maximumAge:60000,timeout:12000})}catch{resolve(false)}
+ });
+}
+async function firstUseActivateDeviceSettings(uid,epoch){
+ const current=()=>cloudUser?.id===uid&&cloudAuthGeneration===epoch&&termsAccepted();
+ if(!current())return;
+ // Start the native notification permission request synchronously from the confirmation click.
+ let permission=null;
+ try{if(pushSupported())permission=Notification.permission==='default'?Notification.requestPermission():Promise.resolve(Notification.permission)}catch{}
+ pushSavePrefs({categories:Object.keys(pushKinds),backgroundSound:true});
+ laukurReceiptSetPref('request','on');laukurReceiptSetPref('arrival','on');if(laukurReceiptVibrationSupported())laukurReceiptSetPref('vibration','on');
+ pushPaint();
+ let granted=false;try{granted=!!permission&&await permission==='granted'}catch{}
+ if(!current())return;
+ // Do not open two browser permission prompts simultaneously. GPS preferences are enabled only after a successful location request.
+ const gpsPromise=firstUseDeviceGPSPermission();
+ const pushPromise=(async()=>{
+  if(!granted||!current())return false;
+  try{
+   if(!pushDevice&&(!pushRegistration||!pushPublicKey))await pushPrepare();
+   if(!current())return false;
+   if(pushDevice){try{await pushWorker('settings',{state:pushState()});if(!current())return false;pushSyncNeeded=true;await pushSyncServer()}catch{if(current()){pushSyncNeeded=true;pushMessage='Neizdevās atjaunot paziņojumus. Pārbaudi profila iestatījumus.'}}}
+   else await pushEnable();
+   return current()&&!!pushDevice&&!pushSyncNeeded;
+  }catch{return false}
+ })();
+ const gpsOK=await gpsPromise;if(!current())return;
+ if(gpsOK){
+  // The confirmation explicitly covers public point updates and reciprocal, time-limited sharing. Existing eligibility guards remain unchanged.
+  salePointAutoRemember(true);livePickupPrefWrite('seller-share','on');livePickupPrefWrite('map-visible','on');livePickupPrefWrite('queue-visible','on');
+  void livePickupRememberSharing(true);
+  salePointPaint();livePickupPaintDefaultSharing();livePickupLastPoll=0;livePickupDraw();livePickupPoll(true);
+  if(page===0&&!mapLocating&&!mapUserPoint)locateOnMap(false);
+  void salePointAutoScan();reciprocalPickupTick();
+ }
+ const notificationOK=await pushPromise;if(!current())return;
+ const sounds=$('profileFold-sounds');if(sounds)sounds.outerHTML=laukurReceiptSoundSettingsHTML();pushPaint();
+ const sellerShare=$('reciprocalSellerShare');if(sellerShare)sellerShare.checked=reciprocalSellerEnabled();
+ if(!notificationOK||!gpsOK){
+  const messages=[];if(!notificationOK)messages.push('Fona paziņojumus neizdevās ieslēgt. Pārbaudi ierīces atļaujas vai sadaļu Profils → Paziņojumi un skaņas.');
+  if(!gpsOK)messages.push('GPS atrašanās vietu neizdevās noteikt. GPS kopīgošanas iestatījumi netika mainīti. Pārbaudi atrašanās vietas atļauju un mēģini vēlreiz.');
+  void laukurAlert(messages.join('\n\n'),{title:'Daļa iestatījumu nav ieslēgti'});
+ }
 }
 function firstUseCard(topic,heading,body='',action=null){
  const button=(value,label,icon)=>'<button type="button" class="first-use-action '+(value==='skipped'?'first-use-skip':'first-use-accept')+'" aria-label="'+esc(label)+'" title="'+esc(label)+'" onclick="firstUseSet(\''+topic+'\',\''+value+'\')"><span aria-hidden="true">'+icon+'</span></button>';
@@ -508,7 +576,7 @@ function firstUseBubblePaint(){
 function firstUseSettingsContent(){
  if(!cloudUser||!termsAccepted())return '';
  const on=firstUseValue('choice')==='on',pending=Object.keys(firstUsePendingState(cloudUser.id)).length;
- return '<label class="first-use-setting"><input type="checkbox" '+(on?'checked':'')+' onchange="firstUseSet(\'choice\',this.checked?\'on\':\'off\')"><span>Palīdzība pirmajā lietošanas reizē</span></label>'+(on?'<div class="first-use-replay"><button type="button" class="edit-repeat" onclick="firstUseReplay(\'nearby\')">Atkārtot: Apkārtnē</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'point\')">Atkārtot: Pārdošanas punkts</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'product\')">Atkārtot: Produkta publicēšana</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'route\')" '+(activeDrive||activeDriveStarting?'disabled title="Pieejams pēc brauciena"':'')+'>Atkārtot: Pa ceļam</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'reservation\')" '+(activeDrive||activeDriveStarting?'disabled title="Pieejams pēc brauciena"':'')+'>Atkārtot: Rezervēšana</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'purchase\')" '+(activeDrive||activeDriveStarting?'disabled title="Pieejams pēc brauciena"':'')+'>Atkārtot: Pirkumi</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'sellerStatus\')" '+(activeDrive||activeDriveStarting?'disabled title="Pieejams pēc brauciena"':'')+'>Atkārtot: Pārdošanas pieejamība</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'sellerGps\')" '+(activeDrive||activeDriveStarting?'disabled title="Pieejams pēc brauciena"':'')+'>Atkārtot: GPS automātika</button></div>':'')+(pending?'<small role="status">Izvēle saglabāta šajā ierīcē.</small><button type="button" class="edit-repeat" onclick="firstUseFlush()">Sinhronizēt ar kontu</button>':'');
+ return '<label class="first-use-setting"><input type="checkbox" '+(on?'checked':'')+' onchange="firstUseSet(\'choice\',this.checked?\'on\':\'off\')"><span>Palīdzība pirmajā lietošanas reizē</span></label><button type="button" class="edit-repeat" onclick="firstUseDeviceOffer(true)" '+(activeDrive||activeDriveStarting?'disabled':'')+'>Ieslēgt paziņojumus un GPS</button>'+(on?'<div class="first-use-replay"><button type="button" class="edit-repeat" onclick="firstUseReplay(\'nearby\')">Atkārtot: Apkārtnē</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'point\')">Atkārtot: Pārdošanas punkts</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'product\')">Atkārtot: Produkta publicēšana</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'route\')" '+(activeDrive||activeDriveStarting?'disabled title="Pieejams pēc brauciena"':'')+'>Atkārtot: Pa ceļam</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'reservation\')" '+(activeDrive||activeDriveStarting?'disabled title="Pieejams pēc brauciena"':'')+'>Atkārtot: Rezervēšana</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'purchase\')" '+(activeDrive||activeDriveStarting?'disabled title="Pieejams pēc brauciena"':'')+'>Atkārtot: Pirkumi</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'sellerStatus\')" '+(activeDrive||activeDriveStarting?'disabled title="Pieejams pēc brauciena"':'')+'>Atkārtot: Pārdošanas pieejamība</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'sellerGps\')" '+(activeDrive||activeDriveStarting?'disabled title="Pieejams pēc brauciena"':'')+'>Atkārtot: GPS automātika</button></div>':'')+(pending?'<small role="status">Izvēle saglabāta šajā ierīcē.</small><button type="button" class="edit-repeat" onclick="firstUseFlush()">Sinhronizēt ar kontu</button>':'');
 }
 function firstUseSettingsHTML(){return cloudUser&&termsAccepted()?'<div id="firstUseSettings">'+firstUseSettingsContent()+'</div>':''}
 function firstUsePaint(){
@@ -3275,7 +3343,7 @@ function laukurPromptDialog(){
  dialog.addEventListener('close',laukurPromptClosed);
  return dialog;
 }
-function laukurPromptRespond(accepted){const req=laukurPromptActive,dialog=$('laukurPromptDialog');if(!req||!dialog?.open)return;req.accepted=accepted===true;dialog.close()}
+function laukurPromptRespond(accepted){const req=laukurPromptActive,dialog=$('laukurPromptDialog');if(!req||!dialog?.open)return;req.accepted=accepted===true&&laukurPromptCurrent(req);if(req.accepted&&typeof req.onConfirm==='function'){try{req.onConfirm()}catch(e){console.warn('KlauKur: apstiprinājuma darbība neizdevās')}}dialog.close()}
 function laukurPromptClosed(){
  const req=laukurPromptActive;if(!req)return;laukurPromptActive=null;laukurPromptCooling=true;
  req.resolve(req.accepted===true&&laukurPromptCurrent(req));
@@ -3296,7 +3364,7 @@ function laukurPromptPump(){
 }
 function laukurPrompt(text,confirm,options={}){
  const message=String(text);if(confirm&&[laukurPromptActive,...laukurPromptQueue].some(r=>r?.confirm&&r.text===message))return Promise.resolve(false);
- return new Promise(resolve=>{laukurPromptQueue.push({text:message,confirm,title:options.title||(confirm?'Apstiprini darbību':'Paziņojums'),cancelLabel:options.cancelLabel||'Atcelt',confirmLabel:options.confirmLabel||(confirm?'Apstiprināt':'Labi'),anchor:options.anchor||laukurPromptAnchor(),uid:cloudUser?.id,epoch:cloudAuthGeneration,accepted:false,resolve});laukurPromptPump()});
+ return new Promise(resolve=>{laukurPromptQueue.push({text:message,confirm,title:options.title||(confirm?'Apstiprini darbību':'Paziņojums'),cancelLabel:options.cancelLabel||'Atcelt',confirmLabel:options.confirmLabel||(confirm?'Apstiprināt':'Labi'),anchor:options.anchor||laukurPromptAnchor(),uid:cloudUser?.id,epoch:cloudAuthGeneration,accepted:false,onConfirm:typeof options.onConfirm==='function'?options.onConfirm:null,resolve});laukurPromptPump()});
 }
 function laukurConfirm(text,options){return laukurPrompt(text,true,options)}
 function laukurAlert(text,options){return laukurPrompt(text,false,options)}

@@ -349,7 +349,7 @@ let demoProfileExpanded=false;
 const firstUseMeta={choice:'laukur_first_help_v1_choice',nearby:'laukur_first_help_v1_nearby',point:'laukur_first_help_v1_point',product:'laukur_first_help_v1_product',route:'laukur_first_help_v1_route'};
 const firstUseAllowed={choice:['on','off'],nearby:['started','skipped','done'],point:['started','skipped','done'],product:['started','skipped','done'],route:['started','skipped','done']};
 const firstUsePending=new Map(),firstUseSaving=new Set();
-let firstUseReadyUid=null,firstUsePromptUid=null,firstUseTimer=null;
+let firstUseReadyUid=null,firstUsePromptUid=null,firstUseTimer=null,firstUseCompactKey=null;
 function firstUsePendingState(uid){
  if(!firstUsePending.has(uid)){
   let raw={};try{raw=JSON.parse(localStorage.getItem('laukur-first-help-pending-v1:'+uid)||'{}')||{}}catch{}
@@ -386,7 +386,7 @@ async function firstUseFlush(uid=cloudUser?.id){
   }
  }catch{}finally{firstUseSaving.delete(uid);if(cloudUser?.id===uid)firstUsePaint()}
 }
-function firstUseReset(){firstUseReadyUid=null;firstUsePromptUid=null;clearTimeout(firstUseTimer);firstUseTimer=null}
+function firstUseReset(){firstUseCompactKey=null;firstUseReadyUid=null;firstUsePromptUid=null;clearTimeout(firstUseTimer);firstUseTimer=null}
 function firstUseReady(uid){if(cloudUser?.id!==uid)return;firstUseReadyUid=uid;void firstUseFlush(uid);firstUseSchedule()}
 function firstUseSchedule(){
  if(!cloudUser||firstUseReadyUid!==cloudUser.id||firstUseValue('choice')||firstUsePromptUid===cloudUser.id||firstUseTimer!==null)return;
@@ -444,18 +444,46 @@ function firstUseTopicContent(topic,context){
 }
 function firstUseTopicHTML(topic,context){
  if(!cloudUser||!termsAccepted())return '';
- // Non-layout marker: the actual bubble lives once in the header.
+ // Non-layout marker: the actual bubble lives in an independent floating layer.
  return '<span hidden aria-hidden="true" data-first-help="'+topic+'" data-first-context="'+context+'"></span>';
+}
+// The floating help layer uses coordinates only, never changes the header or map layout.
+function firstUsePlacement(viewWidth,header,row,brand,actions,mode,compact=false){
+ const limit=Math.max(0,viewWidth),leftBound=Math.max(8,header.left+8),rightBound=Math.min(limit-8,header.right-8);
+ const gapLeft=brand?brand.right+10:leftBound,gapRight=actions?actions.left-10:rightBound,gap=gapRight-gapLeft;
+ if(limit>=850&&gap>=400){
+  const width=Math.min(compact?116:540,gap);
+  return {left:(gapLeft+gapRight-width)/2,top:Math.max(4,row.top),width,nearHeader:true};
+ }
+ const width=Math.max(0,Math.min(compact?116:540,rightBound-leftBound));
+ return {left:compact?leftBound:(leftBound+rightBound-width)/2,top:Math.max(8,header.bottom+7,mode?mode.bottom+7:0),width,nearHeader:false};
+}
+function firstUseBubblePosition(){
+ const host=$('firstUseBubble');if(!host||host.hidden)return;
+ const header=document.querySelector('body>header'),row=header?.querySelector('.header-top');if(!header||!row)return;
+ const brand=row.querySelector('.brand-identity'),actions=row.querySelector('.header-actions'),mode=document.querySelector('#main .nearby-mode');
+ const p=firstUsePlacement(document.documentElement.clientWidth,header.getBoundingClientRect(),row.getBoundingClientRect(),brand?.getBoundingClientRect(),actions?.getBoundingClientRect(),mode?.getBoundingClientRect(),host.dataset.compact==='true');
+ host.style.setProperty('--first-use-left',p.left+'px');host.style.setProperty('--first-use-top',p.top+'px');host.style.setProperty('--first-use-width',p.width+'px');host.dataset.nearHeader=String(p.nearHeader);
+}
+function firstUseBubbleToggle(){
+ const host=$('firstUseBubble');if(!host||host.hidden||!host._firstUseKey)return;
+ firstUseCompactKey=firstUseCompactKey===host._firstUseKey?null:host._firstUseKey;firstUseBubblePaint();
 }
 function firstUseBubblePaint(){
  const host=$('firstUseBubble');if(!host)return;
  const marker=[...document.querySelectorAll('#main [data-first-help]')].find(el=>!el.parentElement?.closest('[hidden]'));
- const html=marker&&!activeDrive&&!activeDriveStarting?firstUseTopicContent(marker.dataset.firstHelp,marker.dataset.firstContext):'';
- if(host._firstUseHTML===html)return;
- const focused=host.contains(document.activeElement);
- host._firstUseHTML=html;host.innerHTML=html;host.hidden=!html;
- if(focused&&html)host.querySelector('.first-use-copy')?.focus({preventScroll:true});
- syncResponsiveMapSize();
+ const content=marker&&!activeDrive&&!activeDriveStarting?firstUseTopicContent(marker.dataset.firstHelp,marker.dataset.firstContext):'';
+ const key=content?cloudUser.id+':'+marker.dataset.firstHelp:null;
+ if(key!==host._firstUseKey){firstUseCompactKey=null;host._firstUseKey=key}
+ const compact=!!key&&firstUseCompactKey===key;
+ const toggle='<button type="button" class="first-use-collapse" aria-label="Sakļaut padomu" title="Sakļaut padomu" onclick="firstUseBubbleToggle()">−</button>';
+ const html=compact?'<button type="button" class="first-use-restore" aria-label="Izvērst padomu" onclick="firstUseBubbleToggle()">💬 Padoms</button>':content?content.replace('<div class="first-use-actions">','<div class="first-use-actions">'+toggle):'';
+ if(host._firstUseHTML!==html){
+  const focused=host.contains(document.activeElement);
+  host._firstUseHTML=html;host.innerHTML=html;host.hidden=!html;host.dataset.compact=String(compact);
+  if(focused&&html)host.querySelector(compact?'.first-use-restore':'.first-use-copy')?.focus({preventScroll:true});
+ }
+ firstUseBubblePosition();
 }
 function firstUseSettingsContent(){
  if(!cloudUser||!termsAccepted())return '';
@@ -480,6 +508,7 @@ function firstUsePointCreated(){if(firstUseEnabled()&&firstUseValue('point')==='
 function firstUseProductPublished(){if(firstUseEnabled()&&firstUseValue('product')==='started')firstUseSet('product','done')}
 function firstUseRouteDeparted(){if(firstUseEnabled()&&firstUseValue('route')==='started')firstUseSet('route','done')}
 window.addEventListener('online',()=>{void firstUseFlush();firstUseSchedule()});
+window.addEventListener('resize',firstUseBubblePosition);window.addEventListener('scroll',firstUseBubblePosition,{passive:true});
 document.addEventListener('close',()=>firstUseSchedule(),true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)firstUseSchedule()});
 
@@ -5067,7 +5096,7 @@ async function cloudLoadProfile(){
 const LAUKUR_TERMS_VERSION='beta-0.1-2026-12-25';
 let termsUid=null,termsState='idle',termsEpoch=0,termsNewLogin=false,termsError='',termsLeaving=false;
 function termsAccepted(){return !!cloudUser&&termsUid===cloudUser.id&&termsState==='accepted'}
-function termsLock(locked){for(const node of [document.querySelector('body>header'),$('main'),$('nav')])if(node)node.inert=locked}
+function termsLock(locked){for(const node of [document.querySelector('body>header'),$('firstUseBubble'),$('main'),$('nav')])if(node)node.inert=locked}
 function termsReset(){termsEpoch++;termsUid=null;termsState='idle';termsNewLogin=false;termsError='';termsLeaving=false;termsLock(false);$('termsAgreement').checked=false;const dialog=$('termsWelcome');if(dialog.open)dialog.close();termsPaint()}
 function termsPaint(){
  const pending=termsState==='checking'||termsState==='saving'||termsLeaving,required=termsState==='required';
@@ -8809,7 +8838,7 @@ async function betaTestAdminQuality(e){
 function betaTestAdminRow(r){const task=cloudAdminData?.tasks?.find(t=>t.id===r.task_id),id=esc(r.id);return '<article class="admin-row"><div class="admin-row-top"><strong>'+esc(r.task_id+' · '+(task?.title||'Uzdevums'))+'</strong>'+betaTestBadge(r.result)+'</div><small>Kārta '+Number(r.test_round)+(task?.test_round!==r.test_round?' · Vēsture':'')+'</small><p>Ērtums: '+esc(r.rating==null?'Nav vērtēts':r.rating+'/5')+'</p>'+(r.note?'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(r.note)+'</p>':'')+'<small>'+esc(cloudAdminDate(r.created_at))+' · '+esc(diagnosticSections[r.section]||r.section)+' · '+esc(({phone:'Telefons',tablet:'Planšete',desktop:'Dators',unknown:'Nezināma ierīce'})[r.device]||r.device)+' · '+esc(r.browser)+' · '+esc(r.client_version)+' · Testētājs '+esc(String(r.tester_id||'').slice(0,8))+'</small><form class="admin-problem-form" data-id="'+id+'" onsubmit="betaTestAdminStatus(event)"><label>Statuss<select name="status">'+Object.entries(betaTestReview).map(([v,l])=>'<option value="'+v+'" '+(r.review_status===v?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label><button type="submit">Saglabāt</button><small role="status"></small></form>'+betaTestAdminQualityForm(r)+'</article>'}
 async function betaTestAdminStatus(e){e.preventDefault();const f=e.currentTarget,id=f.dataset.id,value=f.elements.status.value,button=f.querySelector('button'),msg=f.querySelector('[role=status]'),uid=cloudUser?.id,v=cloudAdminVersion;if(!uid||!cloudAdminAllowed||!salePointUUID(id)||!Object.hasOwn(betaTestReview,value)||button.disabled)return;button.disabled=true;try{const {data,error}=await cloudClient.from('laukur_beta_reports').update({review_status:value}).eq('id',id).select('id').maybeSingle();if(error||!data)throw error||Error('not updated');if(cloudUser?.id===uid&&v===cloudAdminVersion&&cloudAdminSection==='betaTests')cloudAdminLoad(true)}catch{if(cloudUser?.id===uid&&v===cloudAdminVersion){msg.textContent='Neizdevās saglabāt.';button.disabled=false}}}
 
-document.addEventListener('click',panelMotionCapture,true);refreshDemoPublications();filterPreferenceRestore();applyLaukurTheme();if(location.hash==='#profile')page=4;render();syncMapNavHeight();if(typeof ResizeObserver!=='undefined'){const navSizeObserver=new ResizeObserver(syncMapNavHeight);navSizeObserver.observe($('nav'));const mapSizeObserver=new ResizeObserver(syncResponsiveMapSize);mapSizeObserver.observe($('main'))}window.addEventListener('resize',()=>{syncMapNavHeight();syncResponsiveMapSize();routeDockSchedule()});connectionInstall();cloudInit();setInterval(connectionTick,5000);setInterval(diagnosticFlush,30000);setInterval(applyLaukurTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyLaukurTheme()});setInterval(()=>{cloudQuickTick();paintApprovalDeadlines();cloudReviewPromptTick()},250);setInterval(cloudQuickCheckNew,5000);setInterval(syncSellerAvailability,15000);setInterval(salePointHeartbeat,45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){laukurToastExpire();mapLocationStatusPaint();laukurErrorPulse();salePointHeartbeat();if(page===3&&cloudUser)salePointLoad()}});setInterval(cloudPresenceHeartbeat,25000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadWatches()},15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations(false)},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPresenceHeartbeat();if(!cloudUser&&cloudReady&&!document.hidden&&page===0)cloudLoadMarket();if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();cloudLoadWatches();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudReady&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);
+document.addEventListener('click',panelMotionCapture,true);refreshDemoPublications();filterPreferenceRestore();applyLaukurTheme();if(location.hash==='#profile')page=4;render();syncMapNavHeight();if(typeof ResizeObserver!=='undefined'){const helpHeaderObserver=new ResizeObserver(firstUseBubblePosition);const helpHeader=document.querySelector('body>header');if(helpHeader)helpHeaderObserver.observe(helpHeader);const navSizeObserver=new ResizeObserver(syncMapNavHeight);navSizeObserver.observe($('nav'));const mapSizeObserver=new ResizeObserver(syncResponsiveMapSize);mapSizeObserver.observe($('main'))}window.addEventListener('resize',()=>{syncMapNavHeight();syncResponsiveMapSize();routeDockSchedule()});connectionInstall();cloudInit();setInterval(connectionTick,5000);setInterval(diagnosticFlush,30000);setInterval(applyLaukurTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyLaukurTheme()});setInterval(()=>{cloudQuickTick();paintApprovalDeadlines();cloudReviewPromptTick()},250);setInterval(cloudQuickCheckNew,5000);setInterval(syncSellerAvailability,15000);setInterval(salePointHeartbeat,45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){laukurToastExpire();mapLocationStatusPaint();laukurErrorPulse();salePointHeartbeat();if(page===3&&cloudUser)salePointLoad()}});setInterval(cloudPresenceHeartbeat,25000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadWatches()},15000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudChatLoad()},10000);setInterval(()=>{if(cloudUser&&!document.hidden)cloudLoadReservations(false)},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudPresenceHeartbeat();if(!cloudUser&&cloudReady&&!document.hidden&&page===0)cloudLoadMarket();if(cloudUser&&!document.hidden){cloudLoadReservations();cloudChatLoad();cloudLoadWatches();if(page===0||page===1)cloudLoadMarket();if(page===3)cloudLoadProducts()}});setInterval(()=>{if(cloudReady&&(page===0||page===1)&&!document.hidden)cloudLoadMarket()},45000);
 
 function transactionNumberHTML(number){
  if(!/^KK-\d{4}-\d{4}-\d{4}$/.test(number||''))return '';

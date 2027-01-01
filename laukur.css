@@ -1240,10 +1240,9 @@ html[data-laukur-theme=dark] #brandPulseDialog button{background:#33764d!importa
 body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step="2"]{overflow:hidden}
 body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step="2"] .nearby-sheet-body{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 @media(max-width:360px){#routeFlowSheet[data-step="5"] .nearby-sheet-head h2{font-size:15px}#routeFlowSheet .route-choice-confirm{padding-inline:7px}}
-/* The number by Pirkumi counts plans; the red Pārdot number counts actionable seller tasks. */
+/* The number by Pirkumi counts plans. */
 nav .nav-number-badge{position:absolute;top:-3px;left:calc(100% - 5px);min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border:1px solid #fff;border-radius:20px;font-size:10px;font-weight:750;line-height:1;color:white;pointer-events:none}
 nav .nav-number-badge[hidden]{display:none!important}
-nav .nav-attention-badge{background:#b91c1c}
 nav .nav-trip-badge{background:#28613d}
 .saved-trip-google{display:grid;gap:8px;margin:10px 0}
 .saved-trip-google-link{display:block;text-align:center;padding:12px;border-radius:12px;background:var(--app-night-action,#28613d);color:#fff!important;font-size:14px;font-weight:700;text-decoration:none}
@@ -1340,10 +1339,10 @@ body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step
 #cloudSeasonWatches .cloud-season-bell{display:inline-flex;align-items:center;justify-content:center;color:var(--app-night-green,#397442);width:24px;height:24px;flex:none}
 #cloudSeasonWatches .cloud-season-bell svg{width:22px;height:22px}
 
-/* Seller presence is separate from the account availability mode. */
-nav .profile-seller-dot{position:absolute;top:0;right:-5px;width:11px;height:11px;border:2px solid white;border-radius:50%;background:#c74141;pointer-events:none}
-nav .profile-seller-dot[data-state="active"]{background:#35a75a}
-nav .profile-seller-dot[hidden]{display:none}
+/* Account availability and sale-point presence use the same status-dot styling. */
+nav .nav-status-dot{position:absolute;top:0;right:-5px;width:11px;height:11px;border:2px solid white;border-radius:50%;background:#c74141;pointer-events:none}
+nav .nav-status-dot[data-state="active"]{background:#35a75a}
+nav .nav-status-dot[hidden]{display:none}
 .profile-status-label{font-size:11px;white-space:nowrap;color:var(--app-night-muted,#526b55)}
 .sale-point-auto-setting{display:flex;align-items:flex-start;gap:8px;margin:12px 0;font-size:13px;font-weight:600}
 .sale-point-auto-setting input{width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:#397442}

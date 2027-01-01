@@ -373,7 +373,7 @@ function buildLaukurGuide(signedIn){
  }
  steps.push(mapStep('Kartes iestatījumi','Zobratiņā vari paslēpt kartes piedāvājumus, ieslēgt vai izslēgt testa datus un mainīt gaišo vai tumšo režīmu.',['.nearby-tools-left .nearby-tool','.map-theme-setting','.nearby-sheet-head'],'settings',{gearForeground:true}));
  if(signedIn){
-  steps.push(mapStep('Sarakste un paziņojumi','Augšējā joslā atver saraksti un paziņojumus par rezervācijām. Pārdevējam jauns pieprasījums parādās arī pie Pārdot ikonas.',['.header-actions']));
+  steps.push(mapStep('Sarakste un paziņojumi','Augšējā joslā atver saraksti un paziņojumus par rezervācijām. Pārdevējs jaunus pieprasījumus var pārskatīt sadaļā Pārdot.',['.header-actions']));
   steps.push({page:4,title:'Tavs konts un maksājumi',description:'Profilā redzi kontu, vērtējumus un sekošanas iestatījumus. Beta testa maksājumiem, ja pieejams, vari pievienot testa pircēja karti vai testa pārdevēja kontu.',selectors:['.stripe-wallet-entry','#profileFold-account .profile-fold-head','[data-guide-nav="4"]']});
   steps.push({page:4,title:'KlauKur iestatījumi',description:'Profilā vari regulēt paziņojumu skaņas un vibrāciju, izskatu un lietotnes valodu. KlauKur iestatījumu beigās vienmēr vari atkārtoti atvērt šo pamācību.',selectors:['#profileFold-settings .guide-entry','#profileFold-settings .profile-fold-head','#profileFold-sounds .profile-fold-head'],profileSettings:true});
  }else{
@@ -546,7 +546,9 @@ function laukurErrorNotice(key,message){const previous=laukurActiveErrors.get(ke
 function laukurToastExpire(){const host=$('laukurStatusToast');if(laukurToastUntil&&Date.now()>=laukurToastUntil){laukurToastUntil=0;if(host){host.hidden=true;host.textContent=''}}}
 function laukurStatusToast(message){if(!message||document.hidden)return;let host=$('laukurStatusToast');if(!host){host=document.createElement('div');host.id='laukurStatusToast';host.setAttribute('role','status');host.setAttribute('aria-live','polite');document.body.appendChild(host)}host.textContent=message;host.hidden=false;clearTimeout(laukurToastTimer);laukurToastUntil=Date.now()+1000;laukurToastTimer=setTimeout(laukurToastExpire,1000)}
 function profilePaintAccountStatus(){
- const status=profileAccountStatus(),point=cloudUser&&salePointsReady&&!salePointsError&&salePoints.length&&cloudOwnScheduleReady?(salePoints.some(salePointActive)?'active':'inactive'):null,nav=$('profileSellerDot'),button=document.querySelector('[data-guide-nav="4"]');if(profileLastPointUid!==cloudUser?.id){profileLastPointUid=cloudUser?.id;profileLastPointNotice=null}if(point&&profileLastPointNotice&&point!==profileLastPointNotice)laukurStatusToast(point==='active'?'Pārdošanas punkts aktīvs':'Pārdošanas punkts neaktīvs');profileLastPointNotice=point;if(nav){nav.hidden=!point;nav.dataset.state=point||'';if(button)button.setAttribute('aria-label',uiText('nav.profile')+(point?' · Pārdošanas punkts '+(point==='active'?'aktīvs':'neaktīvs'):''))}const el=$('profileAccountStatus');if(!el)return;el.className='profile-account-status '+status.state;el.textContent=status.icon;el.setAttribute('aria-label',status.label);el.title=status.label;const label=$('profileAccountStatusLabel');if(label)label.textContent=status.state==='unknown'?'Pārbauda':status.state==='active'?'Aktīvs':'Neaktīvs';
+ const status=profileAccountStatus(),state=cloudUser&&status.state!=='unknown'?status.state:null;
+ paintNavStatus('profileSellerDot',document.querySelector('[data-guide-nav="4"]'),state,uiText('nav.profile'),'Profils');
+ const el=$('profileAccountStatus');if(!el)return;el.className='profile-account-status '+status.state;el.textContent=status.icon;el.setAttribute('aria-label',status.label);el.title=status.label;const label=$('profileAccountStatusLabel');if(label)label.textContent=status.state==='unknown'?'Pārbauda':status.state==='active'?'Aktīvs':'Neaktīvs';
 }
 function profileAccountHeading(){
  const p=cloudProfile,meta=cloudUser?.user_metadata||{},name=String(p?.display_name||meta.full_name||meta.name||'').trim().slice(0,200)||'Mans profils';
@@ -3204,7 +3206,7 @@ else if(page===0){h=nearbyPage()}else if(page===1){h=routePage()}
 else if(page===2){h=reservationPage()}
 else if(page===3){h=sellPage()}
 else if(page===5){h=cloudAdminPage()}
-else h=profilePage(); if(workspaceOverlay)h=workspacePanelHTML(h,panelKey);updateInboxBadges();$('main').innerHTML=h;panelMotionAfter(motionPrevious);if($('workspacePanelBody'))$('workspacePanelBody').scrollTop=panelScroll;if($('nearbySheetBody'))$('nearbySheetBody').scrollTop=sheetScroll;if(cityFocus&&$('nearbyCity')){const field=$('nearbyCity');field.focus({preventScroll:true});if(citySelection)field.setSelectionRange(...citySelection)}mountMap();mountPickupMap();$('nav').innerHTML=[[0,'🗺️','nav.map'],[2,'🧺','nav.purchases'],[4,'👤','nav.profile'],[3,'➕','nav.sell']].map(([n,icon,label])=>'<button type="button" data-guide-nav="'+n+'" '+(n===3?'class="sell-nav" id="sellNavButton" ':n===2?'id="purchaseNavButton" ':'')+(page===n||n===0&&page===1||page===5&&n===4?'aria-current="page" ':'')+'onclick="'+('workspaceNavAction('+n+')')+'"><b aria-hidden="true">'+([2,3].includes(n)?'<span class="sell-nav-icon">'+icon+'<span class="nav-number-badge '+(n===3?'nav-attention-badge':'nav-trip-badge')+'" id="'+(n===3?'sellNavDot':'purchaseNavBadge')+'" hidden></span></span>':n===4?'<span class="sell-nav-icon">'+icon+'<span id="profileSellerDot" class="profile-seller-dot" hidden></span></span>':icon)+'</b>'+uiHTML(label)+'</button>').join('');paintSellNavBadge();paintPurchaseNavBadge();profilePaintAccountStatus();paintPurchaseRefreshState();syncMapNavHeight();sellPriceAdviceSchedule();if(isNearby&&!guideIsActive())maybeInitialMapLocation();scheduleGuideLayout()}
+else h=profilePage(); if(workspaceOverlay)h=workspacePanelHTML(h,panelKey);updateInboxBadges();$('main').innerHTML=h;panelMotionAfter(motionPrevious);if($('workspacePanelBody'))$('workspacePanelBody').scrollTop=panelScroll;if($('nearbySheetBody'))$('nearbySheetBody').scrollTop=sheetScroll;if(cityFocus&&$('nearbyCity')){const field=$('nearbyCity');field.focus({preventScroll:true});if(citySelection)field.setSelectionRange(...citySelection)}mountMap();mountPickupMap();$('nav').innerHTML=[[0,'🗺️','nav.map'],[2,'🧺','nav.purchases'],[4,'👤','nav.profile'],[3,'➕','nav.sell']].map(([n,icon,label])=>'<button type="button" data-guide-nav="'+n+'" '+(n===3?'class="sell-nav" id="sellNavButton" ':n===2?'id="purchaseNavButton" ':'')+(page===n||n===0&&page===1||page===5&&n===4?'aria-current="page" ':'')+'onclick="'+('workspaceNavAction('+n+')')+'"><b aria-hidden="true">'+(n===2?'<span class="sell-nav-icon">'+icon+'<span class="nav-number-badge nav-trip-badge" id="purchaseNavBadge" hidden></span></span>':[3,4].includes(n)?'<span class="sell-nav-icon">'+icon+'<span id="'+(n===3?'sellNavDot':'profileSellerDot')+'" class="nav-status-dot" hidden></span></span>':icon)+'</b>'+uiHTML(label)+'</button>').join('');paintSellNavBadge();paintPurchaseNavBadge();profilePaintAccountStatus();paintPurchaseRefreshState();syncMapNavHeight();sellPriceAdviceSchedule();if(isNearby&&!guideIsActive())maybeInitialMapLocation();scheduleGuideLayout()}
 function rememberReservationGroup(el){
   const key=el.dataset.group;if(el.open)openReservationGroups.add(key);else openReservationGroups.delete(key)
 }
@@ -3259,17 +3261,24 @@ function sellerExpiredCount(){
  const links=salePointLinks.filter(l=>products.has(l.product_id)),linked=new Set(links.map(l=>l.product_id));
  return links.filter(l=>l.enabled&&expired(l.available_until)).length+[...products.values()].filter(p=>!linked.has(p.id)&&p.is_active&&expired(p.available_until)).length;
 }
-function sellerAttentionCount(){
- if(!cloudUser)return 0;
- const exp=sellerExpiredCount();
- const reviews=cloudReviewReady?cloudOrders.filter(o=>o.seller_id===cloudUser.id&&o.status==='received'&&!cloudReviewMine(o.id)).length:0;
- return sellRequestCount()+exp+reviews;
-}
 function purchaseTripCount(){return cloudUser&&cloudOrdersReady?(buyerTripsReady?buyerPurchaseGroups().planned.length:0)+(cloudTrip.size?1:0):0}
 function paintNavNumber(id,buttonId,n,label,detail){
  const badge=$(id),button=$(buttonId);if(!badge||!button)return;badge.hidden=!n;badge.textContent=n>99?'99+':String(n||'');button.setAttribute('aria-label',label+(n?' · '+detail+': '+n:''));
 }
-function paintSellNavBadge(){paintNavNumber('sellNavDot','sellNavButton',sellerAttentionCount(),uiText('nav.sell'),'Jāpievērš uzmanība')}
+function paintNavStatus(id,button,state,label,statusLabel){
+ const dot=$(id);if(!dot||!button)return;dot.hidden=!state;dot.dataset.state=state||'';button.setAttribute('aria-label',label+(state?' · '+statusLabel+' '+(state==='active'?'aktīvs':'neaktīvs'):''));
+}
+function sellNavStatus(){
+ if(!cloudUser||!salePointsReady||salePointsError||!salePoints.length||!cloudOwnScheduleReady)return null;
+ return salePoints.some(salePointActive)?'active':'inactive';
+}
+function paintSellNavBadge(){
+ const point=sellNavStatus();
+ if(profileLastPointUid!==cloudUser?.id){profileLastPointUid=cloudUser?.id;profileLastPointNotice=null}
+ if(point&&profileLastPointNotice&&point!==profileLastPointNotice)laukurStatusToast(point==='active'?'Pārdošanas punkts aktīvs':'Pārdošanas punkts neaktīvs');
+ profileLastPointNotice=point;
+ paintNavStatus('sellNavDot',$('sellNavButton'),point,uiText('nav.sell'),'Pārdošanas punkts');
+}
 function paintPurchaseNavBadge(){paintNavNumber('purchaseNavBadge','purchaseNavButton',purchaseTripCount(),uiText('nav.purchases'),'Plānotie braucieni')}
 function paintSellRequestBadge(){paintSellNavBadge();const badge=$('sellRequestBadge'),sub=$('sellRequestSubtitle');if(badge)badge.innerHTML=sellRequestBadge();if(sub)sub.textContent=sellRequestSubtitle()}
 function sellPointCount(){return cloudUser&&salePointsReady?salePoints.length:null}

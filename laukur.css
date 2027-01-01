@@ -1416,8 +1416,29 @@ body>header .brand-identity .brand-icon-button{flex:0 0 max(20%,44px)}
 body>header .brand-identity .brand-wordmark-button{flex:1 1 0}
 body>header .brand-identity .brand-icon-button svg,body>header .brand-identity .brand-wordmark-button svg{width:100%;height:100%;max-height:44px}
 
-/* First-use guidance stays in the relevant panel and never blocks its controls. */
-.first-use-card{border:1px solid var(--app-night-line,#d4e5cf);background:var(--app-night-control,#edf4e9);border-radius:12px;padding:11px 12px;margin:0 0 10px;color:var(--app-night-text,#23432e);font-size:13px;line-height:1.45}
-.first-use-card strong{display:block;font-size:14px}.first-use-card p{margin:5px 0 8px}
-.first-use-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:8px}.first-use-actions button{width:auto;min-height:36px;font-size:12px;padding:7px 12px}
-.first-use-setting{display:flex;gap:8px;align-items:center;margin:10px 0}.first-use-setting input{width:auto;flex-shrink:0;margin:0}.first-use-replay{display:flex;flex-wrap:wrap;gap:6px}.first-use-replay button{width:auto}.first-use-form-note{font-size:13px;line-height:1.4;color:var(--app-night-muted,#526b55);margin:0 0 8px}
+/* Conversational first-use help: a single, compact header surface, never in the working panel. */
+#firstUseBubble[hidden]{display:none!important}
+.first-use-host{flex:0 1 540px;min-width:0;width:min(100%,540px);margin:0 auto;position:relative;align-self:center}
+.first-use-chat,.first-use-modal-chat{position:relative;isolation:isolate;border:1px solid var(--app-night-line,#d4e5cf);background:var(--app-night-card,#fff);color:var(--app-night-text,#23432e);border-radius:17px 17px 17px 5px;box-shadow:0 3px 12px #112c2430}
+.first-use-chat{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 8px 7px 12px}
+.first-use-chat::before{content:'';position:absolute;z-index:-1;left:-6px;top:15px;width:10px;height:10px;background:inherit;border-left:1px solid var(--app-night-line,#d4e5cf);border-bottom:1px solid var(--app-night-line,#d4e5cf);transform:rotate(45deg);border-radius:0 0 0 2px}
+.first-use-copy{min-width:0;max-height:clamp(54px,22dvh,120px);overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere;line-height:1.28;font-size:12px;padding:2px 0}
+.first-use-copy strong{display:block;font-size:13px;font-weight:700;line-height:1.25}
+.first-use-copy p{margin:3px 0 0}
+.first-use-copy:focus-visible{outline:2px solid var(--app-night-greenBorder,#28613d);outline-offset:1px;border-radius:4px}
+.first-use-actions{display:flex;align-items:center;gap:4px;align-self:start;flex-shrink:0}
+body>header .first-use-action{display:grid;place-items:center;flex:none;width:36px;height:36px;min-width:36px;margin:0;padding:0;border-radius:50%;font:600 19px/1 system-ui}
+body>header .first-use-accept{background:var(--app-night-action,#28613d);border-color:transparent;color:#fff}
+body>header .first-use-skip{background:transparent;color:var(--app-night-muted,#526b55);border:1px solid var(--app-night-line,#d4e5cf);font-size:23px}
+body>header .first-use-action:focus-visible{outline:2px solid var(--app-night-greenBorder,#28613d);outline-offset:2px}
+.first-use-modal-chat{padding:9px 12px;margin:0 0 10px;font-size:13px;line-height:1.35;box-shadow:none}.first-use-modal-chat p{margin:0}
+@media(max-width:849px){
+ body>header .header-top:has(#firstUseBubble:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:7px}
+ body>header .header-top:has(#firstUseBubble:not([hidden])) .brand-identity{grid-column:1;grid-row:1;width:min(176px,100%)}
+ body>header .header-top:has(#firstUseBubble:not([hidden])) .header-actions{grid-column:2;grid-row:1}
+ #firstUseBubble:not([hidden]){grid-column:1/-1;grid-row:2;justify-self:center;max-width:540px;width:100%}
+ .first-use-chat::before{left:20px;top:-6px;transform:rotate(135deg)}
+}
+@media(max-width:370px){.first-use-chat{gap:5px;padding-inline:9px 6px}.first-use-actions{gap:3px}body>header .first-use-action{width:34px;height:34px;min-width:34px}}
+@media(max-height:500px){.first-use-copy{max-height:58px}.first-use-chat{padding-block:5px}}
+.first-use-setting{display:flex;gap:8px;align-items:center;margin:10px 0}.first-use-setting input{width:auto;flex-shrink:0;margin:0}.first-use-replay{display:flex;flex-wrap:wrap;gap:6px}.first-use-replay button{width:auto}

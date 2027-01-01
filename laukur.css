@@ -1449,3 +1449,8 @@ html #laukurPromptDialog.first-use-prompt{background:var(--first-use-bg);color:v
 
 
 #profileSellerAvailabilityPanel[hidden]{display:none!important}
+
+/* Authentication feedback belongs next to the submit action, not below the form. */
+.cloud-auth-form .cloud-status{margin:8px 0;overflow-wrap:anywhere;line-height:1.4}
+.cloud-auth-form .cloud-status:empty{margin:0;min-height:0}
+.cloud-auth-form .cloud-auth-error{color:var(--app-night-red,#b42318);font-weight:600}

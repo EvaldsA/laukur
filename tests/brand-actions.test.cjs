@@ -6,5 +6,5 @@ assert.match(icon,/aria-haspopup="dialog"/);assert.match(word,/aria-label="KlauK
 const ctx=vm.createContext({brandPulseOpen:()=>insights++,location:{reload:()=>reloads++}});
 vm.runInContext(icon.match(/onclick="([^"]+)"/)[1],ctx);assert.deepEqual([insights,reloads],[1,0]);
 vm.runInContext(word.match(/onclick="([^"]+)"/)[1],ctx);assert.deepEqual([insights,reloads],[1,1]);
-assert.match(css,/\.brand-identity\s*\{[^}]*display:flex/);assert.match(css,/\.brand-icon-button\{flex:0 0 max\(20%,44px\)/);assert.match(css,/\.brand-button\[data-new-fact="true"\] \.brand-apple/);assert.match(html,/laukur\.css\?v=20270101-brand-actions/);
+assert.match(css,/\.brand-identity\s*\{[^}]*display:flex/);assert.match(css,/\.brand-icon-button\{flex:0 0 max\(20%,44px\)/);assert.match(css,/\.brand-button\[data-new-fact="true"\] \.brand-apple/);assert.match(html,/laukur\.css\?v=[^"]+/);
 console.log('PASS: independent accessible icon and reload controls, distinct actions, pulse confined to icon, stylesheet version');

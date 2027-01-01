@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.join(__dirname,'..'),js=fs.readFileSync(path.join(root,'laukur.js'),'utf8'),css=fs.readFileSync(path.join(root,'laukur.css'),'utf8');
+function fn(name){const start=js.indexOf('function '+name+'(');assert(start>=0,name);const end=js.indexOf('\nfunction ',start+1);return js.slice(start,end<0?undefined:end).split(/\n(?:let|const|async function|document\.|window\.) /)[0]}
+const nodes={profileSellerAvailabilityToggle:{attrs:{},setAttribute(k,v){this.attrs[k]=v}},profileSellerAvailabilityPanel:{hidden:true},profileSellerSchedule:{innerHTML:''},profileSalePointTracking:{innerHTML:''}};
+let scheduleLoads=0,pointLoads=0,navState=null;
+const ctx=vm.createContext({$:id=>nodes[id],document:{querySelector:()=>null},cloudUser:{id:'seller'},page:4,termsAccepted:()=>true,cloudRecovery:false,cloudOwnScheduleReady:true,cloudScheduleLoading:false,salePointsReady:true,salePointsLoading:false,cloudLoadOwnSchedule:()=>scheduleLoads++,salePointLoad:()=>pointLoads++,cloudOwnSchedule:{mode:'active',days:[]},availabilityAt:s=>s.mode==='active',cloudScheduleBusy:false,cloudScheduleEditorOpen:false,cloudScheduleDraft:{mode:'timed',hours:2},cloudScheduleMessage:'',cloudQuickStatus:()=>'Status',uiHTML:s=>s,uiText:s=>s,esc:String,paintNavStatus:(_id,_el,state)=>navState=state,salePoints:[{}],salePointAutoEnabled:()=>true,firstUseBubblePaint:()=>{},paintSellPointBadge:()=>{}});
+vm.runInContext('let profileSellerAvailabilityOpen=false;const profileFoldState={account:false,sounds:false,settings:false};'+['profileToggleSellerAvailability','profileFoldReset','profileHeading','profileSellerAvailabilityHTML','sellHeading','sellAvailabilitySummary','cloudScheduleToolbar','cloudSchedulePanel','profilePaintAccountStatus','salePointAutoSettingHTML','salePointPaint'].map(fn).join('\n'),ctx);
+function run(code){return vm.runInContext(code,ctx)}
+assert.match(run('profileHeading()'),/aria-expanded="false".*profileSellerSchedule/);
+assert.match(run('profileSellerAvailabilityHTML()'),/id="profileSellerAvailabilityPanel" hidden/);
+assert.doesNotMatch(run('sellHeading()'),/availability|Schedule/);
+const toolbar=run('cloudScheduleToolbar()');
+for(const label of ['Aktīvs bez termiņa','Aktīvs uz laiku','Aktīvs pēc grafika','Neaktīvs'])assert(toolbar.includes(label));
+assert.equal((toolbar.match(/class="cloud-mode-button/g)||[]).length,4);
+assert.match(toolbar,/cloud-mode-button active selected/);
+assert.match(toolbar,/onclick="cloudCycleActive\(\)"/);
+assert.match(run('cloudScheduleEditorOpen=true;cloudScheduleToolbar()'),/id="cloudScheduleHours"/);
+assert.match(run('cloudScheduleDraft={mode:"schedule",days:[1],start:"09:00",end:"17:00"};cloudScheduleToolbar()'),/id="cloudScheduleStart"/);
+run('profileToggleSellerAvailability()');assert.equal(nodes.profileSellerAvailabilityPanel.hidden,false);assert.equal(nodes.profileSellerAvailabilityToggle.attrs['aria-expanded'],'true');
+run('profileToggleSellerAvailability()');assert.equal(nodes.profileSellerAvailabilityPanel.hidden,true);assert.equal(scheduleLoads,0);
+run('cloudOwnScheduleReady=false;salePointsReady=false;profileToggleSellerAvailability()');assert.equal(scheduleLoads,1);assert.equal(pointLoads,1);
+run('profileFoldReset()');assert.match(run('profileHeading()'),/aria-expanded="false"/);
+run('cloudOwnScheduleReady=true;profilePaintAccountStatus()');assert.equal(navState,'active');assert.match(nodes.profileSellerSchedule.innerHTML,/Aktīvs/);
+run('cloudOwnSchedule.mode="inactive";profilePaintAccountStatus()');assert.equal(navState,'inactive');assert.match(nodes.profileSellerSchedule.innerHTML,/Neaktīvs/);
+run('salePointPaint()');assert.match(nodes.profileSalePointTracking.innerHTML,/salePointAutoToggle\(this.checked\)/);
+assert.doesNotMatch(fn('salePointHTML'),/salePointAutoSettingHTML/);
+assert.doesNotMatch(fn('cloudAuthView'),/cloudScheduleQuick|profileAvailabilityPicker/);
+assert.doesNotMatch(fn('cloudSellPage'),/cloudScheduleQuick|sellPanel==='availability'/);
+assert.match(fn('buildLaukurGuide'),/page:4,title:'Iestati pieejamību'.*profileAvailability:true/);
+assert.match(css,/#profileSellerAvailabilityPanel\[hidden\]\{display:none!important\}/);
+assert.equal(run('cloudUser=null;profileSellerAvailabilityHTML()'),'');assert.doesNotMatch(run('profileHeading()'),/profileSellerAvailabilityToggle/);
+console.log('PASS: availability only in profile, four existing modes/editors, status updates, independent toggle, GPS switch, sign-in guard and guide');

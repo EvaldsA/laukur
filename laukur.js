@@ -531,12 +531,12 @@ function buildLaukurGuide(signedIn){
   steps.push({page:2,title:'Seko pirkumiem',description:'Pirkumos redzi rezervāciju statusu, maksājumu un vēsturi. Saņemšanas brīdī pārbaudi preces; apstiprini saņemšanu klātienē. Ja jālabo summa vai ir problēma, izmanto Palīdzība.',selectors:['#cloudBuyerOrders .buyer-purchase-group','#cloudBuyerOrders','[data-guide-nav="2"]']});
   steps.push({page:3,title:'Pārdod piecos soļos',description:'Poga ＋ Pārdot atver produkta formu ar nosaukumu un ikonu, daudzumu un cenu, foto un aprakstu, adresi un derīguma termiņu, pēc tam kopsavilkumu. Ieteikumus vari pielāgot.',selectors:['.sell-menu-tile:nth-child(1)','.sell-menu','[data-guide-nav="3"]'],sellPanel:''});
   steps.push({page:3,title:'Pārvaldi pārdošanu',description:'Mani produkti rāda aktīvo piedāvājumu skaitu, ļauj rediģēt un publicēt atkārtoti. Rezervācijas pieprasījumi rāda gaidošos pieteikumus un vēsturi.',selectors:['.sell-menu','[data-guide-nav="3"]'],sellPanel:''});
-  steps.push({page:3,title:'Iestati pieejamību',description:'Aktīvs bez termiņa atstāj piedāvājumus redzamus līdz izslēgšanai. Aktīvs darbojas, kamēr KlauKur ir atvērts. Vari arī norādīt ilgumu, grafiku vai kļūt neaktīvs.',selectors:['.cloud-schedule-icons','.sell-availability-button','[data-guide-nav="3"]'],sellPanel:'availability'});
+  steps.push({page:4,title:'Iestati pieejamību',description:'Profilā izvēlies Aktīvs bez termiņa, Aktīvs uz laiku, Aktīvs pēc grafika vai Neaktīvs. Tur vari arī ieslēgt automātisku pārdošanas vietas GPS atjaunošanu, ja ir izveidots pārdošanas punkts.',selectors:['.cloud-schedule-icons','#profileSellerAvailabilityToggle','[data-guide-nav="4"]'],profileAvailability:true});
   steps.push(mapStep('Gaidāmie pircēji','Iestatījumos vari rādīt apstiprināto pircēju ierašanās laikus un mainīt auto vai teksta izmēru. Pircēja auto kartē redzams, ja viņš atļauj GPS kopīgošanu 30 minūtes pirms plānotās ierašanās.',['.live-pickup-queue-setting','#livePickupSizePreview','.live-pickup-map-settings','.nearby-tools-left'],'settings'));
  }else{
   steps.push(mapStep('Plāno braucienu pa ceļam','Sadaļā Pa ceļam vari norādīt sākumpunktu un galamērķi, atrast produktus maršruta tuvumā, izvēlēties pieturas un nosūtīt rezervācijas. Plānošanai pieraksties ar Google.',['.market-route-tab']));
   steps.push(mapStep('Pirkumi un aktīvās rezervācijas','Pieraksties, lai rezervētu produktus tūlīt vai vēlāk, plānotu braucienu un sadaļā Pirkumi sekotu darījumiem.',['[data-guide-nav="2"]']));
-  steps.push(mapStep('Pārdod savus produktus','Pēc pierakstīšanās Pārdot ļaus izveidot piedāvājumus piecos soļos, norādīt pieejamību un apstiprināt pircēju rezervācijas.',['[data-guide-nav="3"]']));
+  steps.push(mapStep('Pārdod savus produktus','Pēc pierakstīšanās Pārdot ļaus izveidot piedāvājumus piecos soļos un apstiprināt pircēju rezervācijas. Pieejamību iestati Profilā.',['[data-guide-nav="3"]']));
  }
  steps.push(mapStep('Kartes iestatījumi','Zobratiņā vari paslēpt kartes piedāvājumus, ieslēgt vai izslēgt testa datus un mainīt gaišo vai tumšo režīmu.',['.nearby-tools-left .nearby-tool','.map-theme-setting','.nearby-sheet-head'],'settings',{gearForeground:true}));
  if(signedIn){
@@ -554,7 +554,7 @@ function startLaukurGuide(){
  const dialog=$('laukurGuide');
  if(!dialog?.showModal||document.querySelector('dialog[open]'))return;
  laukurGuideUid=cloudUser?.id||null;laukurGuideSteps=buildLaukurGuide(!!cloudUser);laukurGuideIndex=0;laukurGuideSample=null;
- laukurGuideSnapshot={uid:laukurGuideUid,indexes:[...nearbySelectedIndexes],category:nearbyOpenCategory,steps:new Set(routeOpenSteps),last:routeLastPanelStep,direct:routeDirectPickup,directStops:routeDirectStops,route:routeData,settings:profileFoldState.settings};
+ laukurGuideSnapshot={uid:laukurGuideUid,indexes:[...nearbySelectedIndexes],category:nearbyOpenCategory,steps:new Set(routeOpenSteps),last:routeLastPanelStep,direct:routeDirectPickup,directStops:routeDirectStops,route:routeData,settings:profileFoldState.settings,availability:profileSellerAvailabilityOpen};
  laukurShowModal(dialog);showLaukurGuideStep();laukurGuideTimer=setInterval(()=>{if(guideIsActive()){if((cloudUser?.id||null)!==laukurGuideUid)finishLaukurGuide(false);else layoutLaukurGuide()}},350);
 }
 function showLaukurGuideStep(){
@@ -574,9 +574,10 @@ function showLaukurGuideStep(){
   if(page!==1||detail>=0||publicSeller!==null)go(1);else render();
  }else{
   if(step.profileSettings)profileFoldState.settings=true;
+  if(step.profileAvailability)profileSellerAvailabilityOpen=true;
   if(page!==step.page||detail>=0||publicSeller!==null)go(step.page);
   if(step.page===3&&typeof step.sellPanel==='string'){sellPanel=step.sellPanel;render()}
-  else if(step.profileSettings)render();
+  else if(step.profileSettings||step.profileAvailability){render();if(step.profileAvailability&&!salePointsReady&&!salePointsLoading)void salePointLoad()}
  }
  $('guideProgress').textContent=(laukurGuideIndex+1)+' / '+laukurGuideSteps.length;
  $('guideProgressBar').style.width=((laukurGuideIndex+1)/laukurGuideSteps.length*100)+'%';
@@ -661,7 +662,7 @@ function finishLaukurGuide(returnToMap=true){
  const saved=laukurGuideSnapshot;laukurGuideSnapshot=null;laukurGuideSample=null;
  if(returnToMap){nearbyPanel='';nearbyFlowActive=false;if(page===0&&detail<0&&publicSeller===null)render();else go(0)}
  if(saved&&(cloudUser?.id||null)===saved.uid){
-  nearbySelectedIndexes=saved.indexes;nearbyOpenCategory=saved.category;profileFoldState.settings=saved.settings;
+  nearbySelectedIndexes=saved.indexes;nearbyOpenCategory=saved.category;profileFoldState.settings=saved.settings;profileSellerAvailabilityOpen=saved.availability;
   if(routeData===saved.route){routeOpenSteps=saved.steps;routeLastPanelStep=saved.last;routeDirectPickup=saved.direct;routeDirectStops=saved.directStops;}
  }
  if(fromWelcome&&!cloudUser&&returnToMap)googleWelcomeMaybe();
@@ -670,23 +671,16 @@ $('laukurGuide').addEventListener('cancel',e=>{e.preventDefault();finishLaukurGu
 window.addEventListener('resize',scheduleGuideLayout,{passive:true});window.addEventListener('scroll',scheduleGuideLayout,{passive:true,capture:true});
 
 const profileFoldState={account:false,sounds:false,settings:false};
-let profileAvailabilityOpen=false;
-function profileAvailabilitySetOpen(open,focus=false){
- profileAvailabilityOpen=!!open;
- const picker=$('profileAvailabilityPicker'),options=$('profileAvailabilityOptions'),toggle=$('profileAvailabilityToggle'),edit=$('profileAvailabilityEdit');
- if(picker)picker.classList.toggle('is-open',profileAvailabilityOpen);
- if(options){options.inert=!profileAvailabilityOpen;options.setAttribute('aria-hidden',String(!profileAvailabilityOpen))}
- if(edit)edit.hidden=!profileAvailabilityOpen;
- if(toggle){toggle.setAttribute('aria-expanded',String(profileAvailabilityOpen));if(focus)toggle.focus({preventScroll:true})}
+let profileSellerAvailabilityOpen=false;
+function profileToggleSellerAvailability(){
+ if(!cloudUser||page!==4||!termsAccepted()||cloudRecovery)return;
+ const button=$('profileSellerAvailabilityToggle'),panel=$('profileSellerAvailabilityPanel');if(!button||!panel)return;
+ profileSellerAvailabilityOpen=!profileSellerAvailabilityOpen;
+ button.setAttribute('aria-expanded',String(profileSellerAvailabilityOpen));panel.hidden=!profileSellerAvailabilityOpen;
+ if(profileSellerAvailabilityOpen&&!cloudOwnScheduleReady&&!cloudScheduleLoading)cloudLoadOwnSchedule();
+ if(profileSellerAvailabilityOpen&&!salePointsReady&&!salePointsLoading)void salePointLoad();
 }
-function profileAvailabilityChoose(mode){
- if(!['active','timed','schedule','inactive'].includes(mode))return;
- profileAvailabilitySetOpen(false);cloudSetScheduleMode(mode);
- if(mode==='timed')$('cloudScheduleHours')?.focus({preventScroll:true});
- else if(mode==='schedule')$('cloudScheduleDaysLabel')?.nextElementSibling?.querySelector('input')?.focus({preventScroll:true});
- else $('profileAvailabilityToggle')?.focus({preventScroll:true});
-}
-function profileFoldReset(){for(const key of Object.keys(profileFoldState))profileFoldState[key]=false;profileAvailabilityOpen=false}
+function profileFoldReset(){for(const key of Object.keys(profileFoldState))profileFoldState[key]=false;profileSellerAvailabilityOpen=false}
 function profileFoldStart(key,heading,classes=''){
  const open=!!profileFoldState[key],account=key==='account';return '<article class="profile-fold-card '+classes+(open?' is-open':'')+'" id="profileFold-'+key+'">'+(account?'<div class="profile-account-header">':'')+'<button type="button" class="profile-fold-head" aria-expanded="'+open+'" aria-controls="profileFoldBody-'+key+'" onclick="profileFoldToggle(\''+key+'\',this)">'+heading+'<span class="profile-fold-chevron" aria-hidden="true">⌄</span></button>'+(account?'</div>':'')+'<div class="profile-fold-body" id="profileFoldBody-'+key+'" '+(open?'':'inert aria-hidden="true"')+'><div class="profile-fold-inner">';
 }
@@ -695,15 +689,7 @@ function profileFoldToggle(key,button){
  if(!Object.prototype.hasOwnProperty.call(profileFoldState,key))return;
  const card=$('profileFold-'+key),body=$('profileFoldBody-'+key);if(!card||!body)return;
  const open=!profileFoldState[key];profileFoldState[key]=open;card.classList.toggle('is-open',open);button.setAttribute('aria-expanded',String(open));body.inert=!open;
- if(open)body.removeAttribute('aria-hidden');else body.setAttribute('aria-hidden','true');if(key==='account'&&!open)profileAvailabilitySetOpen(false);
-}
-function profileAccountStatus(){
- if(!cloudOwnScheduleReady)return {icon:'…',state:'unknown',label:'Pieejamība nav ielādēta'};
- const active=availabilityAt(cloudOwnSchedule,new Date())===true,mode=cloudOwnSchedule.mode;
- return {icon:active?(mode==='active'?'∞':mode==='timed'?'◷':mode==='schedule'?'▦':'●'):'⏻',state:active?'active':'inactive',label:cloudQuickStatus()};
-}
-function profileAccountStatusHTML(){
- const status=profileAccountStatus();return '<span id="profileAccountStatus" class="profile-account-status '+status.state+'" role="img" aria-label="'+esc(status.label)+'" title="'+esc(status.label)+'">'+status.icon+'</span><small id="profileAccountStatusLabel" class="profile-status-label">'+(status.state==='unknown'?'Pārbauda':status.state==='active'?'Aktīvs':'Neaktīvs')+'</small>';
+ if(open)body.removeAttribute('aria-hidden');else body.setAttribute('aria-hidden','true');
 }
 let profileLastPointNotice=null,profileLastPointUid=null,laukurToastTimer=null,laukurToastUntil=0;
 const laukurActiveErrors=new Map();let laukurErrorCycleTimer=null,laukurErrorHideTimer=null;
@@ -713,15 +699,15 @@ function laukurErrorNotice(key,message){const previous=laukurActiveErrors.get(ke
 function laukurToastExpire(){const host=$('laukurStatusToast');if(laukurToastUntil&&Date.now()>=laukurToastUntil){laukurToastUntil=0;if(host){host.hidden=true;host.textContent=''}}}
 function laukurStatusToast(message){if(!message||document.hidden)return;let host=$('laukurStatusToast');if(!host){host=document.createElement('div');host.id='laukurStatusToast';host.setAttribute('role','status');host.setAttribute('aria-live','polite');document.body.appendChild(host)}host.textContent=message;host.hidden=false;clearTimeout(laukurToastTimer);laukurToastUntil=Date.now()+1000;laukurToastTimer=setTimeout(laukurToastExpire,1000)}
 function profilePaintAccountStatus(){
- const status=profileAccountStatus(),state=cloudUser&&status.state!=='unknown'?status.state:null;
+ const state=cloudUser&&cloudOwnScheduleReady?(availabilityAt(cloudOwnSchedule,new Date())===true?'active':'inactive'):null;
  paintNavStatus('profileSellerDot',document.querySelector('[data-guide-nav="4"]'),state,uiText('nav.profile'),'Profils');
- const el=$('profileAccountStatus');if(!el)return;el.className='profile-account-status '+status.state;el.textContent=status.icon;el.setAttribute('aria-label',status.label);el.title=status.label;const label=$('profileAccountStatusLabel');if(label)label.textContent=status.state==='unknown'?'Pārbauda':status.state==='active'?'Aktīvs':'Neaktīvs';
+ const status=$('profileSellerSchedule');if(status)status.innerHTML=sellAvailabilitySummary();
 }
 function profileAccountHeading(){
  const p=cloudProfile,meta=cloudUser?.user_metadata||{},name=String(p?.display_name||meta.full_name||meta.name||'').trim().slice(0,200)||'Mans profils';
  const photo=p?(p.photo?.startsWith('data:image/jpeg;base64,')?p.photo:p.providerPhoto?cloudSafeAvatar(p.providerPhoto):''):cloudSafeAvatar(meta.avatar_url||meta.picture);
  const avatar=photo?'<img class="profile-mini-avatar" src="'+esc(photo)+'" alt="" referrerpolicy="no-referrer">':'<span class="profile-mini-avatar" aria-hidden="true">'+esc(name.slice(0,1).toUpperCase())+'</span>';
- return avatar+'<span class="profile-account-heading"><small>Mans KlauKur konts</small><strong>'+esc(name)+'</strong></span><span class="profile-account-compact">'+profileAccountStatusHTML()+'</span>';
+ return avatar+'<span class="profile-account-heading"><small>Mans KlauKur konts</small><strong>'+esc(name)+'</strong></span>';
 }
 function profileSettingsFold(){return profileFoldStart('settings','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('gear')+'</span><span class="profile-fold-label">KlauKur iestatījumi</span>','profile-card profile-settings-fold')+mapThemeControl()+uiLanguageControl()+livePickupProfilePreferenceHTML()+diagnosticReportEntryHTML()+firstUseSettingsHTML()+guideEntryHTML()+profileFoldEnd()}
 
@@ -730,7 +716,14 @@ function profileLegalStatusRow(url,label,version,accepted){
  return '<a href="'+esc(url)+'"><span class="profile-legal-label"><span class="profile-legal-check'+(accepted?' is-accepted':'')+'" role="img" aria-label="'+status+'" title="'+status+'">'+(accepted?'✓':'')+'</span>'+label+'</span><span class="profile-legal-version">'+esc(version)+' ›</span></a>';
 }
 function profileLegalLinks(){return cloudUser?'<div class="profile-legal-links">'+profileLegalStatusRow('./terms.html',uiHTML('profile.terms'),'Beta 0.1',termsAccepted())+'</div>':''}
-function profilePage(){return '<h2>'+uiHTML('nav.profile')+'</h2>'+moderationHost()+'<div id="cloudAdminEntry" class="admin-entry">'+cloudAdminEntryHTML()+'</div><div id="stripeSandboxEntry" class="admin-entry">'+stripeSandboxEntryHTML()+'</div>'+cloudAuthView()+profileSettingsFold()+profileLegalLinks();}
+function profileSellerAvailabilityHTML(){
+ if(!cloudUser||!termsAccepted()||cloudRecovery)return '';
+ return '<article id="profileSellerAvailabilityPanel" '+(profileSellerAvailabilityOpen?'':'hidden')+'><h3>Pārdošanas pieejamība</h3><div id="cloudScheduleQuick">'+cloudScheduleToolbar()+'</div><div id="profileSalePointTracking">'+salePointAutoSettingHTML()+'</div></article>';
+}
+function profileHeading(){
+ return '<div class="sell-heading profile-heading"><h2>'+uiHTML('nav.profile')+'</h2>'+(!cloudUser||!termsAccepted()||cloudRecovery?'':'<button type="button" class="sell-availability-button" id="profileSellerAvailabilityToggle" aria-controls="profileSellerAvailabilityPanel" aria-label="'+uiHTML('sell.changeAvailability')+'" aria-expanded="'+profileSellerAvailabilityOpen+'" onclick="profileToggleSellerAvailability()"><span class="sell-availability-label">'+uiHTML('sell.availability')+'</span><span class="sell-tile-status" id="profileSellerSchedule">'+sellAvailabilitySummary()+'</span><svg class="sell-availability-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>')+'</div>';
+}
+function profilePage(){return profileHeading()+profileSellerAvailabilityHTML()+moderationHost()+'<div id="cloudAdminEntry" class="admin-entry">'+cloudAdminEntryHTML()+'</div><div id="stripeSandboxEntry" class="admin-entry">'+stripeSandboxEntryHTML()+'</div>'+cloudAuthView()+profileSettingsFold()+profileLegalLinks();}
 const navManualRefresh=new Set();
 async function refreshActiveNav(n){
  if(navManualRefresh.has(n))return;
@@ -3402,12 +3395,12 @@ function historyItems(){
 }
 function toggleSellPanel(panel){
  if(!cloudUser){guestLoginPrompt('Pieraksties, lai pārvaldītu pārdošanu un rezervācijas.');return}
- if(cloudPublishing||!['availability','requests','new','history','income'].includes(panel))return;
+ if(cloudPublishing||!['requests','new','history','income'].includes(panel))return;
  if(sellPanel==='edit'){if(cloudPublishing)return;cloudClearProductEdit();}
  if(sellPanel==='new'&&$('pn'))rememberSellDraft();
  if(sellPanel==='requests'){cloudSellerHistoryOpen=false;demoSellerHistoryOpen=false}
  pickupRequest++;pickupGeoPending=false;pickupCityOpen=false;pickupCityActive=-1;pickupRows=[];pickupSearchPending=false;sellPanel=sellPanel===panel?'':panel;if(sellPanel==='new')cloudPublishMessage='';render();if(sellPanel==='new'){if(!salePointsReady)void salePointLoad();maybeAutoPickup();$('sellWizard')?.scrollIntoView({block:'start',behavior:'smooth'})}
- if(cloudUser){if(sellPanel==='availability'&&!cloudOwnScheduleReady)cloudLoadOwnSchedule();if(sellPanel==='requests')cloudLoadReservations();if(sellPanel==='history')cloudLoadProducts();if(sellPanel==='income')sellerIncomeLoad()}
+ if(cloudUser){if(sellPanel==='requests')cloudLoadReservations();if(sellPanel==='history')cloudLoadProducts();if(sellPanel==='income')sellerIncomeLoad()}
 }
 function sellAvailabilitySummary(){
  const ready=cloudUser?cloudOwnScheduleReady:true,active=ready&&(cloudUser?availabilityAt(cloudOwnSchedule,new Date())===true:sellerActiveAt());
@@ -3456,9 +3449,7 @@ function sellPointBadge(){
 }
 function sellPointSubtitle(){const n=sellerExpiredCount();return n?'Beidzies termiņš: '+n:'Mani produkti'}
 function paintSellPointBadge(){paintSellNavBadge();const el=$('sellPointBadge'),sub=$('sellPointSubtitle');if(el)el.innerHTML=sellPointBadge();if(sub)sub.textContent=sellPointSubtitle()}
-function sellHeading(){
- return '<div class="sell-heading"><h2>'+uiHTML('nav.sell')+'</h2><button type="button" class="sell-availability-button" aria-label="'+uiHTML('sell.changeAvailability')+'" aria-expanded="'+(sellPanel==='availability')+'" onclick="toggleSellPanel(\'availability\')"><span class="sell-availability-label">'+uiHTML('sell.availability')+'</span><span class="sell-tile-status" id="'+(cloudUser?'cloudSellSchedule':'sellerPanelAvailability')+'">'+sellAvailabilitySummary()+'</span><svg class="sell-availability-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button></div>';
-}
+function sellHeading(){return '<div class="sell-heading"><h2>'+uiHTML('nav.sell')+'</h2></div>'}
 function sellMenu(){
  const tile=(panel,title,sub,extra='')=>'<button type="button" class="sell-menu-tile" aria-expanded="'+(sellPanel===panel||panel==='history'&&sellPanel==='edit')+'" onclick="toggleSellPanel(\''+panel+'\')"><strong>'+title+'</strong>'+extra+sub+'</button>';
  return '<div class="sell-actions sell-menu">'+tile('new','＋ '+uiHTML('nav.sell'),'<small>'+uiHTML('sell.create')+'</small>')+tile('requests',uiHTML('sell.requests'),'<small id="sellRequestSubtitle">'+esc(sellRequestSubtitle())+'</small>','<span id="sellRequestBadge" class="sell-request-badge-slot">'+sellRequestBadge()+'</span>')+tile('history','Pārdošanas punkti','<small id="sellPointSubtitle">'+sellPointSubtitle()+'</small>','<span id="sellPointBadge" class="sell-request-badge-slot">'+sellPointBadge()+'</span>')+tile('income','Ienākumu pārskats','<small>Atskaites un eksports</small>')+'</div>';
@@ -3817,7 +3808,7 @@ function salePointDisplayArea(p){return livePickupDistance([p.anchor_lat,p.ancho
 function salePointOrdered(){const rank=p=>salePointActive(p)?2:p.selected?1:0;return salePoints.map(p=>({p,rank:rank(p)})).sort((a,b)=>b.rank-a.rank||a.p.name.localeCompare(b.p.name,'lv')).map(item=>item.p)}
 function salePointRevealActive(){const header=$('salePointPanel')?.querySelector?.('.sale-point-card.active .sale-point-header');if(header&&typeof header.scrollIntoView==='function')header.scrollIntoView({block:'nearest',behavior:'smooth'})}
 function salePointReset(){laukurErrorNotice('sellerGps','');salePointAutoLast=0;salePointAutoScanning=false;salePointGpsSignal=null;salePointEpoch++;salePointDialogEpoch++;salePoints=[];salePointLinks=[];salePointsReady=false;salePointsLoading=false;salePointsError=false;salePointMessage='';salePointBusy=false;salePointGpsBusy=false;salePointGpsBackground=false;salePointQueuedGps=null;salePointOpen.clear();const d=$('salePointDialog');if(d?.open)d.close()}
-function salePointPaint(){profilePaintAccountStatus();const host=$('salePointPanel');if(host){const html=salePointHTML();if(host._pointHTML!==html){host.innerHTML=html;host._pointHTML=html}}firstUseBubblePaint();paintSellPointBadge()}
+function salePointPaint(){profilePaintAccountStatus();const host=$('salePointPanel');if(host){const html=salePointHTML();if(host._pointHTML!==html){host.innerHTML=html;host._pointHTML=html}}const tracking=$('profileSalePointTracking');if(tracking){const html=salePointAutoSettingHTML();if(tracking._pointHTML!==html){tracking.innerHTML=html;tracking._pointHTML=html}}firstUseBubblePaint();paintSellPointBadge()}
 function salePointStatus(text){salePointMessage=text;salePointPaint()}
 async function salePointLoad(){if(!cloudUser||!cloudClient||salePointsLoading||navigator.onLine===false)return;const uid=cloudUser.id,epoch=++salePointEpoch;salePointsLoading=true;salePointPaint();
  try{
@@ -3844,7 +3835,7 @@ function salePointHTML(){
   (links.length?'<div class="sale-point-row sale-point-column-head"><span>Produkts</span><span>Cena</span><span>Atlikums</span><span></span></div>'+rows:'<p class="profile-note">Šajā punktā nav produktu.</p>')+
   '<div class="sale-point-actions sale-point-add"><button type="button" onclick="salePointNewProduct(\''+id+'\')"'+disabled+'>＋ Jauns produkts</button><button type="button" class="edit-repeat" onclick="salePointAddExisting(\''+id+'\')"'+disabled+'>Pievienot jau izveidotu</button>'+(links.length&&salePoints.length>1?'<button type="button" class="edit-repeat" onclick="salePointClone(\''+id+'\')"'+disabled+'>Dublēt visus piedāvājumus</button>':'')+'</div></div>':'')+'</article>'
  }).join('');
- return '<div class="sale-point-title"><h3>Pārdošanas punkti</h3></div>'+firstUseTopicHTML('point','points')+msg+(pointHTML||'<p class="profile-note">Izveido savu pirmo pārdošanas punktu.</p>')+'<button type="button" class="wide sale-point-new" onclick="salePointCreate()"'+disabled+'>＋ Jauns pārdošanas punkts</button>'+salePointUnassignedHTML(disabled)+salePointAutoSettingHTML()+'<p class="profile-note">Viens atvērts punkts vienlaikus. Darba laiks nosaka, kad veikals ir redzams. GPS nav nepieciešams veikala atvēršanai; pēc aplikācijas aizvēršanas paliek pēdējā saglabātā vieta.</p>'
+ return '<div class="sale-point-title"><h3>Pārdošanas punkti</h3></div>'+firstUseTopicHTML('point','points')+msg+(pointHTML||'<p class="profile-note">Izveido savu pirmo pārdošanas punktu.</p>')+'<button type="button" class="wide sale-point-new" onclick="salePointCreate()"'+disabled+'>＋ Jauns pārdošanas punkts</button>'+salePointUnassignedHTML(disabled)+'<p class="profile-note">Viens atvērts punkts vienlaikus. Darba laiks nosaka, kad veikals ir redzams. GPS nav nepieciešams veikala atvēršanai; pēc aplikācijas aizvēršanas paliek pēdējā saglabātā vieta.</p>'
 }
 function salePointSessionKey(){return cloudUser?'laukur-point-presence:'+cloudUser.id:''}
 function salePointSession(){try{return sessionStorage.getItem(salePointSessionKey())||''}catch{return ''}}
@@ -4346,7 +4337,6 @@ function cloudSellPage(){
   if(sellPanel==='new'){if(!sellDraft)sellDraft=sellDraftRestore(sellNewDraft());sellDraft=sellPickupNormalize(sellDraft)}
   const d=sellDraft||{name:'',qty:'',unit:'kg',price:'',place:cloudProfile?.pickup||'',date:'',category:'',description:'',iconOverride:''};
   let h=sellHeading()+moderationHost()+'<p class="profile-note" id="realSellerName">Īstais pārdevēja konts'+(cloudProfile?.farm||cloudProfile?.display_name?' · '+esc(cloudProfile.farm||cloudProfile.display_name):'')+'</p>';
-  if(sellPanel==='availability')h+='<article><h3>Pārdošanas pieejamība</h3><div id="cloudScheduleQuick">'+cloudScheduleToolbar()+'</div></article>';
   h+=sellMenu();
   if(sellPanel==='requests')h+='<article><h3>Rezervācijas pieprasījumi</h3><div id="cloudIncoming">'+cloudOrdersView(true)+'</div></article>';
   if(sellPanel==='income')h+='<article class="seller-income-panel"><h3>Ienākumu pārskats</h3><div id="sellerIncomeReport">'+sellerIncomeHTML()+'</div></article>';
@@ -5206,7 +5196,7 @@ function cloudAuthView(){
     const signup=cloudMode==='signup',reset=cloudMode==='reset';
     return '<article class="cloud-account"><h3>'+(signup?'Izveidot kontu':reset?'Atjaunot paroli':'Pierakstīties KlauKur')+'</h3><p class="profile-note">Tavs īstais konts un profils būs pieejams arī citā ierīcē.</p>'+(!reset?'<div id="cloudSocial">'+cloudSocialView()+'</div>':'')+'<form onsubmit="cloudAuthSubmit(event)"><label for="cloudEmail">E-pasta adrese</label><input id="cloudEmail" type="email" autocomplete="email" required placeholder="vards@epasts.lv">'+(!reset?'<label for="cloudPassword">Parole</label><input id="cloudPassword" type="password" '+(signup?'minlength="8"':'')+' autocomplete="'+(signup?'new-password':'current-password')+'" required placeholder="Parole">':'')+'<button id="cloudSubmit" class="wide" '+(cloudBusy?'disabled':'')+'>'+(signup?'Reģistrēties':reset?'Nosūtīt atjaunošanas saiti':'Pierakstīties')+'</button></form>'+status+'<div class="cloud-actions">'+(signup||reset?'<button type="button" onclick="cloudSetMode(\'login\')">Atpakaļ uz pierakstīšanos</button>':'<button type="button" onclick="cloudSetMode(\'signup\')">Izveidot kontu</button><button type="button" onclick="cloudSetMode(\'reset\')">Aizmirsu paroli</button>')+'</div><p class="cloud-legal-note"><a href="./terms.html">Lietošanas noteikumi – Beta 0.1</a></p></article>';
   }
-  const head=profileFoldStart('account',profileAccountHeading(),'cloud-account profile-account-fold')+'<div class="cloud-heading"><div><strong class="cloud-email">'+esc(cloudUser.email||'')+'</strong></div><button type="button" onclick="cloudLogout()" '+(cloudBusy?'disabled':'')+'>Izrakstīties</button></div><div id="cloudScheduleQuick" class="cloud-schedule-quick profile-availability">'+cloudScheduleToolbar('profile')+'</div>';
+  const head=profileFoldStart('account',profileAccountHeading(),'cloud-account profile-account-fold')+'<div class="cloud-heading"><div><strong class="cloud-email">'+esc(cloudUser.email||'')+'</strong></div><button type="button" onclick="cloudLogout()" '+(cloudBusy?'disabled':'')+'>Izrakstīties</button></div>';
   if(cloudLoading)return head+'<p>Notiek profila ielāde…</p>'+profileFoldEnd();
   if(!cloudProfile)return head+status+'<button type="button" onclick="cloudLoadProfile()">Mēģināt vēlreiz</button>'+profileFoldEnd();
   const p=cloudProfile,field=(key,label)=>'<label for="cloud_'+key+'">'+label+'</label><input id="cloud_'+key+'" maxlength="200" value="'+esc(p[key]||'')+'">';
@@ -7977,19 +7967,13 @@ function cloudQuickStatus(){
  if(cloudOwnSchedule.mode==='timed')return active?'🟢 '+scheduleDescription(cloudOwnSchedule):'⚪ Neaktīvs · laiks beidzies';
  return (active?'🟢 Aktīvs':'⚪ Neaktīvs')+' · '+scheduleDescription(cloudOwnSchedule);
 }
-function cloudScheduleToolbar(part='all'){
- const indefinitely=cloudOwnSchedule.mode==='active',online=cloudOwnSchedule.mode==='online'&&availabilityAt(cloudOwnSchedule,new Date())===true;
+function cloudScheduleToolbar(){
+ const online=cloudOwnSchedule.mode==='online'&&availabilityAt(cloudOwnSchedule,new Date())===true;
  const currentMode=cloudOwnSchedule.mode==='online'?(online?'active':'inactive'):cloudOwnSchedule.mode;
  const modes=[['active','∞','Aktīvs bez termiņa','Aktivizēt bez termiņa'],['timed','◷','Aktīvs uz laiku','Aktīvs uz izvēlēto ilgumu no aktivizēšanas brīža'],['schedule','▦','Aktīvs pēc grafika','Aktīvs pēc nedēļas grafika'],['inactive','⏻','Neaktīvs','Neaktīvs']];
  const disabled=!cloudOwnScheduleReady||cloudScheduleBusy||cloudScheduleLoading;
- const button=([mode,icon,label,desc],isProfile=false,isToggle=false)=>'<button type="button" '+(isToggle?'id="profileAvailabilityToggle" aria-expanded="'+profileAvailabilityOpen+'" aria-controls="profileAvailabilityOptions" ':'')+'class="cloud-mode-button '+mode+(cloudOwnScheduleReady&&currentMode===mode?' selected':'')+(cloudScheduleEditorOpen&&cloudScheduleDraft.mode===mode?' editing':'')+(isToggle?' profile-availability-toggle':'')+'" title="'+esc(isToggle?'Mainīt pieejamību':desc)+'" aria-label="'+esc(isToggle?label+' · Mainīt pieejamību':desc)+'" '+(isToggle?'':'aria-pressed="'+(cloudOwnScheduleReady&&currentMode===mode)+'" ')+'onclick="'+(isToggle?'profileAvailabilitySetOpen(!profileAvailabilityOpen)':isProfile?'profileAvailabilityChoose(\''+mode+'\')':mode==='active'?'cloudCycleActive()':'cloudSetScheduleMode(\''+mode+'\')')+'" '+(disabled?'disabled':'')+'><span aria-hidden="true" class="cloud-mode-icon">'+icon+'</span><span class="cloud-mode-label">'+label+'</span></button>';
- let h='';
- if(part==='profile'){
-  const chosen=modes.find(m=>m[0]===currentMode)||modes[3];
-  h='<div id="profileAvailabilityPicker" class="profile-availability-picker'+(profileAvailabilityOpen?' is-open':'')+'" role="group" aria-label="Pārdošanas pieejamība" onkeydown="if(event.key===\'Escape\'){event.preventDefault();profileAvailabilitySetOpen(false,true)}"><div id="profileAvailabilityOptions" class="profile-availability-options" aria-hidden="'+!profileAvailabilityOpen+'" '+(profileAvailabilityOpen?'':'inert')+'>'+modes.filter(m=>m[0]!==chosen[0]).map(m=>button(m,true)).join('')+'</div>'+button(chosen,true,true)+'</div>';
-  if(['timed','schedule'].includes(chosen[0]))h+='<button type="button" id="profileAvailabilityEdit" class="edit-repeat profile-availability-edit" '+(profileAvailabilityOpen?'':'hidden')+' '+(disabled?'disabled':'')+' onclick="profileAvailabilityChoose(\''+chosen[0]+'\')">'+(chosen[0]==='timed'?'Mainīt ilgumu':'Mainīt grafiku')+'</button>';
- }else if(part!=='details')h='<div class="cloud-schedule-icons" role="group" aria-label="Pārdošanas pieejamība">'+modes.map(m=>button(m)).join('')+'</div>';
- if(part==='choices')return h;h+='<small id="cloudQuickScheduleStatus" class="cloud-mode-status">'+esc(cloudQuickStatus())+'</small>';
+ const button=([mode,icon,label,desc])=>'<button type="button" class="cloud-mode-button '+mode+(cloudOwnScheduleReady&&currentMode===mode?' selected':'')+(cloudScheduleEditorOpen&&cloudScheduleDraft.mode===mode?' editing':'')+'" title="'+esc(desc)+'" aria-label="'+esc(desc)+'" aria-pressed="'+(cloudOwnScheduleReady&&currentMode===mode)+'" onclick="'+(mode==='active'?'cloudCycleActive()':'cloudSetScheduleMode(\''+mode+'\')')+'" '+(disabled?'disabled':'')+'><span aria-hidden="true" class="cloud-mode-icon">'+icon+'</span><span class="cloud-mode-label">'+label+'</span></button>';
+ let h='<div class="cloud-schedule-icons" role="group" aria-label="Pārdošanas pieejamība">'+modes.map(m=>button(m)).join('')+'</div><small id="cloudQuickScheduleStatus" class="cloud-mode-status">'+esc(cloudQuickStatus())+'</small>';
  if(!cloudOwnScheduleReady&&!cloudScheduleLoading)h+='<button type="button" class="edit-repeat" onclick="cloudLoadOwnSchedule()">Ielādēt vēlreiz</button>';
  if(cloudScheduleEditorOpen)h+=cloudSchedulePanel();
  if(cloudScheduleMessage)h+='<small id="cloudScheduleStatus" class="cloud-status" role="status">'+esc(cloudScheduleMessage)+'</small>';else h+='<small id="cloudScheduleStatus" class="cloud-status" role="status"></small>';
@@ -8005,7 +7989,7 @@ function cloudSchedulePanel(){
  }
  return h+'<div class="cloud-schedule-editor-actions"><button type="button" class="route-step-secondary" onclick="cloudCancelSchedule()" '+(cloudScheduleBusy?'disabled':'')+'>Atcelt</button><button type="button" onclick="cloudSaveSchedule()" '+(cloudScheduleBusy?'disabled':'')+'>'+(cloudScheduleBusy?'Saglabājam…':a.mode==='timed'?'Aktivizēt':'Saglabāt grafiku')+'</button></div></div>';
 }
-function cloudPaintSchedule(){profilePaintAccountStatus();const panel=$('cloudScheduleQuick');if(panel)panel.innerHTML=cloudScheduleToolbar(panel.classList.contains('profile-availability')?'profile':'all');const sell=$('cloudSellSchedule');if(sell)sell.innerHTML=sellAvailabilitySummary();cloudPaintProducts()}
+function cloudPaintSchedule(){profilePaintAccountStatus();const panel=$('cloudScheduleQuick');if(panel)panel.innerHTML=cloudScheduleToolbar();cloudPaintProducts()}
 function cloudCancelSchedule(){if(cloudScheduleBusy)return;cloudScheduleEditorOpen=false;cloudScheduleDraft={...cloudOwnSchedule,days:[...cloudOwnSchedule.days]};cloudScheduleMessage='';cloudPaintSchedule()}
 function cloudPresenceStored(uid){
  if(cloudPresenceLocal?.uid===uid)return cloudPresenceLocal.session;
@@ -8101,7 +8085,6 @@ function syncCloudScheduleClock(){
  paintSellNavBadge(); const onlineNow=cloudOwnSchedule.mode==='online'?availabilityAt(cloudOwnSchedule,new Date())===true:null;
  if(onlineNow!==cloudPresenceWasActive){cloudPresenceWasActive=onlineNow;if(!cloudScheduleEditorOpen)cloudPaintSchedule()}
  const badge=$('cloudQuickScheduleStatus');if(badge)badge.textContent=cloudQuickStatus();profilePaintAccountStatus();
- const sell=$('cloudSellSchedule');if(sell)sell.innerHTML=sellAvailabilitySummary();
  const key=db.products.filter(p=>p.cloud&&p.active).map(p=>p.cloudId+':'+cloudScheduleNow(p)).join('|'),changed=key!==cloudClockSignature;cloudClockSignature=key;
  if(changed&&(page===0||page===1)){cloudPaintMarket()}if(page===3){salePointPaint();const sig=cloudProducts.map(p=>p.id+':'+cloudProductVisibility(p).label).join('|');if(sig!==cloudProductDisplaySignature){cloudProductDisplaySignature=sig;cloudPaintProducts()}}
 }

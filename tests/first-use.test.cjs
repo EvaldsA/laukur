@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const src=fs.readFileSync(path.join(__dirname,'..','laukur.js'),'utf8'),storage=new Map(),events=[],writes=[];let answer=true,modal=false,term=true,guide=false,fail=false,resolvePrompt;
 const fakeUser=id=>({id,user_metadata:{}});
-const ctx=vm.createContext({cloudUser:fakeUser('u1'),termsAccepted:()=>term,guideIsActive:()=>guide,cloudClient:{auth:{async updateUser({data}){writes.push(data);if(fail)return{error:Error('offline')};return{data:{user:{...ctx.cloudUser,user_metadata:{...ctx.cloudUser.user_metadata,...data}}}}}}},navigator:{onLine:true},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},document:{hidden:false,querySelector:()=>modal?{}:null,querySelectorAll:()=>[],addEventListener:()=>{}},window:{addEventListener:()=>{}},$:()=>null,setTimeout:()=>1,clearTimeout:()=>{},page:0,detail:-1,publicSeller:null,activeDrive:null,cloudOrderAction:false,cloudRecovery:false,laukurPromptActive:null,laukurPromptCooling:false,laukurConfirm:async(...a)=>{events.push(a);return answer},salePoints:[],nearbyFlowActive:false,nearbyFlowPanels:['filters','offers'],nearbyPanel:'',render:()=>{},marketNearbyAction:()=>events.push('nearby'),sellPanel:'',go:(...args)=>{events.push(args);ctx.page=args[0];ctx.sellPanel=''},toggleSellPanel:panel=>{events.push(panel);ctx.sellPanel=panel}});
+const ctx=vm.createContext({cloudUser:fakeUser('u1'),esc:v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),termsAccepted:()=>term,guideIsActive:()=>guide,cloudClient:{auth:{async updateUser({data}){writes.push(data);if(fail)return{error:Error('offline')};return{data:{user:{...ctx.cloudUser,user_metadata:{...ctx.cloudUser.user_metadata,...data}}}}}}},navigator:{onLine:true},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},document:{hidden:false,querySelector:()=>modal?{}:null,querySelectorAll:()=>[],addEventListener:()=>{}},window:{addEventListener:()=>{}},$:()=>null,setTimeout:()=>1,clearTimeout:()=>{},page:0,detail:-1,publicSeller:null,activeDrive:null,activeDriveStarting:false,routeCurrentStep:()=>ctx.routeStep,routeLastPanelStep:3,routeStep:1,routeNavigateStep:n=>{ctx.routeStep=n;events.push(['route-step',n])},cloudOrderAction:false,cloudRecovery:false,laukurPromptActive:null,laukurPromptCooling:false,laukurConfirm:async(...a)=>{events.push(a);return answer},salePoints:[],nearbyFlowActive:false,nearbyFlowPanels:['filters','offers'],nearbyPanel:'',render:()=>{},marketNearbyAction:()=>events.push('nearby'),sellPanel:'',go:(...args)=>{events.push(args);ctx.page=args[0];ctx.sellPanel=''},toggleSellPanel:panel=>{events.push(panel);ctx.sellPanel=panel}});
 const start=src.indexOf('/* Optional, account-scoped first-use help.'),end=src.indexOf('/* Optional first-run guide.',start);assert(start>=0&&end>start);vm.runInContext(src.slice(start,end),ctx);
 const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
@@ -23,6 +23,42 @@ const tick=()=>new Promise(r=>setImmediate(r));
  ctx.firstUseSet('product','skipped');await tick();assert.equal(ctx.firstUseTopicContent('product','4'),'');
  ctx.firstUseReplay('product');await tick();assert.equal(ctx.sellPanel,'new');ctx.firstUseProductPublished();await tick();assert.equal(ctx.firstUseValue('product'),'done');
  assert.match(src,/firstUseTopicHTML\('product',String\(step\)\)/);assert.match(src,/help.dataset.firstContext=String\(step\)/);assert.match(src,/cloudPublishMessage='✓ Produkts saglabāts: '\+data.name;firstUseProductPublished\(\)/);
+ ctx.page=0;
+ assert.equal(ctx.firstUseTopicContent('route','0'),'');
+ assert.match(ctx.firstUseTopicContent('route','1'),/Vai vēlies palīdzību maršruta/);
+ ctx.firstUseReplay('route');await tick();assert.equal(ctx.page,1);assert.equal(ctx.firstUseValue('route'),'started');assert(events.some(e=>Array.isArray(e)&&e[0]===1&&e[1]==='help'));
+ const routeSteps={1:'Izplāno braucienu',5:'Izvēlies maršrutu',2:'Atrodi produktus pa ceļam',3:'Izvēlies piedāvājumus',6:'Pārskati produktus',4:'Pieturas un došanās ceļā'};
+ for(const [step,title] of Object.entries(routeSteps)){const content=ctx.firstUseTopicContent('route',step);assert(content.includes(title));assert.doesNotMatch(content,/onclick="(?:calculateRoute|routeSendFromStops|activeDriveStart|useMyLocation)/)}
+ assert.match(ctx.firstUseTopicContent('route','4'),/Pabeigt palīdzību/);
+ ctx.routeStep=6;const replayBefore=events.length;ctx.firstUseReplay('route');await tick();assert.equal(ctx.routeStep,6);assert.equal(events.length,replayBefore);
+ ctx.routeStep=0;ctx.firstUseReplay('route');await tick();assert.equal(ctx.routeStep,3);
+ ctx.activeDriveStarting=true;assert.equal(ctx.firstUseTopicContent('route','4'),'');ctx.activeDriveStarting=false;
+ ctx.activeDrive={id:'trip'};assert.equal(ctx.firstUseTopicContent('route','4'),'');ctx.firstUseRouteDeparted();await tick();assert.equal(ctx.firstUseValue('route'),'done');const before=events.length;ctx.firstUseReplay('route');assert.equal(events.length,before);assert.equal(ctx.firstUseValue('route'),'done');ctx.activeDrive=null;
+ ctx.firstUseReplay('route');await tick();ctx.firstUseSet('route','skipped');await tick();assert.equal(ctx.firstUseTopicContent('route','2'),'');
+ assert.match(src,/firstUseTopicHTML\('route',String\(n\)\)/);assert.match(src,/sellTarget!=='help'\)useMyLocation\(\)/);assert.match(src,/activeDriveExpandPanel\(startBounds\);firstUseRouteDeparted\(\)/);
+ // Render actual route-flow selector against the real help functions.
+ for(const fn of ['routeAlternativeContent','routeInputContent','routeFilters','routeProductsContent','routeReviewContent','routeReserveContent','routeDirectPickupContent'])ctx[fn]=()=>fn;
+ vm.runInContext(src.slice(src.indexOf('function routeFlowContent('),src.indexOf('function routeMinimizePanel(')),ctx);
+ ctx.firstUseReplay('route');await tick();for(const n of [1,2,3,4,5,6])assert.match(ctx.routeFlowContent(n,{}),/data-first-help="route"/);assert.match(ctx.routeFlowContent(4,{plan:{directPickup:true}}),/routeDirectPickupContent/);assert.equal(ctx.routeFlowContent(0,{}),'');
+ // Working panels contain only hidden context markers; one central, non-modal header bubble.
+ const headerHTML=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),css=fs.readFileSync(path.join(__dirname,'..','laukur.css'),'utf8');
+ assert.equal(headerHTML.split('id="firstUseBubble"').length,2);assert.match(headerHTML,/<header>[\s\S]*id="brandReloadButton"[\s\S]*id="firstUseBubble"[\s\S]*id="noticeHeader"[\s\S]*<\/header>/);
+ assert.match(css,/#firstUseBubble\[hidden\]\{display:none!important\}/);assert.match(css,/grid-template-columns:minmax\(0,1fr\) auto/);
+ const markerHTML=ctx.firstUseTopicHTML('route','2');assert.match(markerHTML,/<span hidden aria-hidden="true"/);assert.doesNotMatch(markerHTML,/first-use-chat|<button/);
+ let markers=[],resizes=0,focuses=0,focused=false;
+ const bubble={hidden:true,innerHTML:'',contains:()=>focused,querySelector:()=>({focus:()=>focuses++})};
+ const marker=(topic,context,hidden=false)=>({dataset:{firstHelp:topic,firstContext:context},parentElement:{closest:()=>hidden?{}:null}});
+ ctx.$=id=>id==='firstUseBubble'?bubble:null;ctx.syncResponsiveMapSize=()=>resizes++;ctx.document.querySelectorAll=()=>markers;
+ ctx.firstUseBubblePaint();assert(bubble.hidden);
+ markers=[marker('route','2')];ctx.firstUseBubblePaint();assert(!bubble.hidden);assert.match(bubble.innerHTML,/Atrodi produktus pa ceļam/);assert.match(bubble.innerHTML,/aria-label="Izlaist palīdzību"/);
+ const resizeCount=resizes;ctx.firstUseBubblePaint();assert.equal(resizes,resizeCount);
+ markers=[marker('route','2',true),marker('route','4')];focused=true;ctx.firstUseBubblePaint();assert.match(bubble.innerHTML,/aria-label="Pabeigt palīdzību"/);assert.equal(focuses,1);
+ focused=false;const onclick=bubble.innerHTML.match(/onclick="(firstUseSet\('route','done'\))"/)[1];vm.runInContext(onclick,ctx);await tick();assert(bubble.hidden);assert.equal(ctx.firstUseValue('route'),'done');
+ ctx.firstUseReplay('route');await tick();assert(!bubble.hidden);
+ ctx.activeDrive={id:'trip'};ctx.firstUseBubblePaint();assert(bubble.hidden);ctx.activeDrive=null;
+ markers=[];ctx.firstUseBubblePaint();assert(bubble.hidden);ctx.$=()=>null;ctx.document.querySelectorAll=()=>[];
+ assert.doesNotMatch(ctx.firstUseCard('nearby','Test <text>','Body & more','started'),/<text>/);
+ assert.match(src,/\$\('main'\).innerHTML=h;firstUseBubblePaint\(\)/);assert.match(src,/firstUseBubblePaint\(\);panelMotionAfter\(motionPrevious\);mountMap\(\)/);
  ctx.page=0;
  guide=true;assert.equal(ctx.firstUseTopicContent('point','points'),'');guide=false;
  fail=true;ctx.firstUseSet('choice','off');await tick();assert.equal(ctx.firstUseValue('choice'),'off');assert(storage.has('laukur-first-help-pending-v1:u1'));

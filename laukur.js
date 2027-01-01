@@ -8015,7 +8015,7 @@ async function cloudStartOnlinePresence(){
  try{
   const {data,error}=await cloudClient.rpc('laukur_seller_presence',{p_session:session,p_action:'start'});
   if(epoch!==cloudScheduleEpoch||cloudUser?.id!==uid)return;if(error||!data?.online_session)throw error||Error('presence');
-  cloudPresenceRemember(uid,session);cloudApplyOwnSchedule(data);cloudScheduleDraft={...cloudOwnSchedule,days:[...cloudOwnSchedule.days]};cloudScheduleMessage='✓ Aktīvs, kamēr KlauKur ir atvērts. Aizverot lietotni vai ierīcei iemiegot, sesijas statuss pēc neilga laika kļūs neaktīvs.';salePointAutoLast=0;
+  cloudPresenceRemember(uid,session);cloudApplyOwnSchedule(data);cloudScheduleDraft={...cloudOwnSchedule,days:[...cloudOwnSchedule.days]};cloudScheduleMessage='';salePointAutoLast=0;
   cloudMarketEpoch++;cloudMarketLoading=false;cloudLoadMarket();
  }catch(e){if(epoch===cloudScheduleEpoch)cloudScheduleMessage='Neizdevās ieslēgt aktīvo sesiju. Mēģini vēlreiz.'}
  finally{if(epoch===cloudScheduleEpoch){cloudScheduleBusy=false;cloudPaintSchedule()}}
@@ -8075,7 +8075,7 @@ async function cloudSaveSchedule(){
  try{
   const {data,error}=await cloudClient.from('seller_availability').upsert(body,{onConflict:'seller_id'}).select(CLOUD_OWN_SCHEDULE_COLS).single();
   if(epoch!==cloudScheduleEpoch||cloudUser?.id!==uid)return;if(error)throw error;
-  cloudPresenceRemember(uid,null);cloudApplyOwnSchedule(data);cloudScheduleDraft={...cloudOwnSchedule,days:[...cloudOwnSchedule.days],hours:a.hours};cloudScheduleEditorOpen=false;cloudScheduleMessage='✓ '+(a.mode==='active'?'Aktīvs bez termiņa, līdz pats mainīsi statusu.':a.mode==='inactive'?'Neaktīvs. Piedāvājumi nav redzami pircējiem.':a.mode==='timed'?'Aktīvs līdz norādītā laika beigām.':'Aktīvs atbilstoši nedēļas darba laikam.');salePointAutoLast=0;
+  cloudPresenceRemember(uid,null);cloudApplyOwnSchedule(data);cloudScheduleDraft={...cloudOwnSchedule,days:[...cloudOwnSchedule.days],hours:a.hours};cloudScheduleEditorOpen=false;cloudScheduleMessage='';salePointAutoLast=0;
   for(const p of db.products)if(p.cloud&&p.sellerId===uid)p.schedule=cloudOwnSchedule;
   cloudMarketEpoch++;cloudMarketLoading=false;cloudLoadMarket();
  }catch(e){if(epoch===cloudScheduleEpoch)cloudScheduleMessage='Neizdevās saglabāt pieejamību. Mēģini vēlreiz.'}

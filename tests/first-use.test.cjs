@@ -42,16 +42,25 @@ const tick=()=>new Promise(r=>setImmediate(r));
  ctx.firstUseReplay('route');await tick();for(const n of [1,2,3,4,5,6])assert.match(ctx.routeFlowContent(n,{}),/data-first-help="route"/);assert.match(ctx.routeFlowContent(4,{plan:{directPickup:true}}),/routeDirectPickupContent/);assert.equal(ctx.routeFlowContent(0,{}),'');
  // Working panels contain only hidden context markers; one central, non-modal header bubble.
  const headerHTML=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8'),css=fs.readFileSync(path.join(__dirname,'..','laukur.css'),'utf8');
- assert.equal(headerHTML.split('id="firstUseBubble"').length,2);assert.match(headerHTML,/<header>[\s\S]*id="brandReloadButton"[\s\S]*id="firstUseBubble"[\s\S]*id="noticeHeader"[\s\S]*<\/header>/);
- assert.match(css,/#firstUseBubble\[hidden\]\{display:none!important\}/);assert.match(css,/grid-template-columns:minmax\(0,1fr\) auto/);
+ assert.equal(headerHTML.split('id="firstUseBubble"').length,2);assert.match(headerHTML,/<header>[\s\S]*id="brandReloadButton"[\s\S]*id="noticeHeader"[\s\S]*<\/header><div id="firstUseBubble"/);assert.doesNotMatch(headerHTML.slice(headerHTML.indexOf('<header>'),headerHTML.indexOf('</header>')),/firstUseBubble/);
+ assert.match(css,/#firstUseBubble\[hidden\]\{display:none!important\}/);assert.match(css,/grid-template-columns:minmax\(0,1fr\) auto/);assert.match(css,/\.first-use-host\{position:fixed;/);assert.doesNotMatch(css,/header-top:has\(#firstUseBubble/);
  const markerHTML=ctx.firstUseTopicHTML('route','2');assert.match(markerHTML,/<span hidden aria-hidden="true"/);assert.doesNotMatch(markerHTML,/first-use-chat|<button/);
  let markers=[],resizes=0,focuses=0,focused=false;
- const bubble={hidden:true,innerHTML:'',contains:()=>focused,querySelector:()=>({focus:()=>focuses++})};
+ const bubble={hidden:true,innerHTML:'',dataset:{},contains:()=>focused,querySelector:()=>({focus:()=>focuses++})};
  const marker=(topic,context,hidden=false)=>({dataset:{firstHelp:topic,firstContext:context},parentElement:{closest:()=>hidden?{}:null}});
  ctx.$=id=>id==='firstUseBubble'?bubble:null;ctx.syncResponsiveMapSize=()=>resizes++;ctx.document.querySelectorAll=()=>markers;
  ctx.firstUseBubblePaint();assert(bubble.hidden);
  markers=[marker('route','2')];ctx.firstUseBubblePaint();assert(!bubble.hidden);assert.match(bubble.innerHTML,/Atrodi produktus pa ceļam/);assert.match(bubble.innerHTML,/aria-label="Izlaist palīdzību"/);
- const resizeCount=resizes;ctx.firstUseBubblePaint();assert.equal(resizes,resizeCount);
+ assert.equal(resizes,0,'floating help must not change map size');const resizeCount=resizes;ctx.firstUseBubblePaint();assert.equal(resizes,resizeCount);
+ // User can temporarily collapse an overlapping tip without completing/skipping the topic.
+ assert.match(bubble.innerHTML,/aria-label="Sakļaut padomu"/);ctx.firstUseBubbleToggle();assert.equal(bubble.dataset.compact,'true');assert.match(bubble.innerHTML,/Izvērst padomu/);assert.equal(ctx.firstUseValue('route'),'started');
+ markers=[marker('route','3')];ctx.firstUseBubblePaint();assert.equal(bubble.dataset.compact,'true');ctx.firstUseBubbleToggle();assert.match(bubble.innerHTML,/Izvēlies piedāvājumus/);
+ // Geometry on 320px mobile keeps the existing mode switch unobscured and the overlay inside the viewport.
+ const header={left:0,right:320,bottom:64},row={top:10},brand={right:140},actions={left:180},mode={bottom:122};
+ let pos=ctx.firstUsePlacement(320,header,row,brand,actions,mode);assert.equal(pos.top,129);assert(pos.left>=8&&pos.left+pos.width<=312);assert(!pos.nearHeader);
+ pos=ctx.firstUsePlacement(320,header,row,brand,actions,mode,true);assert.equal(pos.width,116);assert.equal(pos.left,8);
+ pos=ctx.firstUsePlacement(1280,{left:0,right:1280,bottom:64},row,{right:192},{left:1100},mode);assert.equal(pos.top,10);assert(pos.left>=202&&pos.left+pos.width<=1090);assert(pos.nearHeader);
+ pos=ctx.firstUsePlacement(320,header,row,brand,actions,null);assert.equal(pos.top,71);
  markers=[marker('route','2',true),marker('route','4')];focused=true;ctx.firstUseBubblePaint();assert.match(bubble.innerHTML,/aria-label="Pabeigt palīdzību"/);assert.equal(focuses,1);
  focused=false;const onclick=bubble.innerHTML.match(/onclick="(firstUseSet\('route','done'\))"/)[1];vm.runInContext(onclick,ctx);await tick();assert(bubble.hidden);assert.equal(ctx.firstUseValue('route'),'done');
  ctx.firstUseReplay('route');await tick();assert(!bubble.hidden);

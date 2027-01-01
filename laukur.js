@@ -346,8 +346,8 @@ function demoProfilePage(){
 let demoProfileExpanded=false;
 
 /* Optional, account-scoped first-use help. UI preferences only; never authorize a server action. */
-const firstUseMeta={choice:'laukur_first_help_v1_choice',nearby:'laukur_first_help_v1_nearby',point:'laukur_first_help_v1_point',product:'laukur_first_help_v1_product'};
-const firstUseAllowed={choice:['on','off'],nearby:['started','skipped','done'],point:['started','skipped','done'],product:['started','skipped','done']};
+const firstUseMeta={choice:'laukur_first_help_v1_choice',nearby:'laukur_first_help_v1_nearby',point:'laukur_first_help_v1_point',product:'laukur_first_help_v1_product',route:'laukur_first_help_v1_route'};
+const firstUseAllowed={choice:['on','off'],nearby:['started','skipped','done'],point:['started','skipped','done'],product:['started','skipped','done'],route:['started','skipped','done']};
 const firstUsePending=new Map(),firstUseSaving=new Set();
 let firstUseReadyUid=null,firstUsePromptUid=null,firstUseTimer=null;
 function firstUsePendingState(uid){
@@ -400,12 +400,25 @@ async function firstUseOffer(){
  if(cloudUser?.id===uid&&firstUseReadyUid===uid&&termsAccepted()&&!firstUseValue('choice'))firstUseSet('choice',accepted?'on':'off');
 }
 function firstUseTopicContent(topic,context){
- if(!firstUseEnabled()||!['nearby','point','product'].includes(topic))return '';
+ if(!firstUseEnabled()||!['nearby','point','product','route'].includes(topic))return '';
  const state=firstUseValue(topic);if(state==='skipped'||state==='done')return '';
  if(topic==='point'&&!state&&salePoints.length)return '';
- const title=topic==='nearby'?'Vai vēlies apskatīt produktus savā apkārtnē?':topic==='point'?'Vai vēlies izveidot savu pirmo pārdošanas punktu?':'Vai vēlies palīdzību produkta publicēšanā?';
+ if(topic==='route'&&(activeDrive||activeDriveStarting||!['1','2','3','4','5','6'].includes(String(context))))return '';
+ const title=topic==='nearby'?'Vai vēlies apskatīt produktus savā apkārtnē?':topic==='point'?'Vai vēlies izveidot savu pirmo pārdošanas punktu?':topic==='product'?'Vai vēlies palīdzību produkta publicēšanā?':'Vai vēlies palīdzību maršruta plānošanā?';
  const buttons=(label,action)=>'<div class="first-use-actions"><button type="button" class="route-step-secondary" onclick="firstUseSet(\''+topic+'\',\'skipped\')">Izlaist</button><button type="button" onclick="firstUseSet(\''+topic+'\',\''+action+'\')">'+label+'</button></div>';
  if(!state)return '<div class="first-use-card"><strong>'+title+'</strong>'+buttons('Jā, palīdzi','started')+'</div>';
+ if(topic==='route'){
+  const steps={
+   1:['Izplāno braucienu','Norādi sākumpunktu, galamērķi un izbraukšanas laiku. GPS vari izmantot ar atrašanās vietas pogu; vari arī ievadīt sākumpunktu manuāli. Spied Aprēķināt maršrutu.'],
+   5:['Izvēlies maršrutu','Salīdzini piedāvātos ceļus pēc laika un attāluma. Izvēlies meklēšanas rādiusu un spied Turpināt.'],
+   2:['Atrodi produktus pa ceļam','Izvēlies, cik tālu no maršruta meklēt, un atzīmē vēlamās produktu kategorijas. Spied Skatīt piedāvājumus vai atlasi kartē.'],
+   3:['Izvēlies piedāvājumus','Pieskaries produkta kartītei, lai to atzīmētu vai noņemtu no maršruta. Atver Pārskats, lai pārbaudītu daudzumu un izvēlētos pieturas.'],
+   6:['Pārskati produktus','Pārbaudi izvēlētos produktus, daudzumu un cenu. Atzīmēšana vēl nav rezervācija. Spied Pieturas.'],
+   4:['Pieturas un došanās ceļā','Pārbaudi pieturu secību, saņemšanas laikus un kopsummu. Rezervācijas nosūti tikai pēc pārbaudes. Pirms došanās pārbaudi pārdevēju apstiprinājumus. Kad esi gatavs braukt, izmanto Dodamies ceļā, ja pieejams.']
+  };
+  const [heading,body]=steps[Number(context)];
+  return '<div class="first-use-card"><strong>'+heading+'</strong><p>'+body+'</p>'+(String(context)==='4'?buttons('Pabeigt palīdzību','done'):'<div class="first-use-actions"><button type="button" class="route-step-secondary" onclick="firstUseSet(\'route\',\'skipped\')">Izlaist</button></div>')+'</div>';
+ }
  if(topic==='product'){
   const steps=[
    ['Nosauc produktu','Ieraksti produkta nosaukumu un pārbaudi tā kategoriju un ikonu. Vari izmantot arī iepriekš saglabātu veidni.'],
@@ -434,7 +447,7 @@ function firstUseTopicHTML(topic,context){
 function firstUseSettingsContent(){
  if(!cloudUser||!termsAccepted())return '';
  const on=firstUseValue('choice')==='on',pending=Object.keys(firstUsePendingState(cloudUser.id)).length;
- return '<label class="first-use-setting"><input type="checkbox" '+(on?'checked':'')+' onchange="firstUseSet(\'choice\',this.checked?\'on\':\'off\')"><span>Palīdzība pirmajā lietošanas reizē</span></label>'+(on?'<div class="first-use-replay"><button type="button" class="edit-repeat" onclick="firstUseReplay(\'nearby\')">Atkārtot: Apkārtnē</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'point\')">Atkārtot: Pārdošanas punkts</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'product\')">Atkārtot: Produkta publicēšana</button></div>':'')+(pending?'<small role="status">Izvēle saglabāta šajā ierīcē.</small><button type="button" class="edit-repeat" onclick="firstUseFlush()">Sinhronizēt ar kontu</button>':'');
+ return '<label class="first-use-setting"><input type="checkbox" '+(on?'checked':'')+' onchange="firstUseSet(\'choice\',this.checked?\'on\':\'off\')"><span>Palīdzība pirmajā lietošanas reizē</span></label>'+(on?'<div class="first-use-replay"><button type="button" class="edit-repeat" onclick="firstUseReplay(\'nearby\')">Atkārtot: Apkārtnē</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'point\')">Atkārtot: Pārdošanas punkts</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'product\')">Atkārtot: Produkta publicēšana</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'route\')" '+(activeDrive||activeDriveStarting?'disabled title="Pieejams pēc brauciena"':'')+'>Atkārtot: Pa ceļam</button></div>':'')+(pending?'<small role="status">Izvēle saglabāta šajā ierīcē.</small><button type="button" class="edit-repeat" onclick="firstUseFlush()">Sinhronizēt ar kontu</button>':'');
 }
 function firstUseSettingsHTML(){return cloudUser&&termsAccepted()?'<div id="firstUseSettings">'+firstUseSettingsContent()+'</div>':''}
 function firstUsePaint(){
@@ -442,14 +455,17 @@ function firstUsePaint(){
  const settings=$('firstUseSettings');if(settings){const html=firstUseSettingsContent();if(settings.innerHTML!==html)settings.innerHTML=html}
 }
 function firstUseReplay(topic){
- if(!firstUseEnabled()||!['nearby','point','product'].includes(topic))return;
+ if(!firstUseEnabled()||!['nearby','point','product','route'].includes(topic))return;
+ if(topic==='route'&&(activeDrive||activeDriveStarting))return;
  firstUseSet(topic,'started');
  if(topic==='nearby'){if(page===0&&(nearbyFlowActive||nearbyFlowPanels.includes(nearbyPanel))){nearbyPanel='filters';render()}else marketNearbyAction()}
+ else if(topic==='route'){if(page!==1||detail>=0||publicSeller!==null)go(1,'help');if(page===1&&!routeCurrentStep())routeNavigateStep(routeLastPanelStep)}
  else {const target=topic==='point'?'history':'new';if(page!==3||detail>=0||publicSeller!==null)go(3,'help');if(page===3&&sellPanel!==target)toggleSellPanel(target)}
 }
 function firstUsePointFormHTML(){return firstUseEnabled()&&firstUseValue('point')==='started'?'<p class="first-use-form-note">Nosauc savu punktu, sameklē adresi un izvēlies precīzo rezultātu. Spied Izveidot punktu, kad informācija ir pareiza.</p>':''}
 function firstUsePointCreated(){if(firstUseEnabled()&&firstUseValue('point')==='started')firstUseSet('point','done')}
 function firstUseProductPublished(){if(firstUseEnabled()&&firstUseValue('product')==='started')firstUseSet('product','done')}
+function firstUseRouteDeparted(){if(firstUseEnabled()&&firstUseValue('route')==='started')firstUseSet('route','done')}
 window.addEventListener('online',()=>{void firstUseFlush();firstUseSchedule()});
 document.addEventListener('close',()=>firstUseSchedule(),true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)firstUseSchedule()});
@@ -706,7 +722,7 @@ function goMapFromNav(){
  routeOpenSteps.clear();routeCancelOfferPreview();
  go(0);
 }
-function go(n,sellTarget=''){if($('inboxDialog')?.open)closeInbox();if(n===2&&page===2&&buyerTripMapId){buyerTripCloseMap();return}if(page===1&&n!==1&&buyerTripRouteId)buyerTripLeaveRoute();if(page===1&&n!==1&&!cloudTrip.size&&!cloudOrderAction)routeResetDraft();if(n!==2)buyerTripMapId=null;if(n===page&&[0,1,2,3,4].includes(n)&&detail<0&&publicSeller===null&&!sellTarget){refreshActiveNav(n);return}routeResetOfferDetail();routeCancelOfferPreview();if(n===1&&!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}if(page===3&&sellPanel==='edit'){if(cloudPublishing)return;cloudClearProductEdit();sellPanel='';}if(page===3&&sellPanel==='new'&&$('pn'))rememberSellDraft();if(n===3){if(page!==3)salePointOpen.clear();if(sellPanel==='edit-minimized'&&sellTarget!=='resume-edit')cloudClearProductEdit();sellPanel=sellTarget==='resume-edit'?'edit':sellTarget==='requests'?'requests':'';if(!sellTarget){cloudSellerHistoryOpen=false;demoSellerHistoryOpen=false}}if(n!==3){pickupRequest++;pickupGeoPending=false}if(n!==1&&locationPending){locationRequest++;locationPending=false;locationMessage=''}if(n!==1){routeDirectStops=false;if(!cloudTrip.size||!routeData)routeDirectPickup=null;}if(n!==0)publishNotice='';if(n===0||n===1)marketMode=n;page=n;detail=-1;publicSeller=null;subScreens.length=0;render();if(n===1&&!from.trim()&&!guideIsActive())useMyLocation();if(n===3&&cloudUser)cloudLoadProducts();if((n===0||n===1)&&cloudReady)cloudLoadMarket();if((n===2||n===3)&&cloudUser)cloudLoadReservations();if((n===3||n===4)&&cloudUser)cloudLoadOwnSchedule();if(n===4&&cloudUser){cloudLoadReviews();cloudLoadWatches();cloudLoadMarket();cloudCheckAdminAccess();stripeCheckSandboxAccess()}}
+function go(n,sellTarget=''){if($('inboxDialog')?.open)closeInbox();if(n===2&&page===2&&buyerTripMapId){buyerTripCloseMap();return}if(page===1&&n!==1&&buyerTripRouteId)buyerTripLeaveRoute();if(page===1&&n!==1&&!cloudTrip.size&&!cloudOrderAction)routeResetDraft();if(n!==2)buyerTripMapId=null;if(n===page&&[0,1,2,3,4].includes(n)&&detail<0&&publicSeller===null&&!sellTarget){refreshActiveNav(n);return}routeResetOfferDetail();routeCancelOfferPreview();if(n===1&&!cloudUser){guestLoginPrompt('Pieraksties, lai plānotu maršrutu.');return}if(page===3&&sellPanel==='edit'){if(cloudPublishing)return;cloudClearProductEdit();sellPanel='';}if(page===3&&sellPanel==='new'&&$('pn'))rememberSellDraft();if(n===3){if(page!==3)salePointOpen.clear();if(sellPanel==='edit-minimized'&&sellTarget!=='resume-edit')cloudClearProductEdit();sellPanel=sellTarget==='resume-edit'?'edit':sellTarget==='requests'?'requests':'';if(!sellTarget){cloudSellerHistoryOpen=false;demoSellerHistoryOpen=false}}if(n!==3){pickupRequest++;pickupGeoPending=false}if(n!==1&&locationPending){locationRequest++;locationPending=false;locationMessage=''}if(n!==1){routeDirectStops=false;if(!cloudTrip.size||!routeData)routeDirectPickup=null;}if(n!==0)publishNotice='';if(n===0||n===1)marketMode=n;page=n;detail=-1;publicSeller=null;subScreens.length=0;render();if(n===1&&!from.trim()&&!guideIsActive()&&sellTarget!=='help')useMyLocation();if(n===3&&cloudUser)cloudLoadProducts();if((n===0||n===1)&&cloudReady)cloudLoadMarket();if((n===2||n===3)&&cloudUser)cloudLoadReservations();if((n===3||n===4)&&cloudUser)cloudLoadOwnSchedule();if(n===4&&cloudUser){cloudLoadReviews();cloudLoadWatches();cloudLoadMarket();cloudCheckAdminAccess();stripeCheckSandboxAccess()}}
 function pushSubScreen(){routeCancelOfferPreview();subScreens.push({detail,amount,publicSeller})}
 function backSubScreen(){const previous=subScreens.pop();if(previous){detail=previous.detail;amount=previous.amount;publicSeller=previous.publicSeller}else{detail=-1;publicSeller=null}render();window.scrollTo(0,0);cloudLoadMarket(false)}
 function sellerKey(p){if(p.cloud)return 'cloud:'+p.sellerId;return myPublication(p)?'own':JSON.stringify([String(p.seller||'Pārdevējs').trim().toLocaleLowerCase('lv'),String(p.place||'').trim().toLocaleLowerCase('lv')])}
@@ -3041,8 +3057,9 @@ function routePanelTools(d,n){
  return '<div class="route-flow-actions">'+[[2,'filter','Filtri',''],[3,'list','Piedāvājumi',d.items.length],[6,'basket','Pārskats',d.selected],[4,'route','Pieturas',d.selection?.stops.length||0]].map(([step,icon,label,count])=>'<button type="button" class="route-flow-tool" aria-pressed="'+(step===n)+'" onclick="routeToggleStep('+step+')">'+mapIcon(icon)+'<span>'+label+'</span>'+(count!==''?'<b>'+count+'</b>':'')+'</button>').join('')+'</div>';
 }
 function routeFlowContent(n,d){
- if(n===4&&d.plan?.directPickup)return routeDirectPickupContent(d);
- return n===5?routeAlternativeContent():n===1?routeInputContent():n===2?routeFilters(d):n===3?routeProductsContent(d):n===6?routeReviewContent(d):n===4?routeReserveContent(d):'';
+ const help=n?firstUseTopicHTML('route',String(n)):'';
+ if(n===4&&d.plan?.directPickup)return help+routeDirectPickupContent(d);
+ return help+(n===5?routeAlternativeContent():n===1?routeInputContent():n===2?routeFilters(d):n===3?routeProductsContent(d):n===6?routeReviewContent(d):n===4?routeReserveContent(d):'');
 }
 function routeMinimizePanel(){const n=routeCurrentStep();if([1,2,3,4,6].includes(n))routeLastPanelStep=n;routeResetOfferDetail();routeCancelOfferPreview();routeOpenSteps.clear();refreshRouteResults()}
 function routeViewFinalMap(){routeResetOfferDetail();routeCancelOfferPreview();if(routePicking()){routeConfirmAlternative();return}routeOpenSteps.clear();refreshRouteResults();fitMapOffers()}
@@ -6393,7 +6410,7 @@ async function activeDriveStart(id,gps=true){
  finally{activeDriveStarting=false}
  activeDriveReset();
  activeDrive={id,uid:cloudUser.id,gps:!!gps,panelCollapsed:false,sharePickup,shareExcluded:new Set(),accuracy:null,line:t.plan.line,duration:Number(t.plan.duration)||0,distance:Number(t.plan.distance)||0,point:null,projection:null,heading:null,follow:!!gps,cameraMove:false,lastFix:0,off:0,lastRoute:0,controller:null,needsRoute:false,gpsMessage:gps?'Gaida GPS signālu…':'GPS izslēgts',routeMessage:'',signature:'',targetsKey:null};
- buyerTripFocusMap(id);activeDriveSyncStatuses();activeDriveResume();activeDriveExpandPanel(startBounds);
+ buyerTripFocusMap(id);activeDriveSyncStatuses();activeDriveResume();activeDriveExpandPanel(startBounds);firstUseRouteDeparted();
 }
 function activeDriveFinish(){
  if(!activeDrive)return;const id=activeDrive.id;

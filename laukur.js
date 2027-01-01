@@ -261,7 +261,7 @@ function updateProfile(group,key,value){
 function profilePhoto(input){
   const file=input.files&&input.files[0];if(!file)return;
   const request=++photoRequest;
-  if(!file.type.startsWith('image/')){profileStatus('Izvēlies attēla failu.');return}
+  if(!laukurPhotoSourceAllowed(file)){profileStatus('Izvēlies ierīcē atbalstītu attēlu līdz 30 MB (ne SVG).');return}
   profileStatus('Apstrādājam attēlu…');
   const url=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{
@@ -3832,8 +3832,9 @@ const PRODUCT_PHOTO_LIMIT=200000,PRODUCT_PHOTO_BUCKET='laukur-product-photos';
 let productPhotoDraft=null,productPhotoBusy=false,productPhotoSeq=0,productPhotoMessage='';
 function productPhotoCrop(w,h){if(!Number.isFinite(w)||!Number.isFinite(h)||w<160||h<120)throw Error('small');const ratio=4/3,sw=Math.min(w,h*ratio),sh=sw/ratio;return {x:(w-sw)/2,y:(h-sh)/2,w:sw,h:sh}}
 function productPhotoJPEG(canvas,quality){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob&&blob.type==='image/jpeg'?resolve(blob):reject(Error('encoding')),'image/jpeg',quality))}
+function laukurPhotoSourceAllowed(file){return !!file&&Number.isFinite(file.size)&&file.size>0&&file.size<=30*1024*1024&&file.type!=='image/svg+xml'&&(!file.type||file.type.startsWith('image/'))}
 async function compressProductPhoto(file){
- if(!file||file.size<1||file.size>30*1024*1024||file.type==='image/svg+xml'||(file.type&&!file.type.startsWith('image/')))throw Error('file');
+ if(!laukurPhotoSourceAllowed(file))throw Error('file');
  const source=URL.createObjectURL(file),img=new Image();
  try{
   await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('decode'));img.src=source});
@@ -6003,7 +6004,7 @@ async function pickupDepartureLoad(force=false){
  try{
   const ids=cloudOrders.filter(o=>['pending','confirmed'].includes(o.status)&&[o.buyer_id,o.seller_id].includes(uid)).map(o=>o.id),next=new Set();
   for(let off=0;off<ids.length;off+=100){
-   const {data,error}=await cloudClient.from('reservation_departures').select('reservation_id').in('reservation_id',ids.slice(off,off+100));
+   const {data,error}=await connectionRead(cloudClient.from('reservation_departures').select('reservation_id').in('reservation_id',ids.slice(off,off+100)));
    if(epoch!==pickupDepartureEpoch||cloudUser?.id!==uid)return;if(error)throw error;
    for(const row of data||[])next.add(row.reservation_id);
   }
@@ -7024,7 +7025,7 @@ async function livePickupTick(){
  if(!cloudUser||!cloudClient)return;const uid=cloudUser.id;
  livePickupSyncTrip();
  for(const id of [...livePickupConsent.keys()])if(!livePickupEligible(cloudOrderById(id))){livePickupConsent.delete(id);livePickupDelete([id])}
- livePickupPaintStatus();if(document.hidden||livePickupBusy||!livePickupConsent.size||Date.now()-livePickupLastSend<10000)return;
+ livePickupPaintStatus();if(document.hidden||navigator.onLine===false||livePickupBusy||!livePickupConsent.size||Date.now()-livePickupLastSend<10000)return;
  const d=activeDrive,driveFix=!!(d?.gps&&d.point&&Date.now()-d.lastFix<25000&&Number.isFinite(d.accuracy)&&d.accuracy<=100);
  const ids=[...livePickupConsent.keys()].filter(id=>livePickupWindow(cloudOrderById(id))&&(!livePickupConsent.get(id)?.tripId||(driveFix&&livePickupConsent.get(id).tripId===d.id)));if(!ids.length)return;
  const generation=livePickupGeneration;livePickupBusy=true;livePickupLastSend=Date.now();
@@ -7092,25 +7093,25 @@ function reciprocalRefresh(){
  }
 }
 async function reciprocalBuyerPoll(){
- if(reciprocalBuyerBusy)return;const ids=reciprocalBuyerOrders().map(o=>o.id);
+ if(reciprocalBuyerBusy||navigator.onLine===false)return;const ids=reciprocalBuyerOrders().map(o=>o.id);
  if(!ids.length){if(reciprocalPickupRows.size){reciprocalPickupRows.clear();reciprocalRefresh()}return}
  const epoch=reciprocalEpoch,uid=cloudUser.id;reciprocalBuyerBusy=true;
  try{
-  const {data,error}=await cloudClient.from(reciprocalPickupTable).select('reservation_id,latitude,longitude,updated_at').in('reservation_id',ids);
+  const {data,error}=await connectionRead(cloudClient.from(reciprocalPickupTable).select('reservation_id,latitude,longitude,updated_at').in('reservation_id',ids));
   if(epoch!==reciprocalEpoch||uid!==cloudUser?.id||document.hidden)return;
   const valid=new Set(reciprocalBuyerOrders().map(o=>o.id));
   reciprocalOwner=uid;reciprocalPickupRows=new Map((error?[]:data||[]).filter(r=>valid.has(r.reservation_id)&&reciprocalFresh(r)).map(r=>[r.reservation_id,r]));
  }catch{if(epoch===reciprocalEpoch)reciprocalPickupRows.clear()}finally{reciprocalBuyerBusy=false;reciprocalRefresh()}
 }
 async function reciprocalSellerTick(){
- if(reciprocalSellerBusy||!cloudUser||!cloudClient||document.hidden||!reciprocalSellerEnabled())return;
+ if(reciprocalSellerBusy||!cloudUser||!cloudClient||document.hidden||navigator.onLine===false||!reciprocalSellerEnabled())return;
  const uid=cloudUser.id,epoch=reciprocalEpoch;reciprocalOwner=uid;reciprocalSellerBusy=true;
  const still=()=>uid===cloudUser?.id&&epoch===reciprocalEpoch&&!document.hidden&&reciprocalSellerEnabled();
  try{
   const ids=reciprocalSellerOrders().map(o=>o.id);
   let live=[];
   if(ids.length){
-   const {data,error}=await cloudClient.from(livePickupTable).select('reservation_id,latitude,longitude,updated_at').in('reservation_id',ids);
+   const {data,error}=await connectionRead(cloudClient.from(livePickupTable).select('reservation_id,latitude,longitude,updated_at').in('reservation_id',ids));
    if(!still())return;if(!error)live=(data||[]).filter(reciprocalFreshForFilter).map(r=>r.reservation_id);
   }
   const gone=[...gpsConsentLeases.seller.keys()].filter(id=>!live.includes(id));await reciprocalDelete(gone,uid);for(const id of gone)reciprocalSent.delete(id);
@@ -7320,15 +7321,19 @@ function livePickupQueueHTML(buyer=pickupBuyerTimer()){
 function livePickupQueue(){const buyer=pickupBuyerTimer(),html=livePickupQueueHTML(buyer);return '<div class="live-pickup-queue" id="livePickupQueue" data-buyer="'+!!buyer+'" data-side="'+livePickupQueueSide()+'" style="'+livePickupQueueStyle()+'" aria-label="Plānotie saņemšanas laiki" '+(html?'':'hidden')+'>'+html+'</div>'}
 function livePickupPaintQueue(){const host=$('livePickupQueue');if(!host)return;host.style.cssText=livePickupQueueStyle();host.dataset.side=livePickupQueueSide();const buyer=pickupBuyerTimer(),html=livePickupQueueHTML(buyer);host.dataset.buyer=String(!!buyer);if(host.innerHTML!==html){const scroll=host.scrollTop;host.innerHTML=html;host.scrollTop=scroll}host.hidden=!html;pickupPositionQueue(host)}
 async function livePickupPoll(force=false){
- pickupDepartureLoad(force);livePickupPaintQueue();if(!cloudUser||!cloudClient||document.hidden||page!==0||!livePickupSellerVisible()||livePickupPollBusy)return;
- const uid=cloudUser.id,now=Date.now();if(!force&&now-livePickupLastPoll<9500)return;
+ if(document.hidden)return;
+ pickupDepartureLoad(force);livePickupPaintQueue();if(!cloudUser||!cloudClient||page!==0||livePickupPollBusy)return;
+ // Countdown-only mode does not need location or route geometry.
+ if(!livePickupViewVisible('map')){if(livePickupRows.length){livePickupRows=[];livePickupDraw()}return}
+ if(navigator.onLine===false){livePickupDraw();return}
+ const uid=cloudUser.id,gen=cloudAuthGeneration,now=Date.now();if(!force&&now-livePickupLastPoll<9500)return;
  const orders=livePickupSellerOrders().filter(o=>!o.is_demo&&livePickupWindow(o));livePickupLastPoll=now;
  if(!orders.length){livePickupRows=[];livePickupDraw();return}
  livePickupPollBusy=true;try{
- const {data,error}=await cloudClient.from(livePickupTable).select('reservation_id,latitude,longitude,heading,route_line,updated_at').in('reservation_id',orders.map(o=>o.id));
- if(uid!==cloudUser?.id||document.hidden||!livePickupSellerVisible())return;
+ const {data,error}=await connectionRead(cloudClient.from(livePickupTable).select('reservation_id,latitude,longitude,heading,route_line,updated_at').in('reservation_id',orders.map(o=>o.id)));
+ if(uid!==cloudUser?.id||gen!==cloudAuthGeneration||document.hidden||page!==0||!livePickupViewVisible('map'))return;
  if(error){livePickupRows=[];return}livePickupOwner=uid;livePickupRows=(data||[]).filter(r=>orders.some(o=>o.id===r.reservation_id));
- }catch(e){livePickupRows=[]}finally{livePickupPollBusy=false;livePickupDraw()}
+ }catch(e){if(uid===cloudUser?.id&&gen===cloudAuthGeneration)livePickupRows=[]}finally{livePickupPollBusy=false;if(uid===cloudUser?.id&&gen===cloudAuthGeneration&&!document.hidden)livePickupDraw()}
 }
 function livePickupDraw(){
  livePickupPaintQueue();if(!livePickupLayer||!activeMap)return;livePickupLayer.clearLayers();reciprocalDrawSeller();

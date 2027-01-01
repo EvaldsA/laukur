@@ -816,9 +816,6 @@ body.nearby-map-mode #nearbySheet[data-panel="info"]:not([hidden]){
 .profile-account-heading{min-width:0;flex:1;display:grid;gap:3px}
 .profile-account-heading small{font-size:11px;font-weight:500;line-height:1.15;color:var(--app-night-muted,#526b55)}
 .profile-account-heading strong{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
-.profile-account-status{display:grid;place-items:center;flex:0 0 27px;width:27px;height:27px;border-radius:50%;font-size:19px;font-weight:700;background:var(--app-night-control,#edf2e9);color:var(--app-night-muted,#526b55)}
-.profile-account-status.active{background:var(--app-night-greenSurface,#e4f0e2);color:var(--app-night-green,#245c3b)}
-.profile-account-status.inactive{color:var(--app-night-muted,#526b55)}
 .profile-account-fold .cloud-heading{margin:4px 0 8px;gap:8px}
 .profile-account-fold .cloud-email{font-size:13px;font-weight:500}
 .profile-account-fold .cloud-heading button{padding:7px 10px;font-size:13px}
@@ -1343,7 +1340,6 @@ body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step
 nav .nav-status-dot{position:absolute;top:0;right:-5px;width:11px;height:11px;border:2px solid white;border-radius:50%;background:#c74141;pointer-events:none}
 nav .nav-status-dot[data-state="active"]{background:#35a75a}
 nav .nav-status-dot[hidden]{display:none}
-.profile-status-label{font-size:11px;white-space:nowrap;color:var(--app-night-muted,#526b55)}
 .sale-point-auto-setting{display:flex;align-items:flex-start;gap:8px;margin:12px 0;font-size:13px;font-weight:600}
 .sale-point-auto-setting input{width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:#397442}
 .sale-point-auto-setting small{display:block;font-weight:400;margin-top:4px;line-height:1.4;color:var(--app-night-muted,#526b55)}
@@ -1354,21 +1350,7 @@ nav .nav-status-dot[hidden]{display:none}
 .profile-account-header{position:relative;display:flex;align-items:center;gap:8px;padding-right:24px;min-width:0}
 .profile-account-fold .profile-account-header .profile-fold-head{position:static;flex:1 1 180px;width:auto;min-width:0;gap:9px}
 .profile-account-header .profile-fold-chevron{position:absolute;right:2px;top:17px}
-.profile-account-compact{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.profile-account-fold.is-open .profile-account-compact{display:none}
 .profile-account-fold .cloud-schedule-quick{margin:8px 0 12px}
-.profile-availability-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-width:390px;width:100%;margin:0 0 8px auto;align-items:stretch}
-.profile-availability-options{grid-column:span 3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0;opacity:0;clip-path:inset(0 0 0 100%);transform:translateX(7px);visibility:hidden;pointer-events:none;transition:opacity .22s ease,clip-path .28s ease,transform .28s ease,visibility 0s linear .28s}
-.profile-availability-picker.is-open .profile-availability-options{opacity:1;clip-path:inset(-2px);transform:translateX(0);visibility:visible;pointer-events:auto;transition-delay:0s}
-.profile-availability-picker .cloud-mode-button{min-height:70px;width:100%;padding:5px 3px}
-.profile-availability-picker .cloud-mode-label{font-size:10px;overflow-wrap:anywhere;min-height:25px}
-.profile-availability-toggle{position:relative;grid-column:4}
-.profile-availability-toggle::after{content:"";position:absolute;top:7px;right:7px;width:5px;height:5px;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:rotate(45deg);transition:transform .22s ease}
-.profile-availability-picker.is-open .profile-availability-toggle::after{transform:rotate(225deg)}
-.profile-availability-edit{display:block;margin:0 0 6px auto}
-.profile-availability-edit[hidden]{display:none}
-@media(max-width:360px){.profile-availability-picker,.profile-availability-options{gap:5px}.profile-availability-picker .cloud-mode-button{padding-inline:2px}.profile-availability-toggle::after{right:4px;top:5px}}
-@media(prefers-reduced-motion:reduce){.profile-availability-options,.profile-availability-toggle::after{transition:none}}
 
 /* Recurring red errors; normal success messages keep their existing soft styling. */
 #laukurErrorToast{position:fixed;z-index:1021;left:12px;bottom:calc(var(--nav-height,70px) + 24px);max-width:calc(100vw - 24px);padding:8px 12px;border:1px solid #b93838;border-radius:9px;background:#a52f36;color:#fff;box-shadow:0 2px 8px #0003;font-size:13px;pointer-events:none}
@@ -1441,3 +1423,5 @@ body:has(dialog[open]) #firstUseBubble{visibility:hidden;pointer-events:none}bod
 @media(max-width:370px){.first-use-chat{gap:5px;padding-inline:9px 6px}.first-use-actions{gap:3px}#firstUseBubble .first-use-action{width:34px;height:34px;min-width:34px}}
 @media(max-height:500px){.first-use-copy{max-height:58px}.first-use-chat{padding-block:5px}}
 .first-use-setting{display:flex;gap:8px;align-items:center;margin:10px 0}.first-use-setting input{width:auto;flex-shrink:0;margin:0}.first-use-replay{display:flex;flex-wrap:wrap;gap:6px}.first-use-replay button{width:auto}
+
+#profileSellerAvailabilityPanel[hidden]{display:none!important}

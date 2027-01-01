@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const src=fs.readFileSync(path.join(__dirname,'..','laukur.js'),'utf8'),storage=new Map(),events=[],writes=[];let answer=true,modal=false,term=true,guide=false,fail=false,resolvePrompt;
 const fakeUser=id=>({id,user_metadata:{}});
-const ctx=vm.createContext({cloudUser:fakeUser('u1'),termsAccepted:()=>term,guideIsActive:()=>guide,cloudClient:{auth:{async updateUser({data}){writes.push(data);if(fail)return{error:Error('offline')};return{data:{user:{...ctx.cloudUser,user_metadata:{...ctx.cloudUser.user_metadata,...data}}}}}}},navigator:{onLine:true},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},document:{hidden:false,querySelector:()=>modal?{}:null,querySelectorAll:()=>[],addEventListener:()=>{}},window:{addEventListener:()=>{}},$:()=>null,setTimeout:()=>1,clearTimeout:()=>{},page:0,detail:-1,publicSeller:null,activeDrive:null,cloudOrderAction:false,cloudRecovery:false,laukurPromptActive:null,laukurPromptCooling:false,laukurConfirm:async(...a)=>{events.push(a);return answer},salePoints:[],nearbyFlowActive:false,nearbyFlowPanels:['filters','offers'],nearbyPanel:'',render:()=>{},marketNearbyAction:()=>events.push('nearby'),go:(...args)=>events.push(args)});
+const ctx=vm.createContext({cloudUser:fakeUser('u1'),termsAccepted:()=>term,guideIsActive:()=>guide,cloudClient:{auth:{async updateUser({data}){writes.push(data);if(fail)return{error:Error('offline')};return{data:{user:{...ctx.cloudUser,user_metadata:{...ctx.cloudUser.user_metadata,...data}}}}}}},navigator:{onLine:true},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},document:{hidden:false,querySelector:()=>modal?{}:null,querySelectorAll:()=>[],addEventListener:()=>{}},window:{addEventListener:()=>{}},$:()=>null,setTimeout:()=>1,clearTimeout:()=>{},page:0,detail:-1,publicSeller:null,activeDrive:null,cloudOrderAction:false,cloudRecovery:false,laukurPromptActive:null,laukurPromptCooling:false,laukurConfirm:async(...a)=>{events.push(a);return answer},salePoints:[],nearbyFlowActive:false,nearbyFlowPanels:['filters','offers'],nearbyPanel:'',render:()=>{},marketNearbyAction:()=>events.push('nearby'),sellPanel:'',go:(...args)=>{events.push(args);ctx.page=args[0];ctx.sellPanel=''},toggleSellPanel:panel=>{events.push(panel);ctx.sellPanel=panel}});
 const start=src.indexOf('/* Optional, account-scoped first-use help.'),end=src.indexOf('/* Optional first-run guide.',start);assert(start>=0&&end>start);vm.runInContext(src.slice(start,end),ctx);
 const tick=()=>new Promise(r=>setImmediate(r));
 (async()=>{
@@ -15,6 +15,15 @@ const tick=()=>new Promise(r=>setImmediate(r));
  ctx.firstUseReplay('nearby');await tick();assert.equal(ctx.firstUseValue('nearby'),'started');assert(events.includes('nearby'));
  ctx.firstUseSet('nearby','done');await tick();assert.equal(ctx.firstUseTopicContent('nearby','offers'),'');
  assert.match(ctx.firstUseTopicContent('point','points'),/Vai vēlies izveidot/);ctx.firstUseSet('point','started');await tick();assert.match(ctx.firstUsePointFormHTML(),/sameklē adresi/);ctx.firstUsePointCreated();await tick();assert.equal(ctx.firstUseValue('point'),'done');
+ ctx.firstUseReplay('point');await tick();assert.equal(ctx.sellPanel,'history');
+ assert.match(ctx.firstUseTopicContent('product','0'),/Vai vēlies palīdzību/);
+ ctx.firstUseReplay('product');await tick();assert.equal(ctx.sellPanel,'new');assert.equal(ctx.firstUseValue('product'),'started');
+ for(const [i,expected] of ['Nosauc produktu','Daudzums un cena','Foto un apraksts','Saņemšana un derīgums','Pārbaudi pirms publicēšanas'].entries())assert(ctx.firstUseTopicContent('product',String(i)).includes(expected));
+ assert.equal(ctx.firstUseTopicContent('product','5'),'');
+ ctx.firstUseSet('product','skipped');await tick();assert.equal(ctx.firstUseTopicContent('product','4'),'');
+ ctx.firstUseReplay('product');await tick();assert.equal(ctx.sellPanel,'new');ctx.firstUseProductPublished();await tick();assert.equal(ctx.firstUseValue('product'),'done');
+ assert.match(src,/firstUseTopicHTML\('product',String\(step\)\)/);assert.match(src,/help.dataset.firstContext=String\(step\)/);assert.match(src,/cloudPublishMessage='✓ Produkts saglabāts: '\+data.name;firstUseProductPublished\(\)/);
+ ctx.page=0;
  guide=true;assert.equal(ctx.firstUseTopicContent('point','points'),'');guide=false;
  fail=true;ctx.firstUseSet('choice','off');await tick();assert.equal(ctx.firstUseValue('choice'),'off');assert(storage.has('laukur-first-help-pending-v1:u1'));
  ctx.cloudUser=fakeUser('u2');ctx.firstUseReset();assert.equal(ctx.firstUseValue('choice'),null);assert.equal(ctx.firstUseTopicContent('nearby','filters'),'');

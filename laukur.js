@@ -346,8 +346,8 @@ function demoProfilePage(){
 let demoProfileExpanded=false;
 
 /* Optional, account-scoped first-use help. UI preferences only; never authorize a server action. */
-const firstUseMeta={choice:'laukur_first_help_v1_choice',nearby:'laukur_first_help_v1_nearby',point:'laukur_first_help_v1_point'};
-const firstUseAllowed={choice:['on','off'],nearby:['started','skipped','done'],point:['started','skipped','done']};
+const firstUseMeta={choice:'laukur_first_help_v1_choice',nearby:'laukur_first_help_v1_nearby',point:'laukur_first_help_v1_point',product:'laukur_first_help_v1_product'};
+const firstUseAllowed={choice:['on','off'],nearby:['started','skipped','done'],point:['started','skipped','done'],product:['started','skipped','done']};
 const firstUsePending=new Map(),firstUseSaving=new Set();
 let firstUseReadyUid=null,firstUsePromptUid=null,firstUseTimer=null;
 function firstUsePendingState(uid){
@@ -400,12 +400,24 @@ async function firstUseOffer(){
  if(cloudUser?.id===uid&&firstUseReadyUid===uid&&termsAccepted()&&!firstUseValue('choice'))firstUseSet('choice',accepted?'on':'off');
 }
 function firstUseTopicContent(topic,context){
- if(!firstUseEnabled()||!['nearby','point'].includes(topic))return '';
+ if(!firstUseEnabled()||!['nearby','point','product'].includes(topic))return '';
  const state=firstUseValue(topic);if(state==='skipped'||state==='done')return '';
  if(topic==='point'&&!state&&salePoints.length)return '';
- const title=topic==='nearby'?'Vai vēlies apskatīt produktus savā apkārtnē?':'Vai vēlies izveidot savu pirmo pārdošanas punktu?';
+ const title=topic==='nearby'?'Vai vēlies apskatīt produktus savā apkārtnē?':topic==='point'?'Vai vēlies izveidot savu pirmo pārdošanas punktu?':'Vai vēlies palīdzību produkta publicēšanā?';
  const buttons=(label,action)=>'<div class="first-use-actions"><button type="button" class="route-step-secondary" onclick="firstUseSet(\''+topic+'\',\'skipped\')">Izlaist</button><button type="button" onclick="firstUseSet(\''+topic+'\',\''+action+'\')">'+label+'</button></div>';
  if(!state)return '<div class="first-use-card"><strong>'+title+'</strong>'+buttons('Jā, palīdzi','started')+'</div>';
+ if(topic==='product'){
+  const steps=[
+   ['Nosauc produktu','Ieraksti produkta nosaukumu un pārbaudi tā kategoriju un ikonu. Vari izmantot arī iepriekš saglabātu veidni.'],
+   ['Daudzums un cena','Norādi pieejamo daudzumu, mērvienību un cenu par vienu mērvienību, nevis par visu daudzumu.'],
+   ['Foto un apraksts','Pievieno savu produkta foto un īsu aprakstu, ja vēlies. Foto un apraksts nav obligāti.'],
+   ['Saņemšana un derīgums','Izvēlies pārdošanas punktu vai reģistrētu adresi un norādi piedāvājuma derīguma termiņu vai Bez termiņa.'],
+   ['Pārbaudi pirms publicēšanas','Pārliecinies, ka nosaukums, cena, daudzums un saņemšanas vieta ir pareizi. Tikai tu vari nospiest Publicēt produktu.']
+  ];
+  const step=Number(context);if(!Number.isInteger(step)||step<0||step>=steps.length)return '';
+  const [heading,body]=steps[step];
+  return '<div class="first-use-card"><strong>'+heading+'</strong><p>'+body+'</p><div class="first-use-actions"><button type="button" class="route-step-secondary" onclick="firstUseSet(\'product\',\'skipped\')">Izlaist</button></div></div>';
+ }
  if(topic==='point'){
   if(salePoints.length)return '<div class="first-use-card"><strong>Pārdošanas punkts</strong><p>Šeit vari pārvaldīt punktu, pievienot produktus un iestatīt pieejamību. Ja vēlies jaunu punktu, spied ＋ Jauns pārdošanas punkts.</p>'+buttons('Pabeigt palīdzību','done')+'</div>';
   return '<div class="first-use-card"><strong>Izveido pārdošanas punktu</strong><p>Spied ＋ Jauns pārdošanas punkts. Ieraksti nosaukumu un atrodi reģistrētu adresi. Saglabā tikai tad, kad informācija ir pareiza.</p><div class="first-use-actions"><button type="button" class="route-step-secondary" onclick="firstUseSet(\'point\',\'skipped\')">Izlaist</button></div></div>';
@@ -422,7 +434,7 @@ function firstUseTopicHTML(topic,context){
 function firstUseSettingsContent(){
  if(!cloudUser||!termsAccepted())return '';
  const on=firstUseValue('choice')==='on',pending=Object.keys(firstUsePendingState(cloudUser.id)).length;
- return '<label class="first-use-setting"><input type="checkbox" '+(on?'checked':'')+' onchange="firstUseSet(\'choice\',this.checked?\'on\':\'off\')"><span>Palīdzība pirmajā lietošanas reizē</span></label>'+(on?'<div class="first-use-replay"><button type="button" class="edit-repeat" onclick="firstUseReplay(\'nearby\')">Atkārtot: Apkārtnē</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'point\')">Atkārtot: Pārdošanas punkts</button></div>':'')+(pending?'<small role="status">Izvēle saglabāta šajā ierīcē.</small><button type="button" class="edit-repeat" onclick="firstUseFlush()">Sinhronizēt ar kontu</button>':'');
+ return '<label class="first-use-setting"><input type="checkbox" '+(on?'checked':'')+' onchange="firstUseSet(\'choice\',this.checked?\'on\':\'off\')"><span>Palīdzība pirmajā lietošanas reizē</span></label>'+(on?'<div class="first-use-replay"><button type="button" class="edit-repeat" onclick="firstUseReplay(\'nearby\')">Atkārtot: Apkārtnē</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'point\')">Atkārtot: Pārdošanas punkts</button><button type="button" class="edit-repeat" onclick="firstUseReplay(\'product\')">Atkārtot: Produkta publicēšana</button></div>':'')+(pending?'<small role="status">Izvēle saglabāta šajā ierīcē.</small><button type="button" class="edit-repeat" onclick="firstUseFlush()">Sinhronizēt ar kontu</button>':'');
 }
 function firstUseSettingsHTML(){return cloudUser&&termsAccepted()?'<div id="firstUseSettings">'+firstUseSettingsContent()+'</div>':''}
 function firstUsePaint(){
@@ -430,13 +442,14 @@ function firstUsePaint(){
  const settings=$('firstUseSettings');if(settings){const html=firstUseSettingsContent();if(settings.innerHTML!==html)settings.innerHTML=html}
 }
 function firstUseReplay(topic){
- if(!firstUseEnabled()||!['nearby','point'].includes(topic))return;
+ if(!firstUseEnabled()||!['nearby','point','product'].includes(topic))return;
  firstUseSet(topic,'started');
  if(topic==='nearby'){if(page===0&&(nearbyFlowActive||nearbyFlowPanels.includes(nearbyPanel))){nearbyPanel='filters';render()}else marketNearbyAction()}
- else go(3,'history');
+ else {const target=topic==='point'?'history':'new';if(page!==3||detail>=0||publicSeller!==null)go(3,'help');if(page===3&&sellPanel!==target)toggleSellPanel(target)}
 }
 function firstUsePointFormHTML(){return firstUseEnabled()&&firstUseValue('point')==='started'?'<p class="first-use-form-note">Nosauc savu punktu, sameklē adresi un izvēlies precīzo rezultātu. Spied Izveidot punktu, kad informācija ir pareiza.</p>':''}
 function firstUsePointCreated(){if(firstUseEnabled()&&firstUseValue('point')==='started')firstUseSet('point','done')}
+function firstUseProductPublished(){if(firstUseEnabled()&&firstUseValue('product')==='started')firstUseSet('product','done')}
 window.addEventListener('online',()=>{void firstUseFlush();firstUseSchedule()});
 document.addEventListener('close',()=>firstUseSchedule(),true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)firstUseSchedule()});
@@ -4225,7 +4238,7 @@ function sellWizardForm(d){
  const price='<label for="pq">'+uiHTML('sell.quantity')+'</label><input id="pq" type="number" min="1" max="999999999" step="1" value="'+esc(d.qty)+'" required><label for="pu">'+uiHTML('sell.unit')+'</label><select id="pu">'+['kg','gab.','litri'].map(u=>'<option '+(u===d.unit?'selected':'')+'>'+u+'</option>').join('')+'</select><label for="pp">'+uiHTML('sell.price')+'</label><input id="pp" type="number" min=".01" max="21474836.47" step=".01" value="'+esc(d.price)+'" required><div id="sellPriceAdvice" class="sell-price-advice" aria-live="polite"></div>';
  const media=productPhotoFieldHTML()+'<div class="sell-description-help" id="sellDescriptionHelp">'+sellDescriptionHTML(d)+'</div><label for="pc">'+uiHTML('sell.description')+'</label><textarea id="pc" rows="3" maxlength="500" aria-describedby="productDescriptionTips" placeholder="'+uiHTML('sell.descriptionExample')+'">'+esc(d.description||'')+'</textarea><small id="productDescriptionTips" class="product-description-tip"><span aria-hidden="true" class="laukur-tip-mark">✦</span> '+uiHTML('sell.descriptionTip')+'</small>';
  const pickup=sellPickupHost(d)+sellExpiryFieldHTML(d,true);
- return '<article class="sell-form sell-wizard" id="sellWizard"><div class="sell-wizard-heading"><h3>'+uiHTML('sell.new')+'</h3><button type="button" class="sell-draft-reset" onclick="sellDraftRestart()" aria-label="Notīrīt melnrakstu">Sākt no jauna</button><small id="sellWizardCount">'+uiHTML('sell.stepCount',{current:step+1,total:5})+'</small></div><ol class="sell-wizard-progress" id="sellWizardProgress" aria-label="'+uiHTML('sell.progress')+'">'+sellWizardProgressHTML(step)+'</ol><h4 id="sellWizardTitle" tabindex="-1">'+uiHTML(sellWizardTitles[step])+'</h4><form id="sellWizardForm" novalidate onsubmit="sellWizardSubmit(event)" oninput="rememberSellDraft(event)">'+section(0,name)+section(1,price)+section(2,media)+section(3,pickup)+section(4,'<div id="sellWizardSummary">'+(step===4?sellWizardSummary(d):'')+'</div><div class="sell-template-save"><button type="button" class="route-step-secondary" onclick="sellSaveTemplate()">'+uiHTML('sell.saveTemplate')+'</button><small id="sellTemplateSaveStatus" role="status" class="profile-note"></small></div>')+
+ return '<article class="sell-form sell-wizard" id="sellWizard"><div class="sell-wizard-heading"><h3>'+uiHTML('sell.new')+'</h3><button type="button" class="sell-draft-reset" onclick="sellDraftRestart()" aria-label="Notīrīt melnrakstu">Sākt no jauna</button><small id="sellWizardCount">'+uiHTML('sell.stepCount',{current:step+1,total:5})+'</small></div><ol class="sell-wizard-progress" id="sellWizardProgress" aria-label="'+uiHTML('sell.progress')+'">'+sellWizardProgressHTML(step)+'</ol><h4 id="sellWizardTitle" tabindex="-1">'+uiHTML(sellWizardTitles[step])+'</h4>'+firstUseTopicHTML('product',String(step))+'<form id="sellWizardForm" novalidate onsubmit="sellWizardSubmit(event)" oninput="rememberSellDraft(event)">'+section(0,name)+section(1,price)+section(2,media)+section(3,pickup)+section(4,'<div id="sellWizardSummary">'+(step===4?sellWizardSummary(d):'')+'</div><div class="sell-template-save"><button type="button" class="route-step-secondary" onclick="sellSaveTemplate()">'+uiHTML('sell.saveTemplate')+'</button><small id="sellTemplateSaveStatus" role="status" class="profile-note"></small></div>')+
  '<p id="sellWizardError" class="cloud-status sell-wizard-error" role="status"></p><div class="sell-wizard-actions"><button type="button" class="route-step-secondary" id="sellWizardBack" onclick="sellWizardGo(sellWizardStep()-1)" '+(step===0?'hidden':'')+' '+(cloudPublishing?'disabled':'')+'>'+uiHTML('common.back')+'</button><button type="submit" id="sellWizardNext" '+(step===4?'hidden':'')+' '+(cloudPublishing||step===2&&productPhotoBusy||step===3&&pickupGeoPending?'disabled':'')+'>'+uiHTML('common.next')+'</button><button type="submit" id="cloudPublishButton" '+(step!==4?'hidden':'')+' '+(cloudPublishing||pickupGeoPending||productPhotoBusy||!pickupSelected(d)?'disabled':'')+'>'+(cloudPublishing?uiHTML('common.saving'):uiHTML('sell.publish'))+'</button></div></form></article>';
 }
 function sellWizardUpdateButtons(){
@@ -4237,6 +4250,7 @@ function sellWizardPaint(move=false){
  form.querySelectorAll('[data-sell-step]').forEach(el=>{el.hidden=Number(el.dataset.sellStep)!==step});
  $('sellWizardCount').textContent=uiText('sell.stepCount',{current:step+1,total:5});$('sellWizardTitle').textContent=uiText(sellWizardTitles[step]);
  $('sellWizardProgress').innerHTML=sellWizardProgressHTML(step);
+ const help=form.closest('#sellWizard')?.querySelector('[data-first-help="product"]');if(help){help.dataset.firstContext=String(step);help.innerHTML=firstUseTopicContent('product',String(step))}
  $('sellWizardBack').hidden=step===0;$('sellWizardNext').hidden=step===4;$('cloudPublishButton').hidden=step!==4;
  if(step===4)$('sellWizardSummary').innerHTML=sellWizardSummary(sellDraft);
  $('sellWizardError').textContent='';updatePickupControls();sellWizardUpdateButtons();
@@ -4375,7 +4389,7 @@ async function cloudPublishProduct(p){
     let data,error;if(pointTarget){const result=await cloudClient.rpc('laukur_point_publish',{p_point:pointTarget,p_id:publicationId,p_data:body});error=result.error;if(!error){const read=await cloudClient.from('products').select(CLOUD_PRODUCT_COLUMNS).eq('id',publicationId).eq('seller_id',sellerId).maybeSingle();data=read.data;error=read.error}}else ({data,error}=await cloudClient.from('products').insert({id:publicationId,seller_id:sellerId,...body}).select(CLOUD_PRODUCT_COLUMNS).single());
     if(error||!data){const retry=await cloudClient.from('products').select(CLOUD_PRODUCT_COLUMNS).eq('id',publicationId).eq('seller_id',sellerId).maybeSingle();if(retry.error||!retry.data){if(!retry.error&&body.photo_path&&cloudUser?.id===sellerId&&generation===cloudAuthGeneration){try{await cloudClient.storage.from(PRODUCT_PHOTO_BUCKET).remove([body.photo_path])}catch(e){}}throw error;}data=retry.data;}
     if(cloudUser?.id!==sellerId||generation!==cloudAuthGeneration)return;
-    cloudProductsEpoch++;cloudProductsLoading=false;cloudPublishPending=null;cloudProducts=[data,...cloudProducts.filter(p=>p.id!==data.id)];if(loc)sellRememberPickup(loc);if(!sellDraft?.repeat)sellDraftForget();cloudPublishMessage='✓ Produkts saglabāts: '+data.name;cloudPublishing=false;productPhotoClear();pickupRequest++;pickupGeoPending=false;pickupOpen=false;pickupMessage='';pickupCityOpen=false;pickupCityActive=-1;sellDraft=null;cloudProductMessage='';if(page===3&&sellPanel==='new'){sellPanel='history';const visibility=cloudProductVisibility(data);if(!visibility.visible&&!visibility.checking)cloudProductsHiddenOpen=true;}if(page===3)render();cloudLoadProducts();cloudLoadMarket();
+    cloudProductsEpoch++;cloudProductsLoading=false;cloudPublishPending=null;cloudProducts=[data,...cloudProducts.filter(p=>p.id!==data.id)];if(loc)sellRememberPickup(loc);if(!sellDraft?.repeat)sellDraftForget();cloudPublishMessage='✓ Produkts saglabāts: '+data.name;firstUseProductPublished();cloudPublishing=false;productPhotoClear();pickupRequest++;pickupGeoPending=false;pickupOpen=false;pickupMessage='';pickupCityOpen=false;pickupCityActive=-1;sellDraft=null;cloudProductMessage='';if(page===3&&sellPanel==='new'){sellPanel='history';const visibility=cloudProductVisibility(data);if(!visibility.visible&&!visibility.checking)cloudProductsHiddenOpen=true;}if(page===3)render();cloudLoadProducts();cloudLoadMarket();
   }catch(e){if(cloudUser?.id===sellerId&&generation===cloudAuthGeneration)cloudPublicationStatus(e?.message?.includes('seller profile name required')?'Vispirms saglabā savu vārdu vai saimniecības nosaukumu sadaļā Profils.':String(e?.message).includes('pickup')?'Saņemšanas adresi nevarēja pārbaudīt. Izvēlies to vēlreiz vai mēģini vēlāk.':String(e?.message).includes('photo')?'Foto neizdevās augšupielādēt. Pārbaudi savienojumu un mēģini vēlreiz.':'Neizdevās apstiprināt saglabāšanu. Pārbaudi interneta savienojumu un mēģini vēlreiz; tas pats pieprasījums netiks dublēts.');}
   finally{if(cloudUser?.id===sellerId&&generation===cloudAuthGeneration){cloudPublishing=false;productPhotoPaint();const current=$('cloudPublishButton');if(current){current.textContent=uiText('sell.publish')}}}
 }

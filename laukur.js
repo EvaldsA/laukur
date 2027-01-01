@@ -4583,7 +4583,7 @@ function repeatPublish(i){
   savePublication({name:p.name,qty:+p.qty,unit:p.unit,price:+p.price,place:p.place,date:'',category:p.category||'',description:p.description||'',iconOverride:p.iconOverride||'',...(precisePickup(p)?{lat:p.lat,lng:p.lng}:{})});
 }
 function publish(e){e.preventDefault();if(pickupGeoPending||productPhotoBusy||cloudPublishing)return;rememberSellDraft();if(sellPanel==='edit'){cloudSaveProductEdit();return;}const product={name:$('pn').value,qty:+$('pq').value,unit:$('pu').value,price:+$('pp').value,place:sellDraft.place,date:$('pd').value,description:$('pc').value,category:sellDraft.category||'',iconOverride:sellDraft.iconOverride,pickupLocation:sellDraft.pickupLocation,...(precisePickup(sellDraft)?{lat:sellDraft.lat,lng:sellDraft.lng}:{})};if(cloudUser)cloudPublishProduct(product);else savePublication(product)}
-const LAUKUR_AUTH_URL='https://evaldsa.github.io/laukur/';
+const LAUKUR_AUTH_URL=location.origin==='https://laukur-test.abelskalns.workers.dev'?'https://laukur-test.abelskalns.workers.dev/':'https://evaldsa.github.io/laukur/';
 const cloudBase="https://gpfcdvpzhcdqcrnmveno.supabase.co",cloudPublishable="sb_publishable_Dm_q2_yjAm6GNc4-kG3Sfg_a3veDB1o";
 const cloudClient=window.supabase?.createClient(cloudBase,cloudPublishable,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let cloudUser=null,cloudProfile=null,cloudReady=false,cloudLoading=false,cloudBusy=false,cloudMode='login',cloudMessage='',cloudRecovery=false,cloudEpoch=0;

@@ -1,10 +1,9 @@
 /* Turnstile preparation for Supabase email/password Auth.
-   Activate ONLY with a real Cloudflare sitekey and matching server-side
-   Supabase Auth CAPTCHA configuration. Empty key intentionally disables it.
+   Public sitekey; server-side Supabase Auth CAPTCHA must be enabled separately.
    Never store the secret key in this file. Google OAuth is not covered. */
 (() => {
   "use strict";
-  const SITE_KEY = "";
+  const SITE_KEY = "0x4AAAAAAHMrbOO1-Z4dTTL0";
   let loading = null, active = false;
   function failure(code) { return Object.assign(new Error(code),{code}); }
   function load() {

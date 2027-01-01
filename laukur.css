@@ -1415,3 +1415,9 @@ body>header .brand-identity .brand-button{width:auto;min-width:0;justify-content
 body>header .brand-identity .brand-icon-button{flex:0 0 max(20%,44px)}
 body>header .brand-identity .brand-wordmark-button{flex:1 1 0}
 body>header .brand-identity .brand-icon-button svg,body>header .brand-identity .brand-wordmark-button svg{width:100%;height:100%;max-height:44px}
+
+/* First-use guidance stays in the relevant panel and never blocks its controls. */
+.first-use-card{border:1px solid var(--app-night-line,#d4e5cf);background:var(--app-night-control,#edf4e9);border-radius:12px;padding:11px 12px;margin:0 0 10px;color:var(--app-night-text,#23432e);font-size:13px;line-height:1.45}
+.first-use-card strong{display:block;font-size:14px}.first-use-card p{margin:5px 0 8px}
+.first-use-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:8px}.first-use-actions button{width:auto;min-height:36px;font-size:12px;padding:7px 12px}
+.first-use-setting{display:flex;gap:8px;align-items:center;margin:10px 0}.first-use-setting input{width:auto;flex-shrink:0;margin:0}.first-use-replay{display:flex;flex-wrap:wrap;gap:6px}.first-use-replay button{width:auto}.first-use-form-note{font-size:13px;line-height:1.4;color:var(--app-night-muted,#526b55);margin:0 0 8px}

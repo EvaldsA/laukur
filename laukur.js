@@ -489,7 +489,7 @@ let demoProfileExpanded=false;
 
 /* Optional, account-scoped first-use help. UI preferences only; never authorize a server action. */
 const firstUseMeta={choice:'laukur_first_help_v1_choice',nearby:'laukur_first_help_v1_nearby',point:'laukur_first_help_v1_point',product:'laukur_first_help_v1_product',route:'laukur_first_help_v1_route',reservation:'laukur_first_help_v1_reservation',purchase:'laukur_first_help_v1_purchase',sellerStatus:'laukur_first_help_v1_seller_status',sellerGps:'laukur_first_help_v1_seller_gps'};
-const firstUseAllowed={choice:['on','off'],nearby:['started','skipped','done'],point:['started','skipped','done'],product:['started','skipped','done'],route:['started','skipped','done'],reservation:['started','skipped','done'],purchase:['started','skipped','done'],sellerStatus:['started','skipped','done'],sellerGps:['started','skipped','done']};
+const firstUseAllowed={choice:['on','off'],nearby:['ask','started','accepted','skipped','done'],point:['ask','started','accepted','skipped','done'],product:['ask','started','accepted','skipped','done'],route:['ask','started','accepted','skipped','done'],reservation:['ask','started','accepted','skipped','done'],purchase:['ask','started','accepted','skipped','done'],sellerStatus:['ask','started','accepted','skipped','done'],sellerGps:['ask','started','accepted','skipped','done']};
 const firstUsePending=new Map(),firstUseSaving=new Set();
 let firstUseReadyUid=null,firstUsePromptUid=null,firstUseTimer=null,firstUseCompactKey=null,firstUseReplayTopic=null,firstUseDevicePromptUid=null,firstUseSettingsOpen=false;
 const firstUseDeviceAnswers=new Map();
@@ -505,12 +505,15 @@ function firstUsePersist(uid){try{const p=firstUsePendingState(uid),key='laukur-
 function firstUseValue(key){
  const uid=cloudUser?.id;if(!uid||!Object.hasOwn(firstUseMeta,key))return null;
  const value=firstUsePendingState(uid)[key]??cloudUser.user_metadata?.[firstUseMeta[key]];
+ // Older versions also stored 'started' when replay was clicked, before consent.
+ if(value==='started')return 'ask';
+ if(value==='accepted')return 'started';
  return firstUseAllowed[key].includes(value)?value:null;
 }
 function firstUseEnabled(){return !!cloudUser&&termsAccepted()&&firstUseValue('choice')==='on'&&!guideIsActive()}
 function firstUseSet(key,value){
  const uid=cloudUser?.id;if(!uid||!termsAccepted()||!Object.hasOwn(firstUseAllowed,key)||!firstUseAllowed[key].includes(value))return;
- if(firstUseReplayTopic===key&&value!=='started')firstUseReplayTopic=null;firstUsePendingState(uid)[key]=value;firstUsePersist(uid);firstUsePaint();void firstUseFlush(uid);
+ if(firstUseReplayTopic===key&&(value==='skipped'||value==='done'))firstUseReplayTopic=null;firstUsePendingState(uid)[key]=value==='started'?'accepted':value;firstUsePersist(uid);firstUsePaint();void firstUseFlush(uid);
 }
 async function firstUseFlush(uid=cloudUser?.id){
  if(!uid||cloudUser?.id!==uid||!termsAccepted()||!cloudClient||navigator.onLine===false||firstUseSaving.has(uid))return;
@@ -624,10 +627,10 @@ function firstUseTopicContent(topic,context){
  if(topic==='point'&&!state&&salePoints.length)return '';
  if(topic==='route'&&(activeDrive||activeDriveStarting||!['1','2','3','4','5','6'].includes(String(context))))return '';
  if(topic==='reservation'&&!['browse','product','review','send'].includes(context)||topic==='purchase'&&context!=='orders'||topic==='sellerStatus'&&context!=='availability'||topic==='sellerGps'&&(context!=='gps'||!state&&!salePoints.length))return '';
- if(topic==='reservation'&&context==='browse'&&state!=='started')return '';
- const titles={nearby:'Vai vēlies palīdzību produktu meklēšanā apkārtnē?',point:'Vai vēlies izveidot savu pirmo pārdošanas punktu?',product:'Vai vēlies palīdzību produkta pārdošanā?',route:'Vai vēlies palīdzību maršruta plānošanā?',reservation:'Vai vēlies palīdzību produkta rezervēšanā?',purchase:'Vai vēlies palīdzību sadaļā Pirkumi?',sellerStatus:'Vai vēlies palīdzību pārdošanas pieejamības iestatīšanā?',sellerGps:'Vai vēlies uzzināt, kā darbojas pārdošanas vietas GPS?'};
+ if(topic==='reservation'&&context==='browse'&&state!=='started'&&state!=='ask')return '';
+ const titles={nearby:'Vai vēlies palīdzību produktu meklēšanā apkārtnē?',point:'Vai vēlies palīdzību pārdošanas punkta izveidē un pārvaldībā?',product:'Vai vēlies palīdzību produkta pārdošanā?',route:'Vai vēlies palīdzību maršruta plānošanā?',reservation:'Vai vēlies palīdzību produkta rezervēšanā?',purchase:'Vai vēlies palīdzību sadaļā Pirkumi?',sellerStatus:'Vai vēlies palīdzību pārdošanas pieejamības iestatīšanā?',sellerGps:'Vai vēlies palīdzību pārdošanas vietas GPS iestatīšanā?'};
  const title=titles[topic];
- if(!state)return firstUseCard(topic,title,'','started');
+ if(state!=='started')return firstUseCard(topic,title,'','started');
  if(topic==='reservation'){
   if(context==='browse')return firstUseCard(topic,'Atrodi produktu','Atver kādu piedāvājumu un izvēlies vēlamo daudzumu.');
   if(context==='product')return firstUseCard(topic,'Rezervē produktu','Pārbaudi daudzumu un kopsummu. Izvēlies rezervēt tikai šo produktu vai atzīmē vairākus braucienam. Norādi, kad plāno braukt.');
@@ -726,7 +729,7 @@ function firstUsePaint(){
 function firstUseRevealPanel(id){const panel=$(id);if(panel?.scrollIntoView)panel.scrollIntoView({block:'start',behavior:'auto'})}
 function firstUseReplay(topic){
  if(!firstUseEnabled()||!Object.hasOwn(firstUseMeta,topic)||topic==='choice'||activeDrive||activeDriveStarting)return;
- firstUseReplayTopic=topic;firstUseSet(topic,'started');
+ firstUseReplayTopic=topic;firstUseSet(topic,'ask');
  if(topic==='nearby'||topic==='reservation'){
   nearbyFlowActive=true;nearbyPanel='filters';nearbyOpenCategory='';nearbyCityOpen=false;nearbyCityActive=-1;
   if(page===0&&detail<0&&publicSeller===null)render();else go(0,'help');
@@ -740,7 +743,6 @@ function firstUseReplay(topic){
  else {
   const target=topic==='point'?'history':'new';if(page!==3||detail>=0||publicSeller!==null)go(3,'help');if(page===3&&sellPanel!==target)toggleSellPanel(target);
   firstUseRevealPanel(topic==='point'?'salePointPanel':'sellWizard');
-  if(topic==='product'&&page===3&&sellPanel==='new')firstUseProductStart();
  }
 }
 function firstUsePointFormHTML(){return firstUseEnabled()&&firstUseValue('point')==='started'?'<div class="first-use-modal-chat"><p>Nosauc savu punktu, sameklē adresi un izvēlies precīzo rezultātu. Spied Izveidot punktu, kad informācija ir pareiza.</p></div>':''}

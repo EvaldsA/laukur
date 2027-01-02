@@ -5588,15 +5588,18 @@ function cloudPaintMarket(){
   if(page===1&&detail<0&&publicSeller===null){refreshRouteResults();return}if(page===0||detail>=0&&db.products[detail]?.cloud||publicSeller?.kind==='cloud-seller'||publicSeller!==null&&db.products[publicSeller]?.cloud)render();
 }
 
-// Explicitly opt in only after the standalone Worker is deployed and verified.
-// This adapter uses the public guest path; signed-in reads are not routed here.
+// Default public guest catalogue on the Cloudflare test origin.
+// Signed-in reads and private workflows remain on their existing authenticated path.
 function createGuestCatalog(base, fetcher=fetch){
  const url=new URL(base);
  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw Error('Invalid gateway');
+ let retryAt=0;
  const send=async(path,params,signal)=>{
+  // Respect the Worker's 60-second limiter without issuing additional rejected requests.
+  if(Date.now()<retryAt)throw Error('Catalog HTTP 429');
   const u=new URL(path,url);for(const [k,v] of Object.entries(params))if(v!==undefined)u.searchParams.set(k,String(v));
   const r=await fetcher(u,{method:'GET',credentials:'omit',cache:'no-store',signal,referrerPolicy:'no-referrer'});
-  if(!r.ok)throw Error('Catalog HTTP '+r.status);
+  if(!r.ok){if(r.status===429)retryAt=Math.max(retryAt,Date.now()+60000);throw Error('Catalog HTTP '+r.status);}
   const data=await r.json();if(!Array.isArray(data))throw Error('Invalid catalog response');return data;
  };
  const products=async(scope,signal,still=()=>true)=>{
@@ -5625,7 +5628,7 @@ function createGuestCatalog(base, fetcher=fetch){
 const CATALOG_GATEWAY_TEST_URL='https://laukur-catalog-test.abelskalns.workers.dev/';
 let guestCatalogTestClient=null;
 function guestCatalogFor(uid){
- if(uid||location.origin!=='https://laukur-test.abelskalns.workers.dev'||new URLSearchParams(location.search).get('catalogGateway')!=='1')return null;
+ if(uid||location.origin!=='https://laukur-test.abelskalns.workers.dev')return null;
  return guestCatalogTestClient||(guestCatalogTestClient=createGuestCatalog(CATALOG_GATEWAY_TEST_URL));
 }
 function guestCatalogResult(gateway,kind,ids,signal){return gateway.sellers(kind,ids,signal).then(data=>({data,error:null}),error=>({data:null,error}));}
@@ -9094,7 +9097,11 @@ async function connectionRefresh(){
    if(!still())return;if(payments!==true||orders!==true)throw Error('status refresh failed');
   }else{
    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
-   try{const {error}=await cloudClient.from('products').select('id').limit(1).abortSignal(controller.signal);if(error)throw error}finally{clearTimeout(timeout)}
+   try{
+    const gateway=guestCatalogFor(uid);
+    if(gateway)await gateway.world(false,controller.signal);
+    else{const {error}=await cloudClient.from('products').select('id').limit(1).abortSignal(controller.signal);if(error)throw error}
+   }finally{clearTimeout(timeout)}
    if(!still())return;
   }
   connectionNeedsSync=false;connectionMode='restored';connectionRestoredUntil=Date.now()+5000;connectionPaint();

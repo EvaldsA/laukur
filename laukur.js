@@ -952,7 +952,7 @@ function profileAccountHeading(){
  const avatar=photo?'<img class="profile-mini-avatar" src="'+esc(photo)+'" alt="" referrerpolicy="no-referrer">':'<span class="profile-mini-avatar" aria-hidden="true">'+esc(name.slice(0,1).toUpperCase())+'</span>';
  return avatar+'<span class="profile-account-heading"><small>Mans KlauKur konts</small><strong>'+esc(name)+'</strong></span>';
 }
-function profileSettingsFold(){return profileFoldStart('settings','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('gear')+'</span><span class="profile-fold-label">KlauKur iestatījumi</span>','profile-card profile-settings-fold')+mapThemeControl()+uiLanguageControl()+livePickupProfilePreferenceHTML()+diagnosticReportEntryHTML()+firstUseSettingsHTML()+(!cloudUser||!termsAccepted()?guideEntryHTML():'')+profileFoldEnd()}
+function profileSettingsFold(){return profileFoldStart('settings','<span class="profile-fold-icon" aria-hidden="true">'+mapIcon('gear')+'</span><span class="profile-fold-label">KlauKur iestatījumi</span>','profile-card profile-settings-fold')+mapThemeControl()+uiLanguageControl()+(cloudReady&&cloudClient&&cloudUser&&cloudProfile&&!cloudLoading&&!cloudRecovery?laukurReceiptSoundSettingsHTML():'')+livePickupProfilePreferenceHTML()+diagnosticReportEntryHTML()+firstUseSettingsHTML()+(!cloudUser||!termsAccepted()?guideEntryHTML():'')+profileFoldEnd()}
 
 function profileLegalStatusRow(url,label,version,accepted){
  const status=accepted?'Apstiprināts':'Nav apstiprināts';
@@ -966,7 +966,7 @@ function profileSellerAvailabilityHTML(){
 function profileHeading(){
  return '<div class="sell-heading profile-heading"><h2>'+uiHTML('nav.profile')+'</h2>'+(!cloudUser||!termsAccepted()||cloudRecovery?'':'<button type="button" class="sell-availability-button" id="profileSellerAvailabilityToggle" aria-controls="profileSellerAvailabilityPanel" aria-label="'+uiHTML('sell.changeAvailability')+'" aria-expanded="'+profileSellerAvailabilityOpen+'" onclick="profileToggleSellerAvailability()"><span class="sell-availability-label">'+uiHTML('sell.availability')+'</span><span class="sell-tile-status" id="profileSellerSchedule">'+sellAvailabilitySummary()+'</span><svg class="sell-availability-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>')+'</div>';
 }
-function profilePage(){return profileHeading()+profileSellerAvailabilityHTML()+moderationHost()+'<div id="cloudAdminEntry" class="admin-entry">'+cloudAdminEntryHTML()+'</div>'+cloudAuthView()+profileSettingsFold()+(cloudReady&&cloudClient&&cloudUser&&cloudProfile&&!cloudLoading&&!cloudRecovery?laukurReceiptSoundSettingsHTML():'')+profileLegalLinks();}
+function profilePage(){return profileHeading()+profileSellerAvailabilityHTML()+moderationHost()+'<div id="cloudAdminEntry" class="admin-entry">'+cloudAdminEntryHTML()+'</div>'+cloudAuthView()+profileSettingsFold()+profileLegalLinks();}
 const navManualRefresh=new Set();
 async function refreshActiveNav(n){
  if(navManualRefresh.has(n))return;

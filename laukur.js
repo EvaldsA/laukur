@@ -1748,7 +1748,8 @@ function mapWorldSummaryRequest(){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
  state.promise=(async()=>{
   try{
-   const {data,error}=await cloudClient.rpc('laukur_world_summary',{p_include_demo:demo}).abortSignal(controller.signal);
+   const gateway=guestCatalogFor(cloudUser?.id);
+   const {data,error}=gateway?{data:await gateway.world(demo,controller.signal),error:null}:await cloudClient.rpc('laukur_world_summary',{p_include_demo:demo}).abortSignal(controller.signal);
    if(error||!Array.isArray(data)||data.some(r=>!r||!Number.isFinite(Number(r.pickup_count))||!Number.isFinite(Number(r.product_count))||[r.south,r.west,r.north,r.east].some(v=>v==null||!Number.isFinite(Number(v)))))throw error||Error('world summary');
    if(mapWorldSummaryState!==state||mapWorldSummaryKey()!==key)return null;
    state.rows=data;state.time=Date.now();state.error=false;return data;
@@ -5534,6 +5535,48 @@ function cloudPaintMarket(){
   if(page===1&&detail<0&&publicSeller===null){refreshRouteResults();return}if(page===0||detail>=0&&db.products[detail]?.cloud||publicSeller?.kind==='cloud-seller'||publicSeller!==null&&db.products[publicSeller]?.cloud)render();
 }
 
+// Explicitly opt in only after the standalone Worker is deployed and verified.
+// This adapter uses the public guest path; signed-in reads are not routed here.
+function createGuestCatalog(base, fetcher=fetch){
+ const url=new URL(base);
+ if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||url.pathname!=='/')throw Error('Invalid gateway');
+ const send=async(path,params,signal)=>{
+  const u=new URL(path,url);for(const [k,v] of Object.entries(params))if(v!==undefined)u.searchParams.set(k,String(v));
+  const r=await fetcher(u,{method:'GET',credentials:'omit',cache:'no-store',signal,referrerPolicy:'no-referrer'});
+  if(!r.ok)throw Error('Catalog HTTP '+r.status);
+  const data=await r.json();if(!Array.isArray(data))throw Error('Invalid catalog response');return data;
+ };
+ const products=async(scope,signal,still=()=>true)=>{
+  const rows=new Map();let truncated=false;
+  async function pages(filter,demo=!!scope.demo){
+   let after;
+   while(still()&&!truncated){
+    const data=await send('/v1/products',{...filter,demo:+demo,full:+!!scope.full,after},signal);
+    if(!still())return;
+    if(data.length>200)throw Error('Invalid catalog page size');
+    for(const row of data){if(!rows.has(row.id)&&rows.size>=1200){truncated=true;break;}rows.set(row.id,row);}
+    if(truncated||data.length<200)break;
+    const last=data.at(-1)?.id;if(typeof last!=='string'||(after!==undefined&&last<=after))throw Error('Catalog pagination did not advance');after=last;
+   }
+  }
+  if(scope.kind==='seller')await pages({kind:'seller',seller:scope.seller});
+  else if(scope.ids?.length){for(let i=0;i<scope.ids.length&&still()&&!truncated;i+=100)await pages({kind:'ids',ids:scope.ids.slice(i,i+100).join(',')},true);}
+  else if(scope.sellers?.length){for(let i=0;i<scope.sellers.length&&still()&&!truncated;i+=100)await pages({kind:'sellers',ids:scope.sellers.slice(i,i+100).join(',')});}
+  else for(const [south,west,north,east] of scope.boxes||[]){if(!still()||truncated)break;await pages({kind:'box',south,west,north,east,name:scope.name||undefined});}
+  return {rows:[...rows.values()],truncated};
+ };
+ return {products,world:(demo,signal)=>send('/v1/world',{demo:+!!demo},signal),
+  sellers:(kind,ids,signal)=>ids.length?send('/v1/sellers',{kind,ids:ids.join(',')},signal):Promise.resolve([])};
+}
+
+const CATALOG_GATEWAY_TEST_URL='https://laukur-catalog-test.abelskalns.workers.dev/';
+let guestCatalogTestClient=null;
+function guestCatalogFor(uid){
+ if(uid||location.origin!=='https://laukur-test.abelskalns.workers.dev'||new URLSearchParams(location.search).get('catalogGateway')!=='1')return null;
+ return guestCatalogTestClient||(guestCatalogTestClient=createGuestCatalog(CATALOG_GATEWAY_TEST_URL));
+}
+function guestCatalogResult(gateway,kind,ids,signal){return gateway.sellers(kind,ids,signal).then(data=>({data,error:null}),error=>({data:null,error}));}
+
 const MARKET_CACHE_MS=25000,MARKET_LIMIT=1200,MARKET_PAGE=200;
 let marketCache=new Map(),marketScopeIds=new Set(),marketCurrent=null,marketPending=null,marketTimer=null,marketAbort=null,marketTruncated=false,marketFailed=null;
 function marketBox(s,w,n,e){if(![s,w,n,e].every(Number.isFinite)||n<s||e<w)return [];s=Math.max(-90,s);n=Math.min(90,n);if(e-w>=360)return [[s,-180,n,180]];const west=((w+180)%360+360)%360-180,east=west+e-w;return east<=180?[[s,west,n,east]]:[[s,west,n,180],[s,-180,n,east-360]]}
@@ -5587,6 +5630,7 @@ function marketBaseQuery(full,uid,signal){
  return signal?q.abortSignal(signal):q
 }
 async function marketRead(scope,uid,signal,still){
+ const gateway=guestCatalogFor(uid);if(gateway)return gateway.products(scope,signal,still);
  const rows=new Map();let truncated=false;
  const fetchPages=async(filter,withDemo=scope.demo)=>{
   // UUID keyset pagination: keep the existing deterministic order and avoid rescanning prior pages.
@@ -5620,14 +5664,15 @@ async function marketHydrate(rows,uid,signal,still,force=false,periodic=false){
    profiles.set(id,cached.profile);schedules.set(id,cached.schedule);if(cached.ratingKnown){known.push(id);if(cached.rating)ratings.push(cached.rating)}
   }else missing.push(id);
  }
+ const gateway=guestCatalogFor(uid);
  const missingSet=new Set(missing),refresh=[...missing,...scheduleOnly];
  for(let off=0;off<refresh.length;off+=100){
   const ids=refresh.slice(off,off+100),metadataIds=ids.filter(id=>missingSet.has(id)),query=q=>signal?q.abortSignal(signal):q;
   const empty={data:[],error:null};
   const [p,a,r]=await Promise.all([
-   metadataIds.length?query(cloudClient.from('seller_public_profiles').select('seller_id,display_name,farm,description').in('seller_id',metadataIds)):empty,
-   query(cloudClient.from('seller_availability').select(CLOUD_SCHEDULE_COLS).in('seller_id',ids)),
-   metadataIds.length?query(cloudClient.from('user_rating_summary').select('user_id,role,review_count,rating_sum').eq('role','seller').in('user_id',metadataIds)):empty
+   metadataIds.length?(gateway?guestCatalogResult(gateway,'profiles',metadataIds,signal):query(cloudClient.from('seller_public_profiles').select('seller_id,display_name,farm,description').in('seller_id',metadataIds))):empty,
+   gateway?guestCatalogResult(gateway,'availability',ids,signal):query(cloudClient.from('seller_availability').select(CLOUD_SCHEDULE_COLS).in('seller_id',ids)),
+   metadataIds.length?(gateway?guestCatalogResult(gateway,'ratings',metadataIds,signal):query(cloudClient.from('user_rating_summary').select('user_id,role,review_count,rating_sum').eq('role','seller').in('user_id',metadataIds))):empty
   ]);if(!still())return null;if(p.error||a.error)throw p.error||a.error;
   for(const x of p.data||[])profiles.set(x.seller_id,x);for(const x of a.data||[])schedules.set(x.seller_id,cloudScheduleFromRow(x));
   const byId=new Map((r.data||[]).map(x=>[x.user_id,x]));

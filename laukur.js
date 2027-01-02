@@ -2707,7 +2707,7 @@ function refreshRouteResults(){
  const status=$('routeInputStatus');if(status)status.innerHTML=routeInputStatus();
  const count=$('routeFilteredCount');if(count)count.textContent=String(d.items.length);
  if(n===2)routePaintCategories(d.sameStop);
- firstUseBubblePaint();panelMotionAfter(motionPrevious);mountMap();
+ firstUseBubblePaint();panelMotionAfter(motionPrevious);mountMap();routeRevealDirectDriveStart();
 }
 function routeAmount(i){const p=db.products[i];if(!p)return 0;return Math.max(1,Math.min(available(i),routeAmounts.get(i)??db.cart.find(o=>o.i===i)?.amount??1))}
 function changeRouteAmount(i,delta){
@@ -3328,6 +3328,29 @@ function routeResults(d=routeDashboard()){
  return routeStepShell(3,'<div id="routeProductsContent">'+(routeOpenSteps.has(3)?routeProductsContent(d):'')+'</div>',d)+routeStepShell(6,'<div id="routeReviewContent">'+(routeOpenSteps.has(6)?routeReviewContent(d):'')+'</div>',d)+routeStepShell(4,'<div id="routeReserveContent">'+(routeOpenSteps.has(4)?routeReserveContent(d):'')+'</div>',d);
 }
 function routeCurrentStep(){return routeData?([...routeOpenSteps][0]||0):1}
+// Reveal the actual start button once per direct purchase, never on a background refresh.
+const routeDriveRevealSeen=new WeakSet();
+function routeRevealDirectDriveStart(){
+ const direct=routeDirectPickup,id=buyerTripRouteId;
+ if(!direct||!id||page!==1||detail>=0||publicSeller!==null||routeCurrentStep()!==4||!routeDirectPickupMatches()||routeDriveRevealSeen.has(direct))return;
+ const find=()=>$('routeFlowBody')?.querySelector('.active-drive-start:not([disabled])');
+ const button=find();if(!button||button.dataset.id!==id)return;
+ routeDriveRevealSeen.add(direct);
+ const uid=cloudUser?.id,route=routeData,reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ let cancelled=false;
+ const cancel=()=>{cancelled=true};
+ const events=['pointerdown','wheel','keydown'];
+ for(const event of events)window.addEventListener(event,cancel,{capture:true,passive:true});
+ setTimeout(()=>{
+  for(const event of events)window.removeEventListener(event,cancel,true);
+  if(cancelled||cloudUser?.id!==uid||page!==1||detail>=0||publicSeller!==null||routeDirectPickup!==direct||routeData!==route||buyerTripRouteId!==id||routeCurrentStep()!==4)return;
+  const target=find(),body=$('routeFlowBody'),panel=$('routeFlowSheet');if(!target||target.dataset.id!==id||!body||!panel||panel.hidden)return;
+  const scroller=[body,panel].find(el=>/^(auto|scroll)$/.test(getComputedStyle(el).overflowY)&&el.scrollHeight>el.clientHeight+1);
+  if(!scroller)return;
+  const bounds=scroller.getBoundingClientRect(),rect=target.getBoundingClientRect(),delta=rect.bottom-bounds.bottom+12;
+  if(delta>1)scroller.scrollTo({top:Math.min(scroller.scrollHeight-scroller.clientHeight,scroller.scrollTop+delta),behavior:reduced?'auto':'smooth'});
+ },reduced?0:700);
+}
 function routeDirectPickupContent(d){
   const state=routeNavigationState(d),g=d.plan.stops[0];
   const pickup=routeDirectPickup?.pickupEta,scheduled=pickup&&Number.isFinite(Date.parse(pickup)),depart=scheduled?Date.parse(pickup)-d.plan.duration*1000:null;
@@ -3621,7 +3644,7 @@ else if(page===0){h=nearbyPage()}else if(page===1){h=routePage()}
 else if(page===2){h=reservationPage()}
 else if(page===3){h=sellPage()}
 else if(page===5){h=cloudAdminPage()}
-else h=profilePage(); if(workspaceOverlay)h=workspacePanelHTML(h,panelKey);updateInboxBadges();$('main').innerHTML=h;firstUseBubblePaint();panelMotionAfter(motionPrevious);if($('workspacePanelBody'))$('workspacePanelBody').scrollTop=panelScroll;if($('nearbySheetBody'))$('nearbySheetBody').scrollTop=sheetScroll;if(cityFocus&&$('nearbyCity')){const field=$('nearbyCity');field.focus({preventScroll:true});if(citySelection)field.setSelectionRange(...citySelection)}mountMap();mountPickupMap();$('nav').innerHTML=[[0,'🗺️','nav.map'],[2,'🧺','nav.purchases'],[4,'👤','nav.profile'],[3,'➕','nav.sell']].map(([n,icon,label])=>'<button type="button" data-guide-nav="'+n+'" '+(n===3?'class="sell-nav" id="sellNavButton" ':n===2?'id="purchaseNavButton" ':'')+(page===n||n===0&&page===1||page===5&&n===4?'aria-current="page" ':'')+'onclick="'+('workspaceNavAction('+n+')')+'"><b aria-hidden="true">'+(n===2?'<span class="sell-nav-icon">'+icon+'<span class="nav-number-badge nav-trip-badge" id="purchaseNavBadge" hidden></span></span>':[3,4].includes(n)?'<span class="sell-nav-icon">'+icon+'<span id="'+(n===3?'sellNavDot':'profileSellerDot')+'" class="nav-status-dot" hidden></span></span>':icon)+'</b>'+uiHTML(label)+'</button>').join('');paintSellNavBadge();paintPurchaseNavBadge();profilePaintAccountStatus();paintPurchaseRefreshState();syncMapNavHeight();sellPriceAdviceSchedule();if(isNearby&&!guideIsActive())maybeInitialMapLocation();scheduleGuideLayout();firstUseSchedule()}
+else h=profilePage(); if(workspaceOverlay)h=workspacePanelHTML(h,panelKey);updateInboxBadges();$('main').innerHTML=h;firstUseBubblePaint();panelMotionAfter(motionPrevious);if($('workspacePanelBody'))$('workspacePanelBody').scrollTop=panelScroll;if($('nearbySheetBody'))$('nearbySheetBody').scrollTop=sheetScroll;if(cityFocus&&$('nearbyCity')){const field=$('nearbyCity');field.focus({preventScroll:true});if(citySelection)field.setSelectionRange(...citySelection)}mountMap();routeRevealDirectDriveStart();mountPickupMap();$('nav').innerHTML=[[0,'🗺️','nav.map'],[2,'🧺','nav.purchases'],[4,'👤','nav.profile'],[3,'➕','nav.sell']].map(([n,icon,label])=>'<button type="button" data-guide-nav="'+n+'" '+(n===3?'class="sell-nav" id="sellNavButton" ':n===2?'id="purchaseNavButton" ':'')+(page===n||n===0&&page===1||page===5&&n===4?'aria-current="page" ':'')+'onclick="'+('workspaceNavAction('+n+')')+'"><b aria-hidden="true">'+(n===2?'<span class="sell-nav-icon">'+icon+'<span class="nav-number-badge nav-trip-badge" id="purchaseNavBadge" hidden></span></span>':[3,4].includes(n)?'<span class="sell-nav-icon">'+icon+'<span id="'+(n===3?'sellNavDot':'profileSellerDot')+'" class="nav-status-dot" hidden></span></span>':icon)+'</b>'+uiHTML(label)+'</button>').join('');paintSellNavBadge();paintPurchaseNavBadge();profilePaintAccountStatus();paintPurchaseRefreshState();syncMapNavHeight();sellPriceAdviceSchedule();if(isNearby&&!guideIsActive())maybeInitialMapLocation();scheduleGuideLayout();firstUseSchedule()}
 function rememberReservationGroup(el){
   const key=el.dataset.group;if(el.open)openReservationGroups.add(key);else openReservationGroups.delete(key)
 }
@@ -5707,12 +5730,16 @@ async function marketLoadProductIds(ids){
  const enriched=await marketHydrate(raw.rows,uid,null,still);if(!still()||!enriched)return;
  marketStore(enriched);const found=new Set(raw.rows.map(p=>p.id));for(const id of ids){const i=cloudMarketIndices.get(id);if(i!==undefined&&!found.has(id))db.products[i].active=false}cloudMarketReady=true;
 }
-const MARKET_PASSIVE_REFRESH_MS=75000;
+const MARKET_PASSIVE_REFRESH_MS=75000,MARKET_GUEST_PASSIVE_REFRESH_MS=120000;
+function marketPassiveScope(scope,pins){
+ return page===0&&(scope.kind==='viewport'||scope.kind==='world')&&!scope.full&&!pins.length&&!activeDrive&&!activeDriveStarting&&!cloudOrderAction&&!document.querySelector('dialog[open]');
+}
 function marketPeriodicRefresh(){
  if(!cloudReady||(page!==0&&page!==1)||document.hidden)return;
- const scope=marketScope(),now=Date.now();
- const passive=page===0&&(scope.kind==='viewport'||scope.kind==='world')&&!scope.full&&!marketPinned().length&&!activeDrive&&!activeDriveStarting&&!cloudOrderAction&&!document.querySelector('dialog[open]');
- if(passive&&!cloudMarketError&&!cloudMarketLoading&&!marketTruncated&&marketCurrent?.key===marketKey(scope)&&Number.isFinite(marketCurrent.time)&&now>=marketCurrent.time&&now-marketCurrent.time<MARKET_PASSIVE_REFRESH_MS)return;
+ const scope=marketScope(),now=Date.now(),guest=!cloudUser;
+ const passive=marketPassiveScope(scope,marketPinned());
+ // A capped guest viewport is still usable until it moves or its passive refresh expires.
+ if(passive&&!cloudMarketError&&!cloudMarketLoading&&(guest||!marketTruncated)&&marketCurrent?.key===marketKey(scope)&&Number.isFinite(marketCurrent.time)&&now>=marketCurrent.time&&now-marketCurrent.time<(guest?MARKET_GUEST_PASSIVE_REFRESH_MS:MARKET_PASSIVE_REFRESH_MS))return;
  return cloudLoadMarket(true,true);
 }
 function marketClearLoadingNotice(){const indicator=$('marketFetchStatus');if(indicator?.textContent==='Ielādē piedāvājumus…')indicator.textContent=''}
@@ -5721,7 +5748,8 @@ async function cloudLoadMarket(force=true,periodic=false){
  const scope=marketScope(),key=marketKey(scope),pins=marketPinned(),pinKey=JSON.stringify(pins),uid=cloudUser?.id;
  if(cloudMarketLoading&&marketPending?.key===key&&marketPending.pinKey===pinKey&&marketPending.epoch===cloudMarketEpoch&&(!force||periodic||!marketPending.periodic))return;
  if(!force&&marketFailed?.key===key&&Date.now()-marketFailed.time<15000)return;
- if(!force&&marketCurrent?.key===key&&marketCurrent.pinKey===pinKey&&Date.now()-marketCurrent.time<MARKET_CACHE_MS&&!cloudMarketError)return;
+ const maxAge=!uid&&marketPassiveScope(scope,pins)?MARKET_GUEST_PASSIVE_REFRESH_MS:MARKET_CACHE_MS;
+ if(!force&&marketCurrent?.key===key&&marketCurrent.pinKey===pinKey&&Date.now()>=marketCurrent.time&&Date.now()-marketCurrent.time<maxAge&&!cloudMarketError)return;
  if(scope.kind==='idle'){laukurErrorNotice('market','');marketClearLoadingNotice();if(marketAbort)marketAbort.abort();marketPending=null;cloudMarketLoading=false;cloudMarketEpoch++;marketScopeIds=new Set();marketCurrent=null;return}
  if(marketAbort)marketAbort.abort();const controller=new AbortController();marketAbort=controller;
  const epoch=++cloudMarketEpoch;marketPending={key,pinKey,epoch,periodic};cloudMarketLoading=true;cloudMarketError=false;const indicator=$('marketFetchStatus');if(indicator)indicator.textContent='Ielādē piedāvājumus…';

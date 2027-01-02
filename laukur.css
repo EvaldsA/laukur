@@ -1234,7 +1234,8 @@ html[data-laukur-theme=dark] #brandPulseDialog button{background:#33764d!importa
 #routeFlowSheet[data-step="5"] #routeFlowBody[hidden]{display:none!important}
 #routeFlowSheet[data-step="5"]{align-self:start}
 #routeFlowSheet[data-step="2"] .route-filter-catalog{border:1px solid var(--app-night-line,#d4e0d1);border-radius:12px;padding:9px;min-width:0;background:var(--app-night-card,#fff)}
-#routeFlowSheet[data-step="2"] .route-catalog-content{max-height:none;overflow:visible;overscroll-behavior:auto;touch-action:auto}
+/* Keep the catalogue in the main filter scroll area, including Nearby on small phones. */
+:is(#routeFlowSheet[data-step="2"],#nearbySheet[data-panel="filters"]) .route-catalog-content{max-height:none;overflow:visible;overscroll-behavior:auto;touch-action:auto}
 body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step="2"]{overflow:hidden}
 body.nearby-map-mode .nearby-stage .route-control-dock #routeFlowSheet[data-step="2"] .nearby-sheet-body{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 @media(max-width:360px){#routeFlowSheet[data-step="5"] .nearby-sheet-head h2{font-size:15px}#routeFlowSheet .route-choice-confirm{padding-inline:7px}}

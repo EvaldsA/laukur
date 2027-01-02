@@ -2694,7 +2694,7 @@ function refreshRouteResults(){
  $('routeFullscreen').classList.toggle('route-ready',d.ready);
  $('routeTopSummary').innerHTML=routeTopSummary(d);
  $('routePanelTools').innerHTML=routePanelTools(d,n);
- const panel=$('routeFlowSheet'),body=$('routeFlowBody'),old=Number(panel.dataset.step),scroll=body.scrollTop;
+ const panel=$('routeFlowSheet'),body=$('routeFlowBody'),old=Number(panel.dataset.step),scroll=body.scrollTop;const directScroll=routeDirectScrollSnapshot();
  if(old!==n&&routeChoiceAnimation){routeChoiceAnimation.cancel();routeChoiceAnimation=null}
  panel.hidden=!n;panel.dataset.step=String(n);
  const tab=document.querySelector('.market-route-tab');if(tab){tab.setAttribute('aria-pressed',String(Boolean(n)));tab.setAttribute('aria-expanded',String(Boolean(n)));tab.querySelector('.route-draft-badge')?.remove();const badge=routeDraftBadgeHTML();if(badge)tab.insertAdjacentHTML('beforeend',badge)} 
@@ -2707,7 +2707,7 @@ function refreshRouteResults(){
  const status=$('routeInputStatus');if(status)status.innerHTML=routeInputStatus();
  const count=$('routeFilteredCount');if(count)count.textContent=String(d.items.length);
  if(n===2)routePaintCategories(d.sameStop);
- firstUseBubblePaint();panelMotionAfter(motionPrevious);mountMap();routeRevealDirectDriveStart();
+ firstUseBubblePaint();panelMotionAfter(motionPrevious);mountMap();routeDirectScrollRestore(directScroll);routeRevealDirectDriveStart();
 }
 function routeAmount(i){const p=db.products[i];if(!p)return 0;return Math.max(1,Math.min(available(i),routeAmounts.get(i)??db.cart.find(o=>o.i===i)?.amount??1))}
 function changeRouteAmount(i,delta){
@@ -3330,25 +3330,52 @@ function routeResults(d=routeDashboard()){
 function routeCurrentStep(){return routeData?([...routeOpenSteps][0]||0):1}
 // Reveal the actual start button once per direct purchase, never on a background refresh.
 const routeDriveRevealSeen=new WeakSet();
+function routeDirectDriveButton(){return $('routeFlowBody')?.querySelector('.active-drive-start:not([disabled])')}
+function routeDirectScrollers(){return [$('routeFlowBody'),$('routeFlowSheet')].filter(el=>el&&!el.hidden&&/^(auto|scroll)$/.test(getComputedStyle(el).overflowY)&&el.scrollHeight>el.clientHeight+1)}
+function routeDirectScrollSnapshot(){
+ const button=routeDirectDriveButton(),panel=$('routeFlowSheet');
+ if(!routeDirectPickup||!buyerTripRouteId||page!==1||routeCurrentStep()!==4||!panel||panel.hidden||panel.dataset.step!=='4'||button?.dataset.id!==buyerTripRouteId)return null;
+ return {direct:routeDirectPickup,id:buyerTripRouteId,positions:routeDirectScrollers().map(el=>({id:el.id,top:el.scrollTop,end:el.scrollHeight-el.clientHeight-el.scrollTop<=8}))};
+}
+function routeDirectScrollRestore(saved){
+ if(!saved||routeDirectPickup!==saved.direct||buyerTripRouteId!==saved.id||page!==1||routeCurrentStep()!==4||routeDirectDriveButton()?.dataset.id!==saved.id)return;
+ for(const el of routeDirectScrollers()){
+  const position=saved.positions.find(p=>p.id===el.id);if(position)el.scrollTop=position.end?el.scrollHeight-el.clientHeight:Math.min(position.top,el.scrollHeight-el.clientHeight);
+ }
+}
 function routeRevealDirectDriveStart(){
  const direct=routeDirectPickup,id=buyerTripRouteId;
  if(!direct||!id||page!==1||detail>=0||publicSeller!==null||routeCurrentStep()!==4||!routeDirectPickupMatches()||routeDriveRevealSeen.has(direct))return;
- const find=()=>$('routeFlowBody')?.querySelector('.active-drive-start:not([disabled])');
- const button=find();if(!button||button.dataset.id!==id)return;
+ const button=routeDirectDriveButton();if(!button||button.dataset.id!==id)return;
  routeDriveRevealSeen.add(direct);
- const uid=cloudUser?.id,route=routeData,reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- let cancelled=false;
- const cancel=()=>{cancelled=true};
- const events=['pointerdown','wheel','keydown'];
+ const uid=cloudUser?.id,reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ let cancelled=false,frame=null,timer=null;
+ const events=['pointerdown','touchstart','wheel','keydown'];
+ const cleanup=()=>{for(const event of events)window.removeEventListener(event,cancel,true);if(frame!==null)cancelAnimationFrame(frame);if(timer!==null)clearTimeout(timer)};
+ const cancel=()=>{cancelled=true;cleanup()};
+ const current=()=>!cancelled&&cloudUser?.id===uid&&page===1&&detail<0&&publicSeller===null&&routeDirectPickup===direct&&routeDirectPickupMatches()&&buyerTripRouteId===id&&routeCurrentStep()===4&&routeDirectDriveButton()?.dataset.id===id&&!$('routeFlowSheet')?.hidden;
  for(const event of events)window.addEventListener(event,cancel,{capture:true,passive:true});
- setTimeout(()=>{
-  for(const event of events)window.removeEventListener(event,cancel,true);
-  if(cancelled||cloudUser?.id!==uid||page!==1||detail>=0||publicSeller!==null||routeDirectPickup!==direct||routeData!==route||buyerTripRouteId!==id||routeCurrentStep()!==4)return;
-  const target=find(),body=$('routeFlowBody'),panel=$('routeFlowSheet');if(!target||target.dataset.id!==id||!body||!panel||panel.hidden)return;
-  const scroller=[body,panel].find(el=>/^(auto|scroll)$/.test(getComputedStyle(el).overflowY)&&el.scrollHeight>el.clientHeight+1);
-  if(!scroller)return;
-  const bounds=scroller.getBoundingClientRect(),rect=target.getBoundingClientRect(),delta=rect.bottom-bounds.bottom+12;
-  if(delta>1)scroller.scrollTo({top:Math.min(scroller.scrollHeight-scroller.clientHeight,scroller.scrollTop+delta),behavior:reduced?'auto':'smooth'});
+ timer=setTimeout(()=>{
+  timer=null;if(!current()){cancel();return}
+  const target=routeDirectDriveButton(),rect=target.getBoundingClientRect(),scrolls=routeDirectScrollers();
+  if(!scrolls.some(el=>rect.bottom>el.getBoundingClientRect().bottom-8)){cleanup();return}
+  const starts=new Map(scrolls.map(el=>[el.id,el.scrollTop]));
+  let startTime=null;
+  const tick=time=>{
+   frame=null;if(!current()){cancel();return}
+   if(startTime===null)startTime=time;
+   const progress=reduced?1:Math.min(1,(time-startTime)/650),ease=1-Math.pow(1-progress,3);
+   // Resolve the current nodes and their true bottom each frame; reservation re-renders can replace them.
+   for(const el of routeDirectScrollers()){
+    const bottom=el.scrollHeight-el.clientHeight,from=Math.min(bottom,starts.get(el.id)??el.scrollTop);
+    el.scrollTop=progress===1?bottom:Math.round(from+(bottom-from)*ease);
+   }
+   if(progress<1)frame=requestAnimationFrame(tick);else{
+    // One final settling pass in case a status update changed the content size.
+    timer=setTimeout(()=>{timer=null;if(current())for(const el of routeDirectScrollers())el.scrollTop=el.scrollHeight-el.clientHeight;cleanup()},reduced?0:250);
+   }
+  };
+  frame=requestAnimationFrame(tick);
  },reduced?0:700);
 }
 function routeDirectPickupContent(d){
@@ -3639,12 +3666,12 @@ function panelMotionAfter(previousKey){
  try{el.animate([{opacity:0,translate:offset,scale:'.96',transformOrigin:origin},{opacity:1,translate:'0px 0px',scale:'1',transformOrigin:origin}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})}catch{}
 }
 
-function render(){if(!cloudUser){if(page===1)page=0;marketMode=0;if(['review','trip'].includes(nearbyPanel))nearbyPanel=''}mapRequest=null;const isNearby=page===0&&detail<0&&publicSeller===null,priorSheet=$('nearbySheet'),sheetScroll=priorSheet?.dataset.panel===nearbyPanel?$('nearbySheetBody')?.scrollTop||0:0,cityFocus=isNearby&&nearbyCityOpen&&document.activeElement?.id==='nearbyCity',citySelection=cityFocus?[$('nearbyCity').selectionStart,$('nearbyCity').selectionEnd]:null;const workspaceOverlay=[2,3,4].includes(page),panelKey=workspacePanelKey(),priorWorkspace=$('workspacePanelBody'),panelScroll=priorWorkspace?.closest('.workspace-panel')?.dataset.workspaceKey===panelKey?priorWorkspace.scrollTop:0;const fullscreenMap=isNearby||page===1&&detail<0&&publicSeller===null||workspaceOverlay;const motionNext=workspaceOverlay?'workspace:'+page:isNearby&&nearbyPanel?'nearby:'+nearbyPanel:page===1&&detail<0&&publicSeller===null&&routeCurrentStep()?'route:'+routeCurrentStep():'';const motionPrevious=panelMotionBefore(motionNext);document.documentElement.classList.toggle('workspace-overlay-mode',workspaceOverlay);document.documentElement.classList.toggle('nearby-map-mode',fullscreenMap);document.body.classList.toggle('nearby-map-mode',fullscreenMap);let h='';if(publicSeller!==null){h=sellerPublicPage()}else if(detail>=0&&db.products[detail]?.testOffer){h='<button onclick="backSubScreen()">‹ Atpakaļ</button>'+testOfferCard({...db.products[detail],i:detail})}else if(detail>=0&&db.products[detail]?.cloud){h=cloudOfferDetail(detail)}else if(detail>=0){let p=db.products[detail];h='<button onclick="backSubScreen()">‹ Atpakaļ</button><article><div style="font-size:70px;text-align:center">'+esc(p.icon)+'</div><h2>'+esc(p.name)+'</h2>'+sellerProfileLink(detail)+' · '+esc(p.place)+(precisePickup(p)?'<small class="pickup-tag">📍 Pārdevēja norādīts saņemšanas punkts</small>':'')+'<p>€'+p.price+' / '+esc(p.unit)+' · Pieejams: '+available(detail)+' '+esc(p.unit)+'</p><label>Vēlamais daudzums</label><button onclick="amount=Math.max(1,amount-1);render()">−</button> <strong>'+amount+'</strong> <button onclick="amount=Math.min(available(detail),amount+1);render()">+</button><h3>Kopā: €'+(amount*p.price).toFixed(2)+'</h3><button class="wide" onclick="add()" '+(!offerVisible(detail)||available(detail)<amount?'disabled':'')+'>Rezervēt</button>'+(!myPublication(p)?'<div class="favorite-actions">'+favoriteButton(detail)+'<button class="contact-button" onclick="contactProduct('+detail+')">💬 Rakstīt pārdevējam</button></div>':'')+'<p>Bez priekšapmaksas.</p></article>'}
+function render(){const directScroll=routeDirectScrollSnapshot();if(!cloudUser){if(page===1)page=0;marketMode=0;if(['review','trip'].includes(nearbyPanel))nearbyPanel=''}mapRequest=null;const isNearby=page===0&&detail<0&&publicSeller===null,priorSheet=$('nearbySheet'),sheetScroll=priorSheet?.dataset.panel===nearbyPanel?$('nearbySheetBody')?.scrollTop||0:0,cityFocus=isNearby&&nearbyCityOpen&&document.activeElement?.id==='nearbyCity',citySelection=cityFocus?[$('nearbyCity').selectionStart,$('nearbyCity').selectionEnd]:null;const workspaceOverlay=[2,3,4].includes(page),panelKey=workspacePanelKey(),priorWorkspace=$('workspacePanelBody'),panelScroll=priorWorkspace?.closest('.workspace-panel')?.dataset.workspaceKey===panelKey?priorWorkspace.scrollTop:0;const fullscreenMap=isNearby||page===1&&detail<0&&publicSeller===null||workspaceOverlay;const motionNext=workspaceOverlay?'workspace:'+page:isNearby&&nearbyPanel?'nearby:'+nearbyPanel:page===1&&detail<0&&publicSeller===null&&routeCurrentStep()?'route:'+routeCurrentStep():'';const motionPrevious=panelMotionBefore(motionNext);document.documentElement.classList.toggle('workspace-overlay-mode',workspaceOverlay);document.documentElement.classList.toggle('nearby-map-mode',fullscreenMap);document.body.classList.toggle('nearby-map-mode',fullscreenMap);let h='';if(publicSeller!==null){h=sellerPublicPage()}else if(detail>=0&&db.products[detail]?.testOffer){h='<button onclick="backSubScreen()">‹ Atpakaļ</button>'+testOfferCard({...db.products[detail],i:detail})}else if(detail>=0&&db.products[detail]?.cloud){h=cloudOfferDetail(detail)}else if(detail>=0){let p=db.products[detail];h='<button onclick="backSubScreen()">‹ Atpakaļ</button><article><div style="font-size:70px;text-align:center">'+esc(p.icon)+'</div><h2>'+esc(p.name)+'</h2>'+sellerProfileLink(detail)+' · '+esc(p.place)+(precisePickup(p)?'<small class="pickup-tag">📍 Pārdevēja norādīts saņemšanas punkts</small>':'')+'<p>€'+p.price+' / '+esc(p.unit)+' · Pieejams: '+available(detail)+' '+esc(p.unit)+'</p><label>Vēlamais daudzums</label><button onclick="amount=Math.max(1,amount-1);render()">−</button> <strong>'+amount+'</strong> <button onclick="amount=Math.min(available(detail),amount+1);render()">+</button><h3>Kopā: €'+(amount*p.price).toFixed(2)+'</h3><button class="wide" onclick="add()" '+(!offerVisible(detail)||available(detail)<amount?'disabled':'')+'>Rezervēt</button>'+(!myPublication(p)?'<div class="favorite-actions">'+favoriteButton(detail)+'<button class="contact-button" onclick="contactProduct('+detail+')">💬 Rakstīt pārdevējam</button></div>':'')+'<p>Bez priekšapmaksas.</p></article>'}
 else if(page===0){h=nearbyPage()}else if(page===1){h=routePage()}
 else if(page===2){h=reservationPage()}
 else if(page===3){h=sellPage()}
 else if(page===5){h=cloudAdminPage()}
-else h=profilePage(); if(workspaceOverlay)h=workspacePanelHTML(h,panelKey);updateInboxBadges();$('main').innerHTML=h;firstUseBubblePaint();panelMotionAfter(motionPrevious);if($('workspacePanelBody'))$('workspacePanelBody').scrollTop=panelScroll;if($('nearbySheetBody'))$('nearbySheetBody').scrollTop=sheetScroll;if(cityFocus&&$('nearbyCity')){const field=$('nearbyCity');field.focus({preventScroll:true});if(citySelection)field.setSelectionRange(...citySelection)}mountMap();routeRevealDirectDriveStart();mountPickupMap();$('nav').innerHTML=[[0,'🗺️','nav.map'],[2,'🧺','nav.purchases'],[4,'👤','nav.profile'],[3,'➕','nav.sell']].map(([n,icon,label])=>'<button type="button" data-guide-nav="'+n+'" '+(n===3?'class="sell-nav" id="sellNavButton" ':n===2?'id="purchaseNavButton" ':'')+(page===n||n===0&&page===1||page===5&&n===4?'aria-current="page" ':'')+'onclick="'+('workspaceNavAction('+n+')')+'"><b aria-hidden="true">'+(n===2?'<span class="sell-nav-icon">'+icon+'<span class="nav-number-badge nav-trip-badge" id="purchaseNavBadge" hidden></span></span>':[3,4].includes(n)?'<span class="sell-nav-icon">'+icon+'<span id="'+(n===3?'sellNavDot':'profileSellerDot')+'" class="nav-status-dot" hidden></span></span>':icon)+'</b>'+uiHTML(label)+'</button>').join('');paintSellNavBadge();paintPurchaseNavBadge();profilePaintAccountStatus();paintPurchaseRefreshState();syncMapNavHeight();sellPriceAdviceSchedule();if(isNearby&&!guideIsActive())maybeInitialMapLocation();scheduleGuideLayout();firstUseSchedule()}
+else h=profilePage(); if(workspaceOverlay)h=workspacePanelHTML(h,panelKey);updateInboxBadges();$('main').innerHTML=h;firstUseBubblePaint();panelMotionAfter(motionPrevious);if($('workspacePanelBody'))$('workspacePanelBody').scrollTop=panelScroll;if($('nearbySheetBody'))$('nearbySheetBody').scrollTop=sheetScroll;if(cityFocus&&$('nearbyCity')){const field=$('nearbyCity');field.focus({preventScroll:true});if(citySelection)field.setSelectionRange(...citySelection)}mountMap();routeDirectScrollRestore(directScroll);routeRevealDirectDriveStart();mountPickupMap();$('nav').innerHTML=[[0,'🗺️','nav.map'],[2,'🧺','nav.purchases'],[4,'👤','nav.profile'],[3,'➕','nav.sell']].map(([n,icon,label])=>'<button type="button" data-guide-nav="'+n+'" '+(n===3?'class="sell-nav" id="sellNavButton" ':n===2?'id="purchaseNavButton" ':'')+(page===n||n===0&&page===1||page===5&&n===4?'aria-current="page" ':'')+'onclick="'+('workspaceNavAction('+n+')')+'"><b aria-hidden="true">'+(n===2?'<span class="sell-nav-icon">'+icon+'<span class="nav-number-badge nav-trip-badge" id="purchaseNavBadge" hidden></span></span>':[3,4].includes(n)?'<span class="sell-nav-icon">'+icon+'<span id="'+(n===3?'sellNavDot':'profileSellerDot')+'" class="nav-status-dot" hidden></span></span>':icon)+'</b>'+uiHTML(label)+'</button>').join('');paintSellNavBadge();paintPurchaseNavBadge();profilePaintAccountStatus();paintPurchaseRefreshState();syncMapNavHeight();sellPriceAdviceSchedule();if(isNearby&&!guideIsActive())maybeInitialMapLocation();scheduleGuideLayout();firstUseSchedule()}
 function rememberReservationGroup(el){
   const key=el.dataset.group;if(el.open)openReservationGroups.add(key);else openReservationGroups.delete(key)
 }
